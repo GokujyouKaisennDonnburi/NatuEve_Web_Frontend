@@ -5,6 +5,7 @@ import type { ParticipationStepView } from "@/components/molecules/participation
 import { ParticipationCompleteStep } from "@/components/organisms/participation/ParticipationCompleteStep";
 import { ParticipationCountStep } from "@/components/organisms/participation/ParticipationCountStep";
 import { ParticipationGuestInfoStep } from "@/components/organisms/participation/ParticipationGuestInfoStep";
+import { PwaInstallBottomSheet } from "@/components/organisms/participation/PwaInstallBottomSheet";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   PARTICIPATION_STEP_LABELS,
@@ -244,6 +245,10 @@ export function ParticipationModal({
             ) : null}
           </CardContent>
         </Card>
+
+        {/* 完了画面の上に重ねて、ホーム画面追加を促すボトムシートを出す（#475）。
+            表示対象や抑制はシート側が判断するため、ここでは完了していることだけを渡す。 */}
+        {isComplete ? <PwaInstallBottomSheet isOpen={isComplete} /> : null}
       </div>
     </div>
   );
