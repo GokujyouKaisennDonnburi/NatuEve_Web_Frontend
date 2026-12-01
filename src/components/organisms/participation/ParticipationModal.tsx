@@ -247,8 +247,8 @@ export function ParticipationModal({
         </Card>
 
         {/* 完了画面の上に重ねて、ホーム画面追加を促すボトムシートを出す（#475）。
-            表示対象や抑制はシート側が判断するため、ここでは完了していることだけを渡す。 */}
-        {isComplete ? <PwaInstallBottomSheet isOpen={isComplete} /> : null}
+            マウントの有無で制御し、表示対象や抑制はシート側が判断する。 */}
+        {isComplete ? <PwaInstallBottomSheet /> : null}
       </div>
     </div>
   );

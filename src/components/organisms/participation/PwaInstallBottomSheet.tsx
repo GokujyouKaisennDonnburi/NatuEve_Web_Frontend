@@ -9,40 +9,47 @@ import {
   usePwaInstall,
   usePwaInstallSheetSuppression,
 } from "@/hooks/usePwaInstall";
-import { useState } from "react";
-
-type PwaInstallBottomSheetProps = {
-  // 親（申し込み完了画面）が表示を求めている間だけ候補になる。
-  isOpen: boolean;
-};
+import { useEffect, useRef, useState } from "react";
 
 // 申し込み完了後に「ホーム画面に追加しませんか？」と促すボトムシート（#475）。
+// 表示/非表示はマウントの有無で親が制御し、シート自身は表示対象かどうかだけを判断する。
 // 表示対象は iPhone / Android の通常ブラウザに絞り、インストール済み
 // （スタンドアロン表示）や「今はしない」を選んだセッションでは出さない。
-export function PwaInstallBottomSheet({
-  isOpen,
-}: Readonly<PwaInstallBottomSheetProps>) {
+export function PwaInstallBottomSheet() {
   const router = useRouter();
   const view = useGuideView();
   const { canInstall, promptInstall, isStandalone } = usePwaInstall();
   const { isSuppressed, suppressForSession } = usePwaInstallSheetSuppression();
   // 「ホーム画面に追加する」でインストールした後は同じ完了画面で再表示しない。
   const [isClosed, setIsClosed] = useState(false);
+  const installButtonRef = useRef<HTMLButtonElement>(null);
 
   const shouldShow =
-    isOpen &&
     !isClosed &&
     !isSuppressed &&
     !isStandalone &&
     (view === "ios" || view === "android");
 
+  // 出現したことにスクリーンリーダーへ伝わるよう、主ボタンへフォーカスを移す。
+  // 完了ステップに変わるタイミングで送信ボタンがアンマウントされフォーカスが
+  // body に落ちるため、ここで受け止める必要がある。
+  // 出現判定はマウント後に確定するため、表示可能になったタイミングで行う。
+  useEffect(() => {
+    if (shouldShow) {
+      installButtonRef.current?.focus();
+    }
+  }, [shouldShow]);
+
   const handleInstall = () => {
     if (canInstall) {
-      void promptInstall().then((result) => {
-        if (result === "accepted") {
-          setIsClosed(true);
-        }
-      });
+      void promptInstall()
+        .then((result) => {
+          if (result === "accepted") {
+            setIsClosed(true);
+          }
+        })
+        // プロンプトの発火に失敗した環境では、手順を確認できる案内ページへ誘導する。
+        .catch(() => router.push(ROUTES.GUIDE_SMARTPHONE));
       return;
     }
 
@@ -88,6 +95,7 @@ export function PwaInstallBottomSheet({
           </div>
           <div className="space-y-2">
             <button
+              ref={installButtonRef}
               type="button"
               onClick={handleInstall}
               className="w-full rounded-full bg-(--brand-green) py-3.5 text-base font-bold text-slate-900 transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
@@ -101,7 +109,7 @@ export function PwaInstallBottomSheet({
             >
               今はしない
             </button>
-            <p className="text-center text-xs text-slate-400">
+            <p className="text-center text-xs text-slate-500">
               「今はしない」を選ぶと、しばらく出ません。
             </p>
           </div>
