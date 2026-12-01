@@ -1,0 +1,168 @@
+import { act, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  usePwaInstall,
+  usePwaInstallSheetSuppression,
+} from "@/hooks/usePwaInstall";
+import { PWA_INSTALL_SHEET_SUPPRESS_KEY } from "@/constants/pwa";
+
+// jsdom には window.matchMedia が無いため、常に非マッチのスタブに差し替える。
+const originalMatchMedia = window.matchMedia;
+
+beforeEach(() => {
+  window.matchMedia = vi.fn(
+    (query: string) =>
+      ({
+        media: query,
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+});
+
+afterEach(() => {
+  if (originalMatchMedia) {
+    window.matchMedia = originalMatchMedia;
+  } else {
+    Reflect.deleteProperty(window, "matchMedia");
+  }
+  window.sessionStorage.clear();
+});
+
+type PwaInstallState = ReturnType<typeof usePwaInstall>;
+
+function Probe({ renders }: { renders: PwaInstallState[] }) {
+  const state = usePwaInstall();
+  renders.push(state);
+  return null;
+}
+
+// beforeinstallprompt のイベントは Chrome 独自のメンバーを持つため、
+// 標準の Event にメンバーを後付けしたものを作る。
+function createInstallPromptEvent(options?: {
+  outcome?: "accepted" | "dismissed";
+}): Event & {
+  prompt: ReturnType<typeof vi.fn>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+} {
+  const event = new Event("beforeinstallprompt") as Event & {
+    prompt: ReturnType<typeof vi.fn>;
+    userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+  };
+
+  event.prompt = vi.fn().mockResolvedValue(undefined);
+  event.userChoice = Promise.resolve({
+    outcome: options?.outcome ?? "accepted",
+  });
+
+  return event;
+}
+
+describe("usePwaInstall", () => {
+  it("beforeinstallprompt を受け取るとインストール可能になり、prompt を実行できる", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    expect(renders[0].canInstall).toBe(false);
+
+    const event = createInstallPromptEvent();
+    act(() => {
+      window.dispatchEvent(event);
+    });
+
+    const state = renders[renders.length - 1];
+    expect(state.canInstall).toBe(true);
+
+    let result: string | undefined;
+    await act(async () => {
+      result = await state.promptInstall();
+    });
+
+    expect(event.prompt).toHaveBeenCalledOnce();
+    expect(result).toBe("accepted");
+
+    // 一度使ったイベントは再利用できないため、インストール可能状態が解除される。
+    expect(renders[renders.length - 1].canInstall).toBe(false);
+  });
+
+  it("拒否された場合は dismissed を返す", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    act(() => {
+      window.dispatchEvent(createInstallPromptEvent({ outcome: "dismissed" }));
+    });
+
+    let result: string | undefined;
+    await act(async () => {
+      result = await renders[renders.length - 1].promptInstall();
+    });
+
+    expect(result).toBe("dismissed");
+  });
+
+  it("beforeinstallprompt が来ていないときは unavailable を返す", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    let result: string | undefined;
+    await act(async () => {
+      result = await renders[renders.length - 1].promptInstall();
+    });
+
+    expect(result).toBe("unavailable");
+  });
+
+  it("appinstalled を受け取ったらインストール可能状態を解除する", () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    act(() => {
+      window.dispatchEvent(createInstallPromptEvent());
+    });
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+
+    expect(renders[renders.length - 1].canInstall).toBe(false);
+  });
+});
+
+describe("usePwaInstallSheetSuppression", () => {
+  function SuppressionProbe({
+    renders,
+  }: {
+    renders: ReturnType<typeof usePwaInstallSheetSuppression>[];
+  }) {
+    const state = usePwaInstallSheetSuppression();
+    renders.push(state);
+    return null;
+  }
+
+  it("記録がなければ抑制されず、suppressForSession を呼ぶとセッションストレージに記録される", () => {
+    const renders: ReturnType<typeof usePwaInstallSheetSuppression>[] = [];
+    render(<SuppressionProbe renders={renders} />);
+
+    expect(renders[0].isSuppressed).toBe(false);
+
+    act(() => {
+      renders[0].suppressForSession();
+    });
+
+    expect(
+      window.sessionStorage.getItem(PWA_INSTALL_SHEET_SUPPRESS_KEY),
+    ).not.toBeNull();
+    expect(renders[renders.length - 1].isSuppressed).toBe(true);
+  });
+
+  it("記録があるセッションでは、マウント時から抑制状態になる", () => {
+    window.sessionStorage.setItem(PWA_INSTALL_SHEET_SUPPRESS_KEY, "1");
+
+    const renders: ReturnType<typeof usePwaInstallSheetSuppression>[] = [];
+    render(<SuppressionProbe renders={renders} />);
+
+    expect(renders[renders.length - 1].isSuppressed).toBe(true);
+  });
+});
