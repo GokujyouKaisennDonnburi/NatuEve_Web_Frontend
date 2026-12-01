@@ -1,6 +1,19 @@
-import { SmartphoneGuideQrCode } from "@/components/molecules/guide/SmartphoneGuideQrCode";
+"use client";
+
+import dynamic from "next/dynamic";
+
 import { SMARTPHONE_GUIDE_URL_DISPLAY } from "@/constants/pwa";
 import { GuidePageHeader } from "@/components/molecules/guide/GuidePageHeader";
+
+// QR 生成は PC ビューでしか使わないため、他のビューの利用者のために遅延ロードする。
+const SmartphoneGuideQrCode = dynamic(
+  () =>
+    import("@/components/molecules/guide/SmartphoneGuideQrCode").then(
+      (m) => m.SmartphoneGuideQrCode,
+    ),
+  // 判定確定後の描画なので SSR で描かれることはなく、オプションの意味がない。
+  { ssr: false },
+);
 
 const TARGET_BADGES = ["iPhone・iPad", "Android", "無料"] as const;
 

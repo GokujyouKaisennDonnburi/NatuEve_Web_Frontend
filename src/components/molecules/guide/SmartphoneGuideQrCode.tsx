@@ -12,6 +12,8 @@ export function SmartphoneGuideQrCode() {
     <QRCodeSVG
       value={SMARTPHONE_GUIDE_URL}
       marginSize={2}
+      role="img"
+      aria-label="なちゅいべの案内ページURLのQRコード"
       className="h-40 w-40"
     />
   );

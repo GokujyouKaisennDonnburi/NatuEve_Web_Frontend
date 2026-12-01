@@ -69,6 +69,10 @@ export function SmartphoneGuideInAppSection() {
         >
           {isCopied ? "コピーしました" : "URLをコピーする"}
         </button>
+        {/* コピー結果はボタンの文言変化だけでは伝わらないため、ライブリージョンで通知する。 */}
+        <p aria-live="polite" className="sr-only">
+          {isCopied ? "URLをコピーしました" : ""}
+        </p>
         <ol className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-slate-800">
           {COPY_STEPS.map((step) => (
             <li key={step}>{step}</li>

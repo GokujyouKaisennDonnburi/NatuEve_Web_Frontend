@@ -132,7 +132,7 @@ export function SmartphoneGuideIosSection({
         <GuideStepList steps={STEPS} />
       </div>
 
-      <div className="space-y-1 rounded-2xl border border-[#BFD7EA] bg-[#EFF6FC] p-5">
+      <div className="space-y-1 rounded-2xl border border-(--info-line) bg-(--info-soft) p-5">
         <p className="text-sm font-bold text-slate-900">
           共有ボタンが画面に見えているとき
         </p>
