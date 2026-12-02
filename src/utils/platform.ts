@@ -11,10 +11,10 @@ type DetectGuideViewOptions = {
   maxTouchPoints?: number;
 };
 
-// アプリ内ブラウザの目印。X(Twitter)・LINE・Facebook・Firefox iOS・Google アプリなど、
+// アプリ内ブラウザの目印。X(Twitter)・LINE・Facebook・Google アプリなど、
 // ホストアプリの WebView で開かれているケースを拾う。
-const INAPP_UA_PATTERN =
-  /Line\/|LAR\/|FxiOS|Twitter|FBAN|FBAV|Instagram|GPA\/|GSA\//;
+// Firefox iOS(FxiOS) は WebView のホストではなく通常のブラウザのため含めない。
+const INAPP_UA_PATTERN = /Line\/|LAR\/|Twitter|FBAN|FBAV|Instagram|GPA\/|GSA\//;
 
 export function detectGuideView(
   userAgent: string,
