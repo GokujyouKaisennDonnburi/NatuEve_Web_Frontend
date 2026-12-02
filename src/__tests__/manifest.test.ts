@@ -8,6 +8,8 @@ describe("manifest", () => {
       short_name: expect.any(String),
       description: expect.any(String),
       start_url: "/",
+      // getInstalledRelatedApps() で自アプリを検証するために必要な識別子（#478）。
+      id: "/",
       display: "standalone",
       theme_color: "#ffffff",
       background_color: "#f8fafc",

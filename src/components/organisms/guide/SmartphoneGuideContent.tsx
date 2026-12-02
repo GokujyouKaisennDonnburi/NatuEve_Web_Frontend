@@ -8,8 +8,9 @@ import { SmartphoneGuideIosSection } from "@/components/organisms/guide/Smartpho
 import { SmartphoneGuidePcSection } from "@/components/organisms/guide/SmartphoneGuidePcSection";
 import { useGuideView } from "@/hooks/useGuideView";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
+import { verifyPwaInstalled } from "@/utils/pwaInstallStore";
 import type { GuideView } from "@/utils/platform";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type SmartphoneGuideContentProps = {
   // サーバーで UA から判定した初期ビュー。SSR の本文に載せるために使う。
@@ -28,6 +29,14 @@ export function SmartphoneGuideContent({
   const [overrideView, setOverrideView] = useState<"android" | "ios" | null>(
     null,
   );
+
+  // PWA の削除はイベントが発火しないため、開きっぱなしのタブでは完了状態が
+  // 古くなる可能性がある。案内ページを開くたびに実際のインストール状況を
+  // 確認し、削除されていれば完了状態を解除して案内へ戻す（#478）。
+  // 失敗時も verifyPwaInstalled 内で現状維持されるため、ここでは拾うだけにする。
+  useEffect(() => {
+    void verifyPwaInstalled();
+  }, []);
 
   // インストール状態による表示切替（#478）。
   // スタンドアロン表示なら追加は済んでいるため案内の代わりに追加済み画面を、

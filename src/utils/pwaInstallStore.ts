@@ -82,3 +82,44 @@ export function resetPwaInstallStateForTest(): void {
   deferredPrompt = null;
   isInstalled = false;
 }
+
+// getInstalledRelatedApps() の戻り値。lib.dom に型が無いため、
+// 使うメンバーだけを最小限に定義する。
+type InstalledRelatedApp = {
+  platform: string;
+};
+
+// インストール完了状態が実際のインストール状況と一致しているか検証する（#478）。
+// PWA の削除（アンインストール）はイベントが発火しないため、インストールした
+// タブを開きっぱなしのまま削除されると完了状態が残ってしまう。そこで
+// getInstalledRelatedApps()（Chrome 80+）で実際にインストール済みか確かめ、
+// 見つからなければ完了状態を解除して案内に戻せるようにする。
+// 未対応環境・取得失敗時は判定できず、誤って案内を消さないよう現状維持する。
+export async function verifyPwaInstalled(): Promise<boolean> {
+  if (!isInstalled) {
+    return false;
+  }
+
+  const getInstalledRelatedApps = (
+    navigator as Navigator & {
+      getInstalledRelatedApps?: () => Promise<InstalledRelatedApp[]>;
+    }
+  ).getInstalledRelatedApps;
+
+  if (!getInstalledRelatedApps) {
+    return true;
+  }
+
+  try {
+    const relatedApps = await getInstalledRelatedApps.call(navigator);
+    if (relatedApps.length === 0) {
+      isInstalled = false;
+      emitChange();
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("インストール状態の確認に失敗しました:", error);
+    return true;
+  }
+}

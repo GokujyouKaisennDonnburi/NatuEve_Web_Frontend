@@ -7,6 +7,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: APP_NAME,
     description: APP_DESCRIPTION,
     start_url: "/",
+    // getInstalledRelatedApps() で自アプリのインストール状態を検証するために
+    // 必須の識別子（#478）。start_url と同じスコープを表す "/" を使う。
+    id: "/",
     display: "standalone",
     theme_color: THEME_COLOR,
     // background_color は globals.css の --background と同じ値。変更時は同期する。

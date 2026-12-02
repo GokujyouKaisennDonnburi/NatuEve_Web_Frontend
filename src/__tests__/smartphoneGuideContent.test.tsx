@@ -12,10 +12,25 @@ const PC_UA =
 
 const originalMatchMedia = window.matchMedia;
 const originalUserAgent = window.navigator.userAgent;
+const originalGetInstalledRelatedApps = (
+  navigator as Navigator & {
+    getInstalledRelatedApps?: () => Promise<unknown[]>;
+  }
+).getInstalledRelatedApps;
 
 function setUserAgent(userAgent: string) {
   Object.defineProperty(window.navigator, "userAgent", {
     value: userAgent,
+    configurable: true,
+  });
+}
+
+// getInstalledRelatedApps() は lib.dom に型が無いため、任意の値として差し替える。
+function setGetInstalledRelatedApps(
+  impl: (() => Promise<unknown[]>) | undefined,
+) {
+  Object.defineProperty(navigator, "getInstalledRelatedApps", {
+    value: impl,
     configurable: true,
   });
 }
@@ -51,6 +66,11 @@ afterEach(() => {
     value: originalUserAgent,
     configurable: true,
   });
+  if (originalGetInstalledRelatedApps) {
+    setGetInstalledRelatedApps(originalGetInstalledRelatedApps);
+  } else {
+    Reflect.deleteProperty(navigator, "getInstalledRelatedApps");
+  }
 });
 
 describe("SmartphoneGuideContent の表示切替（#478）", () => {
@@ -157,5 +177,41 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
     expect(
       screen.queryByText("ホーム画面に追加しました"),
     ).not.toBeInTheDocument();
+  });
+
+  it("マウント時に未インストールと確認できたら完了状態を解除して案内へ戻す", async () => {
+    // インストールしたタブを開きっぱなしのまま削除されたケース。
+    // 削除のイベントは存在しないため、マウント時の検証で古い完了状態を解消する（#478）。
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+    setGetInstalledRelatedApps(() => Promise.resolve([]));
+
+    render(<SmartphoneGuideContent initialView="android" />);
+
+    // 検証完了まで完了画面が出たあと、案内へ戻る。
+    expect(
+      await screen.findByText(
+        "表示はChromeのバージョンや使用しているブラウザによって少し違うことがあります。",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("ホーム画面に追加しました"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("マウント時にインストール済みと確認できたら完了画面を出し続ける", async () => {
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+    setGetInstalledRelatedApps(() =>
+      Promise.resolve([{ platform: "webapp", id: "/" }]),
+    );
+
+    render(<SmartphoneGuideContent initialView="android" />);
+
+    expect(
+      await screen.findByText("ホーム画面に追加しました"),
+    ).toBeInTheDocument();
   });
 });
