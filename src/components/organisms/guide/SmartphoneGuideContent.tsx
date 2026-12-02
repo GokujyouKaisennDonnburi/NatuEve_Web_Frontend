@@ -1,10 +1,13 @@
 "use client";
 
 import { SmartphoneGuideAndroidSection } from "@/components/organisms/guide/SmartphoneGuideAndroidSection";
+import { SmartphoneGuideCompleteSection } from "@/components/organisms/guide/SmartphoneGuideCompleteSection";
 import { SmartphoneGuideInAppSection } from "@/components/organisms/guide/SmartphoneGuideInAppSection";
+import { SmartphoneGuideInstalledSection } from "@/components/organisms/guide/SmartphoneGuideInstalledSection";
 import { SmartphoneGuideIosSection } from "@/components/organisms/guide/SmartphoneGuideIosSection";
 import { SmartphoneGuidePcSection } from "@/components/organisms/guide/SmartphoneGuidePcSection";
 import { useGuideView } from "@/hooks/useGuideView";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 import type { GuideView } from "@/utils/platform";
 import { useState } from "react";
 
@@ -21,9 +24,23 @@ export function SmartphoneGuideContent({
   initialView,
 }: Readonly<SmartphoneGuideContentProps>) {
   const detectedView = useGuideView();
+  const { isStandalone, isInstalled } = usePwaInstall();
   const [overrideView, setOverrideView] = useState<"android" | "ios" | null>(
     null,
   );
+
+  // インストール状態による表示切替（#478）。
+  // スタンドアロン表示なら追加は済んでいるため案内の代わりに追加済み画面を、
+  // インストール完了（プロンプト承諾か appinstalled 捕捉）なら完了画面を出す。
+  // 完了後のブラウザバックで案内に戻っても再インストールはできないため、
+  // 完了状態はセッション中ストアに保持して完了画面を出し続ける。
+  // どちらの状態もマウント後に確定するため、SSR 中は従来の案内が出る。
+  if (isStandalone) {
+    return <SmartphoneGuideInstalledSection />;
+  }
+  if (isInstalled) {
+    return <SmartphoneGuideCompleteSection />;
+  }
 
   const view = overrideView ?? detectedView ?? initialView;
 
