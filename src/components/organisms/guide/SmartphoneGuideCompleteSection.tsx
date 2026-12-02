@@ -1,17 +1,17 @@
-import Link from "next/link";
-
 import { GuideCircleCheckIcon } from "@/components/atoms/guide/GuideCircleCheckIcon";
+import { GuidePillLink } from "@/components/atoms/guide/GuidePillLink";
+import { GuideFullBleedContainer } from "@/components/molecules/guide/GuideFullBleedContainer";
 import { GuidePageHeader } from "@/components/molecules/guide/GuidePageHeader";
 import { ROUTES } from "@/constants/routes";
 
 // インストール完了（プロンプト承諾または appinstalled 捕捉）で出す画面（#478）。
+// 表示は Android 判定のときに限定される（PC Chrome でも appinstalled は
+// 発火するため、判定は SmartphoneGuideContent 側で行う）。
 // iOS Safari では完了イベントが取れないため、完了画面は Android のみの表示で、
 // iOS では追加済み画面（スタンドアロン表示になったとき）で代替する。
-// カンプに合わせてページ全面を淡い緑で塗るため、(main) レイアウト main の
-// px-4 pt-4 を打ち消して全幅に広げている。
 export function SmartphoneGuideCompleteSection() {
   return (
-    <div className="-mx-4 -mt-4 min-h-[calc(100dvh_-_var(--site-header-height)_+_1rem)] bg-(--brand-green-soft)">
+    <GuideFullBleedContainer>
       <div className="mx-auto w-full max-w-[640px] px-6 pb-20 pt-6">
         <div className="space-y-8">
           <GuidePageHeader
@@ -37,18 +37,15 @@ export function SmartphoneGuideCompleteSection() {
                 次からはアイコンをタップするだけで開けます。
               </p>
             </div>
-            <Link
-              href={ROUTES.EVENT_LIST}
-              className="block w-full rounded-full bg-(--brand-green) py-3.5 text-center text-base font-bold text-slate-900 transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-            >
+            <GuidePillLink href={ROUTES.EVENT_LIST}>
               イベントを探す
-            </Link>
+            </GuidePillLink>
             <p className="text-xs text-slate-500">
               ホーム画面にないときは、アプリ一覧を見てください。
             </p>
           </div>
         </div>
       </div>
-    </div>
+    </GuideFullBleedContainer>
   );
 }
