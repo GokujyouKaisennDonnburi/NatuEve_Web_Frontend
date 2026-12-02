@@ -3,6 +3,11 @@
 import { Ellipsis, Info, Share, SquarePlus } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { ScreenExamplePlaceholder } from "@/components/atoms/guide/ScreenExamplePlaceholder";
+import guideStep1Image from "@/assets/images/guideimage1.png";
+import guideStep2Image from "@/assets/images/guideimage2.png";
+import guideStep3Image from "@/assets/images/guideimage3.png";
+import guideStep4Image from "@/assets/images/guideimage4.png";
 import { Switch } from "@/components/ui/switch";
 import {
   GuideFaqAccordion,
@@ -36,7 +41,12 @@ const STEPS = [
         </GuideKeyChip>
       </>
     ),
-    example: true,
+    example: (
+      <ScreenExamplePlaceholder
+        src={guideStep1Image}
+        alt="アドレスバー横のメニュー（…）ボタンのある画面"
+      />
+    ),
   },
   {
     key: "share",
@@ -49,7 +59,12 @@ const STEPS = [
         </GuideKeyChip>
       </>
     ),
-    example: true,
+    example: (
+      <ScreenExamplePlaceholder
+        src={guideStep2Image}
+        alt="アドレスバーのメニューから「共有」を選んだ画面"
+      />
+    ),
   },
   {
     key: "add-to-home",
@@ -64,7 +79,12 @@ const STEPS = [
         </GuideKeyChip>
       </>
     ),
-    example: true,
+    example: (
+      <ScreenExamplePlaceholder
+        src={guideStep3Image}
+        alt="共有メニューの「ホーム画面に追加」を選んだ画面"
+      />
+    ),
   },
   {
     key: "web-app",
@@ -78,7 +98,12 @@ const STEPS = [
         </span>
       </>
     ),
-    example: true,
+    example: (
+      <ScreenExamplePlaceholder
+        src={guideStep4Image}
+        alt="「Webアプリとして開く」がオンのままのホーム画面に追加の確認画面"
+      />
+    ),
   },
 ];
 
