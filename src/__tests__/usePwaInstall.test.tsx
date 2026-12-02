@@ -127,6 +127,17 @@ describe("usePwaInstall", () => {
     expect(renders[renders.length - 1].canInstall).toBe(false);
   });
 
+  it("マウント前に発火した beforeinstallprompt も拾える", () => {
+    // beforeinstallprompt はページ読み込みにつき 1 回しか発火しないため、
+    // 別ページ表示中（= フックのマウント前）に発火したイベントも保持できていることの確認。
+    window.dispatchEvent(createInstallPromptEvent());
+
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    expect(renders[renders.length - 1].canInstall).toBe(true);
+  });
+
   it("beforeinstallprompt が来ていないときは unavailable を返す", async () => {
     const renders: PwaInstallState[] = [];
     render(<Probe renders={renders} />);
