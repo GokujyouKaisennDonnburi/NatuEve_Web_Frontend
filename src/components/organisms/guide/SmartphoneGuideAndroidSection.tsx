@@ -85,7 +85,12 @@ export function SmartphoneGuideAndroidSection({
           <button
             type="button"
             onClick={() => {
-              void promptInstall();
+              void promptInstall()
+                // プロンプトが失敗してもこの下に手順を既に載せているため、
+                // unhandled rejection にならないようにするだけで画面はそのままにする。
+                .catch((error: unknown) => {
+                  console.error("インストールプロンプトに失敗しました:", error);
+                });
             }}
             className="w-full rounded-full bg-(--brand-green) py-3.5 text-base font-bold text-slate-900 transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
           >
