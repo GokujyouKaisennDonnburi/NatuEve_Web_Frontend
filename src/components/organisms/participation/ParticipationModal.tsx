@@ -245,11 +245,14 @@ export function ParticipationModal({
             ) : null}
           </CardContent>
         </Card>
-
-        {/* 完了画面の上に重ねて、ホーム画面追加を促すボトムシートを出す（#475）。
-            マウントの有無で制御し、表示対象や抑制はシート側が判断する。 */}
-        {isComplete ? <PwaInstallBottomSheet /> : null}
       </div>
+
+      {/* 完了画面の上に重ねて、ホーム画面追加を促すボトムシートを出す（#475）。
+          ダイアログ本体は max-h-[90vh] のスクロールコンテナのため、この中に
+          absolute で置くと内容のあふれ時にシートも一緒にスクロールする。
+          そのためスクロールコンテナの外に置き、画面下端に固定する。
+          マウントの有無で制御し、表示対象や抑制はシート側が判断する。 */}
+      {isComplete ? <PwaInstallBottomSheet /> : null}
     </div>
   );
 }

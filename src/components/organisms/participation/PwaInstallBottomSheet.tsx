@@ -71,7 +71,7 @@ export function PwaInstallBottomSheet() {
       <div
         role="dialog"
         aria-label="ホーム画面に追加の案内"
-        className="w-full rounded-t-3xl bg-white px-6 pb-8 pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.15)]"
+        className="mx-auto w-full max-w-xl rounded-t-3xl bg-white px-6 pb-8 pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.15)]"
       >
         {/* ドラッグハンドル風の飾り。ボトムシートであることを示すためだけのもの。 */}
         <div
