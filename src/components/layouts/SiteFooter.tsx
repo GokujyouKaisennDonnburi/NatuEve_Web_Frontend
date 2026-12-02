@@ -72,7 +72,7 @@ export function SiteFooter() {
                   href={ROUTES.GUIDE_SMARTPHONE}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
-                  スマホアプリでの利用
+                  ホーム画面に追加
                 </Link>
               </li>
             </ul>
