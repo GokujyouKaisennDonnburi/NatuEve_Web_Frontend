@@ -5,6 +5,7 @@ import type { ParticipationStepView } from "@/components/molecules/participation
 import { ParticipationCompleteStep } from "@/components/organisms/participation/ParticipationCompleteStep";
 import { ParticipationCountStep } from "@/components/organisms/participation/ParticipationCountStep";
 import { ParticipationGuestInfoStep } from "@/components/organisms/participation/ParticipationGuestInfoStep";
+import { PwaInstallBottomSheet } from "@/components/organisms/participation/PwaInstallBottomSheet";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   PARTICIPATION_STEP_LABELS,
@@ -244,6 +245,15 @@ export function ParticipationModal({
             ) : null}
           </CardContent>
         </Card>
+
+        {/* 完了画面の上に重ねて、ホーム画面追加を促すボトムシートを出す（#475）。
+            ダイアログ本体は max-h-[90vh] のスクロールコンテナのため、absolute で置くと
+            内容のあふれ時にシートも一緒にスクロールする。そこで fixed でビューポート
+            下端に固定する（祖先に transform / filter が無いためビューポート基準になる）。
+            aria-modal のダイアログ内に置かないとシートが支援技術から読めなくなるため、
+            スクロールの問題と両立できる fixed を選んでいる。
+            マウントの有無で制御し、表示対象や抑制はシート側が判断する。 */}
+        {isComplete ? <PwaInstallBottomSheet /> : null}
       </div>
     </div>
   );

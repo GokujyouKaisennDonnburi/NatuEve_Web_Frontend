@@ -69,10 +69,10 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href={ROUTES.COMING_SOON}
+                  href={ROUTES.GUIDE_SMARTPHONE}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
-                  カテゴリ一覧
+                  ホーム画面に追加
                 </Link>
               </li>
             </ul>

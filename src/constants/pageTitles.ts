@@ -18,6 +18,7 @@ export const PAGE_TITLES = {
   ABOUT: `${APP_NAME}とは`,
   COMING_SOON: "準備中",
   GUIDELINE: "投稿ガイドライン",
+  GUIDE_SMARTPHONE: "ホーム画面に追加",
   DOCS: "ドキュメント",
 
   // ユーザー・認証関連

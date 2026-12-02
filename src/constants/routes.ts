@@ -13,6 +13,7 @@ export const ROUTES = {
   ABOUT: "/about",
   GUIDELINE: "/guideline",
   CONTACT: "/contact",
+  GUIDE_SMARTPHONE: "/guide/smartphone",
 
   COMING_SOON: "/coming-soon", // ダミーページ（開発中）
 } as const;
@@ -28,6 +29,7 @@ export const PUBLIC_ROUTES = [
   ROUTES.ABOUT,
   ROUTES.GUIDELINE,
   ROUTES.CONTACT,
+  ROUTES.GUIDE_SMARTPHONE,
   ROUTES.COMING_SOON,
 ] as const;
 
