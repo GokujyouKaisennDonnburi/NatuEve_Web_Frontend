@@ -5,6 +5,11 @@ import { SmartphoneGuideContent } from "@/components/organisms/guide/SmartphoneG
 import { ROUTES } from "@/constants/routes";
 import { resetPwaInstallStateForTest } from "@/utils/pwaInstallStore";
 
+import {
+  restoreGetInstalledRelatedApps,
+  stubGetInstalledRelatedApps,
+} from "./pwaTestHelpers";
+
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const PC_UA =
@@ -12,25 +17,10 @@ const PC_UA =
 
 const originalMatchMedia = window.matchMedia;
 const originalUserAgent = window.navigator.userAgent;
-const originalGetInstalledRelatedApps = (
-  navigator as Navigator & {
-    getInstalledRelatedApps?: () => Promise<unknown[]>;
-  }
-).getInstalledRelatedApps;
 
 function setUserAgent(userAgent: string) {
   Object.defineProperty(window.navigator, "userAgent", {
     value: userAgent,
-    configurable: true,
-  });
-}
-
-// getInstalledRelatedApps() は lib.dom に型が無いため、任意の値として差し替える。
-function setGetInstalledRelatedApps(
-  impl: (() => Promise<unknown[]>) | undefined,
-) {
-  Object.defineProperty(navigator, "getInstalledRelatedApps", {
-    value: impl,
     configurable: true,
   });
 }
@@ -66,11 +56,7 @@ afterEach(() => {
     value: originalUserAgent,
     configurable: true,
   });
-  if (originalGetInstalledRelatedApps) {
-    setGetInstalledRelatedApps(originalGetInstalledRelatedApps);
-  } else {
-    Reflect.deleteProperty(navigator, "getInstalledRelatedApps");
-  }
+  restoreGetInstalledRelatedApps();
 });
 
 describe("SmartphoneGuideContent の表示切替（#478）", () => {
@@ -126,6 +112,27 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
     expect(
       screen.getByRole("link", { name: "イベントを探す" }),
     ).toHaveAttribute("href", ROUTES.EVENT_LIST);
+  });
+
+  it("PC では完了状態になっても完了画面を出さない", async () => {
+    setUserAgent(PC_UA);
+
+    render(<SmartphoneGuideContent initialView="pc" />);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+
+    // PC Chrome でも appinstalled は発火するが、完了画面は Android 前提の
+    // 文言を持つため、Android 判定のときに限って出す（#478 レビュー）。
+    expect(
+      await screen.findByText(
+        "スマホのカメラでQRコードを読み取ってください。開いたページから、ホーム画面に追加できます。",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("ホーム画面に追加しました"),
+    ).not.toBeInTheDocument();
   });
 
   it("プロンプトで承諾したら完了画面を出す", async () => {
@@ -185,7 +192,7 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
     act(() => {
       window.dispatchEvent(new Event("appinstalled"));
     });
-    setGetInstalledRelatedApps(() => Promise.resolve([]));
+    stubGetInstalledRelatedApps(() => Promise.resolve([]));
 
     render(<SmartphoneGuideContent initialView="android" />);
 
@@ -204,7 +211,7 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
     act(() => {
       window.dispatchEvent(new Event("appinstalled"));
     });
-    setGetInstalledRelatedApps(() =>
+    stubGetInstalledRelatedApps(() =>
       Promise.resolve([{ platform: "webapp", id: "/" }]),
     );
 

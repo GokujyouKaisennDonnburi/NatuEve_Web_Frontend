@@ -24,7 +24,7 @@ type SmartphoneGuideContentProps = {
 export function SmartphoneGuideContent({
   initialView,
 }: Readonly<SmartphoneGuideContentProps>) {
-  const detectedView = useGuideView();
+  const detectedViewFromHooks = useGuideView();
   const { isStandalone, isInstalled } = usePwaInstall();
   const [overrideView, setOverrideView] = useState<"android" | "ios" | null>(
     null,
@@ -39,8 +39,11 @@ export function SmartphoneGuideContent({
   }, []);
 
   // インストール状態による表示切替（#478）。
-  // スタンドアロン表示なら追加は済んでいるため案内の代わりに追加済み画面を、
-  // インストール完了（プロンプト承諾か appinstalled 捕捉）なら完了画面を出す。
+  // スタンドアロン表示なら追加は済んでいるため案内の代わりに追加済み画面を出す。
+  // 完了画面は Android 判定のときに限って出す。PC Chrome でも appinstalled は
+  // 発火するため、判定なしに出すと Android 前提の文言の画面が PC に出てしまう。
+  // 上書き（overrideView）ではなく検出結果を使うのは、完了は利用者の操作による
+  // 状態変化であり、案内を見比べるための手動切替とは独立に扱うため。
   // 完了後のブラウザバックで案内に戻っても再インストールはできないため、
   // 完了状態はセッション中ストアに保持して完了画面を出し続ける。
   // どちらの状態もマウント後に確定するため、SSR 中は従来の案内が出る。
@@ -49,11 +52,13 @@ export function SmartphoneGuideContent({
   if (isStandalone) {
     return <SmartphoneGuideInstalledSection />;
   }
-  if (isInstalled) {
+
+  const detectedView = detectedViewFromHooks ?? initialView;
+  if (isInstalled && detectedView === "android") {
     return <SmartphoneGuideCompleteSection />;
   }
 
-  const view = overrideView ?? detectedView ?? initialView;
+  const view = overrideView ?? detectedView;
 
   let section: ReactNode;
   switch (view) {
