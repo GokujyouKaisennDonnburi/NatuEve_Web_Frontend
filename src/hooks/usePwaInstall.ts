@@ -66,15 +66,35 @@ export function usePwaInstallSheetSuppression() {
 
   useEffect(() => {
     // SSR やハイドレーション中に sessionStorage を参照しないよう、マウント後に確認する。
-    setIsSuppressed(
-      window.sessionStorage.getItem(PWA_INSTALL_SHEET_SUPPRESS_KEY) !== null,
-    );
+    setIsSuppressed(readSuppressedFromSessionStorage());
   }, []);
 
   const suppressForSession = useCallback(() => {
-    window.sessionStorage.setItem(PWA_INSTALL_SHEET_SUPPRESS_KEY, "1");
+    writeSuppressedToSessionStorage();
     setIsSuppressed(true);
   }, []);
 
   return { isSuppressed, suppressForSession };
+}
+
+// sessionStorage へのアクセス自体が SecurityError を投げる環境（Safari で
+// すべての Cookie をブロックした場合など）があるため、抑制は補助機能として
+// 失敗しても「抑制なし」で続行する。
+function readSuppressedFromSessionStorage(): boolean {
+  try {
+    return (
+      window.sessionStorage.getItem(PWA_INSTALL_SHEET_SUPPRESS_KEY) !== null
+    );
+  } catch (error) {
+    console.error("セッションストレージの読み取りに失敗しました:", error);
+    return false;
+  }
+}
+
+function writeSuppressedToSessionStorage(): void {
+  try {
+    window.sessionStorage.setItem(PWA_INSTALL_SHEET_SUPPRESS_KEY, "1");
+  } catch (error) {
+    console.error("セッションストレージへの記録に失敗しました:", error);
+  }
 }
