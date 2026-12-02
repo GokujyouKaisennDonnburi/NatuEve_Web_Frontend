@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Maximize2, Smartphone } from "lucide-react";
+import { Maximize2, Smartphone } from "lucide-react";
 import Link from "next/link";
 
 import { ROUTES } from "@/constants/routes";
@@ -29,12 +29,6 @@ const BENEFITS = [
     icon: Smartphone,
     title: "ワンタップで開ける",
     description: "毎回検索しなくてすみます。",
-  },
-  {
-    icon: Bell,
-    title: "なちゅいべからお知らせが届く",
-    description:
-      "通知をオンにすると、申し込んだイベントの連絡をスマホで受け取れます。",
   },
   {
     icon: Maximize2,
