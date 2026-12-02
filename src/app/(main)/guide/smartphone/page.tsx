@@ -21,9 +21,7 @@ export default async function SmartphoneGuidePage() {
   const headersList = await headers();
   const initialView = detectGuideView(headersList.get("user-agent") ?? "");
 
-  return (
-    <div className="mx-auto mt-4 w-full max-w-[640px] space-y-8">
-      <SmartphoneGuideContent initialView={initialView} />
-    </div>
-  );
+  // コンテナ幅は表示ビューごとに異なる（追加済み・完了画面はページ全面の
+  // 緑背景のため全幅になる。#478）ため、レイアウトは表示側に任せる。
+  return <SmartphoneGuideContent initialView={initialView} />;
 }

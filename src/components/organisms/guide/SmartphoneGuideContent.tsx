@@ -10,7 +10,7 @@ import { useGuideView } from "@/hooks/useGuideView";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { verifyPwaInstalled } from "@/utils/pwaInstallStore";
 import type { GuideView } from "@/utils/platform";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 type SmartphoneGuideContentProps = {
   // サーバーで UA から判定した初期ビュー。SSR の本文に載せるために使う。
@@ -44,6 +44,8 @@ export function SmartphoneGuideContent({
   // 完了後のブラウザバックで案内に戻っても再インストールはできないため、
   // 完了状態はセッション中ストアに保持して完了画面を出し続ける。
   // どちらの状態もマウント後に確定するため、SSR 中は従来の案内が出る。
+  // 追加済み・完了の両画面はページ全面の緑背景を持つためコンテナを持たず、
+  // 通常の案内だけを従来どおりの中央寄せコンテナに載せる。
   if (isStandalone) {
     return <SmartphoneGuideInstalledSection />;
   }
@@ -53,22 +55,31 @@ export function SmartphoneGuideContent({
 
   const view = overrideView ?? detectedView ?? initialView;
 
+  let section: ReactNode;
   switch (view) {
     case "android":
-      return (
+      section = (
         <SmartphoneGuideAndroidSection
           onSwitchToIos={() => setOverrideView("ios")}
         />
       );
+      break;
     case "ios":
-      return (
+      section = (
         <SmartphoneGuideIosSection
           onSwitchToAndroid={() => setOverrideView("android")}
         />
       );
+      break;
     case "inapp":
-      return <SmartphoneGuideInAppSection />;
+      section = <SmartphoneGuideInAppSection />;
+      break;
     case "pc":
-      return <SmartphoneGuidePcSection />;
+      section = <SmartphoneGuidePcSection />;
+      break;
   }
+
+  return (
+    <div className="mx-auto mt-4 w-full max-w-[640px] space-y-8">{section}</div>
+  );
 }
