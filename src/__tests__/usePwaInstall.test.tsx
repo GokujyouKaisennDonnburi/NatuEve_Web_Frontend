@@ -13,23 +13,13 @@ import {
   verifyPwaInstalled,
 } from "@/utils/pwaInstallStore";
 
+import {
+  restoreGetInstalledRelatedApps,
+  stubGetInstalledRelatedApps,
+} from "./pwaTestHelpers";
+
 // jsdom には window.matchMedia が無いため、常に非マッチのスタブに差し替える。
 const originalMatchMedia = window.matchMedia;
-const originalGetInstalledRelatedApps = (
-  navigator as Navigator & {
-    getInstalledRelatedApps?: () => Promise<unknown[]>;
-  }
-).getInstalledRelatedApps;
-
-// getInstalledRelatedApps() は lib.dom に型が無いため、任意の値として差し替える。
-function setGetInstalledRelatedApps(
-  impl: (() => Promise<unknown[]>) | undefined,
-) {
-  Object.defineProperty(navigator, "getInstalledRelatedApps", {
-    value: impl,
-    configurable: true,
-  });
-}
 
 beforeEach(() => {
   // ストアはモジュールレベルで保持するため、テスト間で状態を持ち越さない。
@@ -52,11 +42,7 @@ afterEach(() => {
   } else {
     Reflect.deleteProperty(window, "matchMedia");
   }
-  if (originalGetInstalledRelatedApps) {
-    setGetInstalledRelatedApps(originalGetInstalledRelatedApps);
-  } else {
-    Reflect.deleteProperty(navigator, "getInstalledRelatedApps");
-  }
+  restoreGetInstalledRelatedApps();
   window.sessionStorage.clear();
 });
 
@@ -241,7 +227,7 @@ describe("verifyPwaInstalled", () => {
     act(() => {
       window.dispatchEvent(new Event("appinstalled"));
     });
-    setGetInstalledRelatedApps(() =>
+    stubGetInstalledRelatedApps(() =>
       Promise.resolve([{ platform: "webapp", id: "/" }]),
     );
 
@@ -252,7 +238,7 @@ describe("verifyPwaInstalled", () => {
     act(() => {
       window.dispatchEvent(new Event("appinstalled"));
     });
-    setGetInstalledRelatedApps(() => Promise.resolve([]));
+    stubGetInstalledRelatedApps(() => Promise.resolve([]));
 
     expect(await verifyPwaInstalled()).toBe(false);
 
@@ -261,21 +247,35 @@ describe("verifyPwaInstalled", () => {
     expect(renders[renders.length - 1].isInstalled).toBe(false);
   });
 
-  it("未完了状態では検証せず false を返す", async () => {
-    const getInstalledRelatedApps = vi
-      .fn()
-      .mockResolvedValue([{ platform: "webapp", id: "/" }]);
-    setGetInstalledRelatedApps(getInstalledRelatedApps);
+  it("未完了でもインストール済みと確認できたら完了状態へ復元する", async () => {
+    // 再読み込み後はモジュール状態が初期化されるため、インストール済みでも
+    // 完了状態を持たない。確認で復元しないと手順案内に戻ってしまう（#478 レビュー）。
+    stubGetInstalledRelatedApps(() =>
+      Promise.resolve([{ platform: "webapp", id: "/" }]),
+    );
+
+    expect(await verifyPwaInstalled()).toBe(true);
+
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+    expect(renders[renders.length - 1].isInstalled).toBe(true);
+  });
+
+  it("未完了かつ未インストールなら完了状態にならない", async () => {
+    stubGetInstalledRelatedApps(() => Promise.resolve([]));
 
     expect(await verifyPwaInstalled()).toBe(false);
-    expect(getInstalledRelatedApps).not.toHaveBeenCalled();
+
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+    expect(renders[renders.length - 1].isInstalled).toBe(false);
   });
 
   it("getInstalledRelatedApps に対応していない環境では完了状態を維持する", async () => {
     act(() => {
       window.dispatchEvent(new Event("appinstalled"));
     });
-    setGetInstalledRelatedApps(undefined);
+    stubGetInstalledRelatedApps(undefined);
 
     expect(await verifyPwaInstalled()).toBe(true);
   });
@@ -284,7 +284,7 @@ describe("verifyPwaInstalled", () => {
     act(() => {
       window.dispatchEvent(new Event("appinstalled"));
     });
-    setGetInstalledRelatedApps(() => Promise.reject(new Error("failed")));
+    stubGetInstalledRelatedApps(() => Promise.reject(new Error("failed")));
 
     expect(await verifyPwaInstalled()).toBe(true);
   });

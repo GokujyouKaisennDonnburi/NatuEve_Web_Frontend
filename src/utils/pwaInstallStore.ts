@@ -89,17 +89,16 @@ type InstalledRelatedApp = {
   platform: string;
 };
 
-// インストール完了状態が実際のインストール状況と一致しているか検証する（#478）。
+// インストール完了状態を実際のインストール状況と一致させる（#478）。
 // PWA の削除（アンインストール）はイベントが発火しないため、インストールした
 // タブを開きっぱなしのまま削除されると完了状態が残ってしまう。そこで
-// getInstalledRelatedApps()（Chrome 80+）で実際にインストール済みか確かめ、
-// 見つからなければ完了状態を解除して案内に戻せるようにする。
-// 未対応環境・取得失敗時は判定できず、誤って案内を消さないよう現状維持する。
+// getInstalledRelatedApps()（Chrome 80+）で実際のインストール状況を確かめ、
+// 削除されていれば完了状態を解除して案内に戻せるようにする。
+// 逆に、完了状態を持たないページで再読み込みしても beforeinstallprompt は
+// 再発火しないため、インストール済みと確認できたら完了状態へ復元する
+//（復元しないとインストール済み端末でボタンの無い手順案内に戻ってしまう）。
+// 未対応環境・取得失敗時は判定できず、誤って状態を変えないよう現状維持する。
 export async function verifyPwaInstalled(): Promise<boolean> {
-  if (!isInstalled) {
-    return false;
-  }
-
   const getInstalledRelatedApps = (
     navigator as Navigator & {
       getInstalledRelatedApps?: () => Promise<InstalledRelatedApp[]>;
@@ -107,19 +106,22 @@ export async function verifyPwaInstalled(): Promise<boolean> {
   ).getInstalledRelatedApps;
 
   if (!getInstalledRelatedApps) {
-    return true;
+    return isInstalled;
   }
 
   try {
     const relatedApps = await getInstalledRelatedApps.call(navigator);
     if (relatedApps.length === 0) {
-      isInstalled = false;
-      emitChange();
+      if (isInstalled) {
+        isInstalled = false;
+        emitChange();
+      }
       return false;
     }
+    markPwaInstalled();
     return true;
   } catch (error) {
     console.error("インストール状態の確認に失敗しました:", error);
-    return true;
+    return isInstalled;
   }
 }
