@@ -2,69 +2,59 @@
 
 import { PWA_INSTALL_SHEET_SUPPRESS_KEY } from "@/constants/pwa";
 import { isStandaloneDisplay } from "@/utils/platform";
-import { useCallback, useEffect, useState } from "react";
+import {
+  clearPwaInstallPrompt,
+  getPwaInstallPrompt,
+  subscribePwaInstall,
+} from "@/utils/pwaInstallStore";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
-// beforeinstallprompt イベントで渡されるインストールプロンプト。
-// 標準の Event 型に Chrome 独自のメンバーが生えているため、独自に型定義する。
-// any は使わないため、標準の lib.dom に無い型はこの形で補う。
-export type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
+export type { BeforeInstallPromptEvent } from "@/utils/pwaInstallStore";
 
 export type PwaInstallPromptResult = "accepted" | "dismissed" | "unavailable";
 
-// beforeinstallprompt の捕捉とインストール実行を担うフック（#475）。
-// ネイティブのインストールプロンプトは beforeinstallprompt でしか捉えられず、
-// 一度 prompt() を呼ぶと使い捨てになるため、UI 側で状態を持たずにここへ隠蔽する。
+// ストアに保持したインストールプロンプトとスタンドアロン表示の状態を公開するフック（#475）。
+// イベントの捕捉は utils/pwaInstallStore.ts がアプリ全体で 1 回だけ行うため、
+// このフックがマウントする前のイベントも取りこぼさず、ここでは購読だけする。
 export function usePwaInstall() {
-  const [installEvent, setInstallEvent] =
-    useState<BeforeInstallPromptEvent | null>(null);
+  // サーバー描画時はイベントを捕捉していないため null で固定する。
+  const installEvent = useSyncExternalStore(
+    subscribePwaInstall,
+    getPwaInstallPrompt,
+    () => null,
+  );
+
   const [isStandalone, setIsStandalone] = useState(false);
 
+  // ホーム画面から開いた状態では追加案内を出さないため、表示モードを追跡する。
   useEffect(() => {
-    // ブラウザ既定のミニインフォバーを出さず、自前の案内に統一するため preventDefault する。
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallEvent(event as BeforeInstallPromptEvent);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-
-    // インストール済み環境では再プロンプトできないため、保持していたイベントを捨てる。
-    const handleAppInstalled = () => setInstallEvent(null);
-    window.addEventListener("appinstalled", handleAppInstalled);
-
-    // ホーム画面から開いた状態では追加案内を出さないため、表示モードを追跡する。
     setIsStandalone(isStandaloneDisplay());
     const standaloneQuery = window.matchMedia("(display-mode: standalone)");
     const handleStandaloneChange = () => setIsStandalone(isStandaloneDisplay());
     standaloneQuery.addEventListener("change", handleStandaloneChange);
 
     return () => {
-      window.removeEventListener(
-        "beforeinstallprompt",
-        handleBeforeInstallPrompt,
-      );
-      window.removeEventListener("appinstalled", handleAppInstalled);
       standaloneQuery.removeEventListener("change", handleStandaloneChange);
     };
   }, []);
 
   const promptInstall =
     useCallback(async (): Promise<PwaInstallPromptResult> => {
+      const installEvent = getPwaInstallPrompt();
       if (!installEvent) {
         return "unavailable";
       }
 
-      await installEvent.prompt();
-      const { outcome } = await installEvent.userChoice;
-
-      // prompt() 実行後は同じイベントを再利用できないため、必ず破棄する。
-      setInstallEvent(null);
-
-      return outcome;
-    }, [installEvent]);
+      try {
+        await installEvent.prompt();
+        const { outcome } = await installEvent.userChoice;
+        return outcome;
+      } finally {
+        // prompt() 実行後は同じイベントを再利用できないため、
+        // prompt() が失敗した場合も含めて必ず破棄する。
+        clearPwaInstallPrompt();
+      }
+    }, []);
 
   return { canInstall: installEvent !== null, promptInstall, isStandalone };
 }

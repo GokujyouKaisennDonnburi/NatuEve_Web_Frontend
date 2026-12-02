@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PwaInstallBottomSheet } from "@/components/organisms/participation/PwaInstallBottomSheet";
 import { ROUTES } from "@/constants/routes";
 import { PWA_INSTALL_SHEET_SUPPRESS_KEY } from "@/constants/pwa";
+import { clearPwaInstallPrompt } from "@/utils/pwaInstallStore";
 
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
@@ -36,6 +37,8 @@ function setUserAgent(userAgent: string) {
 
 beforeEach(() => {
   pushMock.mockClear();
+  // インストールイベントのストアはモジュールレベルで保持するため、テスト間で持ち越さない。
+  clearPwaInstallPrompt();
   window.matchMedia = vi.fn(
     (query: string) =>
       ({

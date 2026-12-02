@@ -7,10 +7,14 @@ import {
 } from "@/hooks/usePwaInstall";
 import { PWA_INSTALL_SHEET_SUPPRESS_KEY } from "@/constants/pwa";
 
+import { clearPwaInstallPrompt } from "@/utils/pwaInstallStore";
+
 // jsdom には window.matchMedia が無いため、常に非マッチのスタブに差し替える。
 const originalMatchMedia = window.matchMedia;
 
 beforeEach(() => {
+  // ストアはモジュールレベルで保持するため、テスト間で状態を持ち越さない。
+  clearPwaInstallPrompt();
   window.matchMedia = vi.fn(
     (query: string) =>
       ({
@@ -101,6 +105,26 @@ describe("usePwaInstall", () => {
     });
 
     expect(result).toBe("dismissed");
+  });
+
+  it("prompt() が失敗しても、使えなくなったイベントは破棄される", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    const event = createInstallPromptEvent();
+    event.prompt = vi.fn().mockRejectedValue(new Error("prompt failed"));
+    act(() => {
+      window.dispatchEvent(event);
+    });
+
+    let error: unknown;
+    await act(async () => {
+      error = await renders[renders.length - 1].promptInstall().catch((e) => e);
+    });
+
+    expect(error).toBeInstanceOf(Error);
+    // 失敗したイベントを残すと、以後の押下も失敗し続けるため破棄されている。
+    expect(renders[renders.length - 1].canInstall).toBe(false);
   });
 
   it("beforeinstallprompt が来ていないときは unavailable を返す", async () => {
