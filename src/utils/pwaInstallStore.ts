@@ -10,6 +10,10 @@ export type BeforeInstallPromptEvent = Event & {
 };
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
+// インストールが完了したかどうか。appinstalled の捕捉と prompt() 承諾の
+// 両方をここに記録し、ページをまたいでも同じセッション中は状態を保持する。
+// 完了画面（#478）はこのフラグで表示を切り替える。
+let isInstalled = false;
 const listeners = new Set<() => void>();
 
 function emitChange() {
@@ -27,8 +31,10 @@ if (typeof window !== "undefined") {
   });
 
   // インストール済み環境では再プロンプトできないため、保持していたイベントを捨てる。
+  // 同時に完了状態を記録し、メニューからの手動追加（#478）も完了画面に反映させる。
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
+    isInstalled = true;
     emitChange();
   });
 }
@@ -53,4 +59,26 @@ export function clearPwaInstallPrompt(): void {
   }
   deferredPrompt = null;
   emitChange();
+}
+
+export function getPwaInstalled(): boolean {
+  return isInstalled;
+}
+
+// prompt() の結果が accepted のときに完了状態へ移す（#478）。
+// appinstalled はインストール完了のタイミングで発火するが、
+// 完了画面は承諾した時点で出したいため、プロンプト経由ではここで記録する。
+export function markPwaInstalled(): void {
+  if (isInstalled) {
+    return;
+  }
+  isInstalled = true;
+  emitChange();
+}
+
+// テスト間でモジュールレベルの状態を持ち越さないためのリセット。
+// ストアはモジュール読み込み時にリスナーを登録する仕様上、本番コードでは使わない。
+export function resetPwaInstallStateForTest(): void {
+  deferredPrompt = null;
+  isInstalled = false;
 }

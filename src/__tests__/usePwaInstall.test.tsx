@@ -7,7 +7,10 @@ import {
 } from "@/hooks/usePwaInstall";
 import { PWA_INSTALL_SHEET_SUPPRESS_KEY } from "@/constants/pwa";
 
-import { clearPwaInstallPrompt } from "@/utils/pwaInstallStore";
+import {
+  clearPwaInstallPrompt,
+  resetPwaInstallStateForTest,
+} from "@/utils/pwaInstallStore";
 
 // jsdom には window.matchMedia が無いため、常に非マッチのスタブに差し替える。
 const originalMatchMedia = window.matchMedia;
@@ -15,6 +18,7 @@ const originalMatchMedia = window.matchMedia;
 beforeEach(() => {
   // ストアはモジュールレベルで保持するため、テスト間で状態を持ち越さない。
   clearPwaInstallPrompt();
+  resetPwaInstallStateForTest();
   window.matchMedia = vi.fn(
     (query: string) =>
       ({
@@ -162,6 +166,50 @@ describe("usePwaInstall", () => {
     });
 
     expect(renders[renders.length - 1].canInstall).toBe(false);
+  });
+
+  it("appinstalled を受け取ったらインストール完了状態になる", () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    expect(renders[0].isInstalled).toBe(false);
+
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+
+    expect(renders[renders.length - 1].isInstalled).toBe(true);
+  });
+
+  it("プロンプトで承諾したらインストール完了状態になる", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    act(() => {
+      window.dispatchEvent(createInstallPromptEvent());
+    });
+
+    // appinstalled の発火を待たずとも、承諾した時点で完了画面を出せる（#478）。
+    await act(async () => {
+      await renders[renders.length - 1].promptInstall();
+    });
+
+    expect(renders[renders.length - 1].isInstalled).toBe(true);
+  });
+
+  it("プロンプトで拒否した場合はインストール完了状態にならない", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    act(() => {
+      window.dispatchEvent(createInstallPromptEvent({ outcome: "dismissed" }));
+    });
+
+    await act(async () => {
+      await renders[renders.length - 1].promptInstall();
+    });
+
+    expect(renders[renders.length - 1].isInstalled).toBe(false);
   });
 });
 
