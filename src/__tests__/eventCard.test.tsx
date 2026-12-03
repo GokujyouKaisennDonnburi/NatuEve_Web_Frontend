@@ -240,28 +240,76 @@ describe("EventThumbnailCard", () => {
     expect(screen.getByText("写真はありません")).toBeInTheDocument();
   });
 
-  it("タグが 3 件以上のときは 2 件まで表示し、残りを「+N」にまとめる", () => {
+  // 新しいカードのタグ領域(写真の上の 1 行)の幅を差し替える。
+  // タグ幅は既存の stubRects と同じく 文字数 x 10 + 左右パディング 24px で近似する。
+  // tags の幅は 野鳥観察=64・とても長いタグ名のイベントタグ=174・双眼鏡=54、全件で 64+6+174+6+54=304(間隔 6px)。
+  // 数えるときは領域の幅から余裕の 8px を差し引く。
+  const stubThumbnailTagRow = (rowWidth: number) =>
+    vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const isRow = (el: Element | null) =>
+          el?.classList.contains("flex-1") &&
+          el.classList.contains("overflow-hidden");
+        if (isRow(this)) {
+          return makeRect(rowWidth);
+        }
+        if (isRow(this.parentElement)) {
+          const labelElement = this.firstElementChild ?? this;
+          const text = labelElement.textContent ?? "";
+          return makeRect(text.length * 10 + 24);
+        }
+        return makeRect(0);
+      });
+
+  it("タグが 1 行に収まるときは、すべて表示して「+N」を出さない", () => {
+    stubThumbnailTagRow(400);
+    render(<EventThumbnailCard event={buildThumbnailEvent()} />);
+
+    for (const tag of tags) {
+      expect(screen.getByText(tag.name)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument();
+  });
+
+  it("収まらないタグは「+N」にまとめ、隠れたタグの名前を読めるようにする", () => {
+    // 1 件目 + 「+2」: 64 + 6 + 44 = 114 <= 200 - 8。2 件目まで並べると 294 で収まらない
+    stubThumbnailTagRow(200);
     render(<EventThumbnailCard event={buildThumbnailEvent()} />);
 
     expect(screen.getByText("野鳥観察")).toBeInTheDocument();
     expect(
-      screen.getByText("とても長いタグ名のイベントタグ"),
-    ).toBeInTheDocument();
+      screen.queryByText("とても長いタグ名のイベントタグ"),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("双眼鏡")).not.toBeInTheDocument();
-    expect(screen.getByText("+1")).toBeInTheDocument();
+    expect(screen.getByText("+2")).toBeInTheDocument();
     // 隠れたタグの名前はスクリーンリーダー(sr-only)で読める。title は補助として付ける
-    expect(screen.getByTitle("双眼鏡")).toBeInTheDocument();
-    expect(screen.getByText("ほか 1 件のタグ: 双眼鏡")).toBeInTheDocument();
+    expect(
+      screen.getByTitle("とても長いタグ名のイベントタグ、双眼鏡"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "ほか 2 件のタグ: とても長いタグ名のイベントタグ、双眼鏡",
+      ),
+    ).toBeInTheDocument();
   });
 
-  it("タグが 2 件以下のときは「+N」を表示しない", () => {
-    render(
-      <EventThumbnailCard
-        event={buildThumbnailEvent({ tags: tags.slice(0, 2) })}
-      />,
-    );
+  it("ぎりぎり収まる幅でも、余裕がなければ「+N」にまとめる", () => {
+    // 全件の 304px は領域 310px に入るが、余裕の 8px を差し引くと入らない
+    stubThumbnailTagRow(310);
+    render(<EventThumbnailCard event={buildThumbnailEvent()} />);
 
-    expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^\+\d+$/)).toBeInTheDocument();
+  });
+
+  it("1 件も収まらないときは「+N」だけを表示する", () => {
+    stubThumbnailTagRow(60);
+    render(<EventThumbnailCard event={buildThumbnailEvent()} />);
+
+    for (const tag of tags) {
+      expect(screen.queryByText(tag.name)).not.toBeInTheDocument();
+    }
+    expect(screen.getByText("+3")).toBeInTheDocument();
   });
 
   it.each([
