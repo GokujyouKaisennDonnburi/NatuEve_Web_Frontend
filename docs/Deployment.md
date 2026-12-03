@@ -696,7 +696,7 @@ nonce と `'strict-dynamic'` の CSP を、`src/proxy.ts` がリクエストご�
 | `frame-ancestors` | `'none'` | 他サイトの枠に埋め込ませない（クリックジャッキング対策） |
 | `upgrade-insecure-requests` | ― | `http://` の読み込みを `https://` に上げる。Report-Only では無視されるため、`CSP_REPORT_ONLY=true` のときは付けない。開発時（`next dev`）と、`NEXT_PUBLIC_API_BASE_URL` がループバックの `http://`（`localhost`・`127.0.0.1`・`[::1]`）のときも付けない（下の箇条書き） |
 
-- 開発時（`next dev`）も付ける。`'unsafe-eval'`（React の開発版）・HMR 用の `ws:`・`wss:`・MSW 用の `worker-src 'self'` だけを足す（ADR-0005 決定 4）。
+- 開発時（`next dev`）も付ける。`'unsafe-eval'`（React の開発版）・HMR 用の `ws:`・`wss:`・MSW 用の `worker-src 'self'` だけを足す（ADR-0005 決定 4）。`upgrade-insecure-requests` は外す（#477。次の項目）。
 - `upgrade-insecure-requests` は、開発時（`next dev`）と、API の接続先がループバックの `http://` のとき（ローカル API に接続する `bun run preview`）は付けない（#477）。
   付けると、HTTP で起動中のローカル API（`http://localhost:8085`）への `fetch` がブラウザに `https://` へ書き換えられ、TLS エラーで接続できない。
   本番・検証環境はデプロイのジョブの「Check connection variables」で接続先が `https://` の期待値と完全一致することを確かめているため、どちらにも当たらず、従来どおり付く。
