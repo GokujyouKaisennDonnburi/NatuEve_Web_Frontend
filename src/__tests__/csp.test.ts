@@ -96,6 +96,42 @@ describe("buildCspHeader", () => {
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
 
+  // HTTP で起動中のローカル API への fetch が https:// に書き換えられて失敗しないようにする（#477）。
+  it("dev では upgrade-insecure-requests を付けない", () => {
+    setEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8085");
+    const csp = buildCspHeader({ nonce: NONCE, isDev: true });
+
+    expect(csp).not.toContain("upgrade-insecure-requests");
+  });
+
+  it.each([
+    "http://localhost:8085",
+    "http://127.0.0.1:8085",
+    "http://[::1]:8085",
+  ])("本番ビルドでも API の接続先がループバックの HTTP（%s）なら upgrade-insecure-requests を付けない", (apiBaseUrl) => {
+    // ローカル API に接続する bun run preview の構成。
+    setEnv("NEXT_PUBLIC_API_BASE_URL", apiBaseUrl);
+    const csp = buildCspHeader({ nonce: NONCE, isDev: false });
+
+    expect(csp).not.toContain("upgrade-insecure-requests");
+    expect(directiveSources(csp, "connect-src")).toContain(apiBaseUrl);
+  });
+
+  it.each([
+    ["本番の API", "https://natueve-api.natuportal.org"],
+    ["検証環境の API", "https://natueve-api-stg.natuportal.org"],
+    ["HTTPS のループバック", "https://localhost:8085"],
+    ["ループバックではない HTTP", "http://natueve-api.natuportal.org"],
+    ["localhost を含むほかのホスト", "http://localhost.example.com"],
+    ["未設定", undefined],
+    ["不正値", "not-a-url"],
+  ])("本番ビルドで API の接続先が%sなら upgrade-insecure-requests を付ける", (_, apiBaseUrl) => {
+    setEnv("NEXT_PUBLIC_API_BASE_URL", apiBaseUrl);
+    const csp = buildCspHeader({ nonce: NONCE, isDev: false });
+
+    expect(csp.endsWith("upgrade-insecure-requests")).toBe(true);
+  });
+
   it("nonce はヘッダー内に script-src の 1 か所だけ現れる", () => {
     const csp = buildCspHeader({ nonce: NONCE, isDev: false });
 
