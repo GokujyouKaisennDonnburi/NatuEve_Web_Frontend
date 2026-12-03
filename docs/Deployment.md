@@ -373,6 +373,25 @@ OpenNext の `populateProcessEnv` が Worker の文字列のバインディン�
 - ローカル開発は従来どおり `bun run dev`（`next dev`）。
 - Workers のランタイムでの確認とデプロイには、OpenNext の `preview`・`deploy` スクリプトを `package.json` に追加して使う。
   OpenNext のビルドは内部で `build` スクリプト（`next build`）を呼ぶ。
+- ローカルでの確認の接続先（#477）。どちらも `.env.local` の値だけで切り替え、本番・検証のビルドの設定（CSP・`wrangler.jsonc`）は変えない。
+
+  | コマンド | 接続先 | `.env.local` |
+  |---|---|---|
+  | `bun run dev` | MSW のモック | `NEXT_PUBLIC_USE_MSW=true`（`NEXT_PUBLIC_API_BASE_URL` は空） |
+  | `bun run dev` | 起動中のローカル API | `NEXT_PUBLIC_USE_MSW=false`・`NEXT_PUBLIC_API_BASE_URL=http://localhost:8085` |
+  | `bun run preview` | 起動中のローカル API | `NEXT_PUBLIC_USE_MSW=false`・`NEXT_PUBLIC_API_BASE_URL=http://localhost:8085` |
+
+  - `preview` はモックに対応しない。`NODE_ENV=production` でビルドされるため MSW（ブラウザ用・Node.js 用とも）は起動せず、
+    Workers ランタイムでは Node.js 用の MSW（`msw/node`）も動かない。MSW を本番ビルドで有効にする経路は作らない。
+    本番ビルドでは `NEXT_PUBLIC_USE_MSW=true` でもモック認証・モックの通信を無効にする（`src/services/mockAuth.ts` の `isMockAuthEnabled`）。
+    `.env.local` が `true` のまま `preview` しても、一覧（ブラウザ）と詳細（SSR）の両方がローカル API から取る
+    （以前はブラウザだけ MSW で応答し、モックのイベントの詳細が SSR で 404 になっていた）。
+  - `preview` から実 API（検証・本番）には接続しない。実 API の `CORS_ALLOW_ORIGINS` は各環境の Web のオリジンだけを許可しており、
+    `http://localhost:8787` からのブラウザの通信は CORS で止まる。
+  - ローカル API の `CORS_ALLOW_ORIGINS` に `http://localhost:3000`・`http://localhost:8787` を入れる（NatuEve_API の `.env.example` の例）。
+  - `wrangler.jsonc` の `global_fetch_strictly_public` は、ローカルの `wrangler dev` では `localhost` への SSR の `fetch` を止めない
+    （2026-12-03、wrangler 4.150.0 で実測。miniflare の外向き通信が private のアドレスも許可するため）。
+  - `NEXT_PUBLIC_USE_MSW` を `true` から `false` に切り替えると、開発時の `MSWProvider` がブラウザに残った `mockServiceWorker.js` の登録を解除する。
 - **デプロイのジョブの GitHub 側の権限を絞る**（ADR-0003 決定 3）: `permissions: contents: read` を明示し、`actions/checkout` は `persist-credentials: false` にする。
   使う Action はコミット SHA で固定する。ジョブ単位の `permissions` は品質チェックのジョブから引き継がれないため、明示しないとリポジトリの既定（2026-10-26 時点で read）になる。
 - **CI では `bun run deploy` を使わない。** `deploy` スクリプトはビルドとデプロイを続けて実行するため、トークンがビルド（`next build` や依存パッケージのコード）にも渡る。
@@ -678,9 +697,12 @@ nonce と `'strict-dynamic'` の CSP を、`src/proxy.ts` がリクエストご�
 | `base-uri` | `'self'` | `<base>` の差し込みで相対 URL の行き先を変えられないようにする |
 | `form-action` | `'self'` | フォームを他サイトへ送らせない（OAuth は画面遷移で、フォーム送信ではない） |
 | `frame-ancestors` | `'none'` | 他サイトの枠に埋め込ませない（クリックジャッキング対策） |
-| `upgrade-insecure-requests` | ― | `http://` の読み込みを `https://` に上げる。Report-Only では無視されるため、`CSP_REPORT_ONLY=true` のときは付けない |
+| `upgrade-insecure-requests` | ― | `http://` の読み込みを `https://` に上げる。Report-Only では無視されるため、`CSP_REPORT_ONLY=true` のときは付けない。開発時（`next dev`）と、`NEXT_PUBLIC_API_BASE_URL` がループバックの `http://`（`localhost`・`127.0.0.1`・`[::1]`）のときも付けない（下の箇条書き） |
 
-- 開発時（`next dev`）も付ける。`'unsafe-eval'`（React の開発版）・HMR 用の `ws:`・`wss:`・MSW 用の `worker-src 'self'` だけを足す（ADR-0005 決定 4）。
+- 開発時（`next dev`）も付ける。`'unsafe-eval'`（React の開発版）・HMR 用の `ws:`・`wss:`・MSW 用の `worker-src 'self'` だけを足す（ADR-0005 決定 4）。`upgrade-insecure-requests` は外す（#477。次の項目）。
+- `upgrade-insecure-requests` は、開発時（`next dev`）と、API の接続先がループバックの `http://` のとき（ローカル API に接続する `bun run preview`）は付けない（#477）。
+  付けると、HTTP で起動中のローカル API（`http://localhost:8085`）への `fetch` がブラウザに `https://` へ書き換えられ、TLS エラーで接続できない。
+  本番・検証環境はデプロイのジョブの「Check connection variables」で接続先が `https://` の期待値と完全一致することを確かめているため、どちらにも当たらず、従来どおり付く。
 - 接続先は実行時の `process.env` から組み立てる。`NEXT_PUBLIC_*` はビルド時に埋め込まれた値が使われる。値が空・URL でなければ許可に加えない（proxy を落とさないため。
   その接続先は CSP で止まり、Console に出る）。
   #412 より前は `next.config.ts` の CSP が URL でない値でビルドを止めていたが、その検査はなくなった。代わりに、本番・検証環境とも

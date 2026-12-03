@@ -13,8 +13,14 @@ export const MOCK_AUTH_SESSION: AuthSession = {
 };
 
 // モック認証が有効かどうかを判定する関数
+// 本番ビルド（bun run preview を含む）では NEXT_PUBLIC_USE_MSW に関わらず無効にする。
+// Workers では Node.js 用 MSW が動かず SSR が実 API に問い合わせるため、ブラウザだけモックすると
+// 一覧（モック）と詳細（実 API）でデータがずれる（#477）。.env.local の値が本番ビルドに
+// 混入しても、モック認証が有効にならないようにする意味もある。
+// development ではなく production で判定するのは、テスト（NODE_ENV=test）でモックを使えるようにするため。
 export const isMockAuthEnabled = () =>
-  process.env.NEXT_PUBLIC_USE_MSW === "true";
+  process.env.NEXT_PUBLIC_USE_MSW === "true" &&
+  process.env.NODE_ENV !== "production";
 
 const canUseStorage = () => typeof window !== "undefined";
 
@@ -110,6 +116,34 @@ export function subscribeMockAuthSession(listener: () => void) {
 
 let mockWorkerPromise: Promise<void> | null = null; // モックワーカーの起動状態を保持する Promise
 
+const MOCK_SERVICE_WORKER_PATH = "/mockServiceWorker.js";
+
+// 以前 NEXT_PUBLIC_USE_MSW=true で起動したときに登録された MSW の Service Worker を解除する関数。
+// 再起動・リロード後のページはメモリ上の mockWorkerPromise を持たないため、worker.stop() では
+// ブラウザに残った登録を解除できない（#477）。MSW 以外の Service Worker は解除しない。
+const unregisterMockServiceWorkers = async () => {
+  if (!("serviceWorker" in navigator)) {
+    return;
+  }
+
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(
+    registrations
+      .filter((registration) => {
+        const scriptUrl = (
+          registration.active ??
+          registration.waiting ??
+          registration.installing
+        )?.scriptURL;
+        return (
+          scriptUrl !== undefined &&
+          new URL(scriptUrl).pathname === MOCK_SERVICE_WORKER_PATH
+        );
+      })
+      .map((registration) => registration.unregister()),
+  );
+};
+
 // モックワーカーを同期する関数
 export async function syncMockWorker(enabled: boolean) {
   // サーバーサイドではモックワーカーを起動しない
@@ -117,7 +151,7 @@ export async function syncMockWorker(enabled: boolean) {
     return;
   }
 
-  // モック認証が無効な場合は、モックワーカーを停止する
+  // モック認証が無効な場合は、モックワーカーを停止し、ブラウザに残った登録も解除する
   if (!enabled) {
     if (mockWorkerPromise) {
       await mockWorkerPromise.catch(() => undefined);
@@ -125,6 +159,7 @@ export async function syncMockWorker(enabled: boolean) {
       worker.stop();
       mockWorkerPromise = null;
     }
+    await unregisterMockServiceWorkers();
     return;
   }
 
