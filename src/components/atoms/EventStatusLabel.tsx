@@ -1,8 +1,12 @@
 import { cn } from "@/lib/utils";
 import type { ResolvedEventStatus } from "@/utils/eventStatus";
 
+// overlay は写真の上に重ねるときに使う。
+type EventStatusLabelVariant = "default" | "overlay";
+
 type EventStatusLabelProps = {
   status: ResolvedEventStatus;
+  variant?: EventStatusLabelVariant;
   className?: string;
 };
 
@@ -11,6 +15,14 @@ type EventStatusLabelProps = {
 const MUTED_STATUS_STYLE = {
   bgClass: "bg-[rgba(5,5,5,0.1)] border border-[#838C7D]",
   textClass: "text-[#838C7D]",
+};
+
+// 終了系の半透明の背景は白い面の上を前提にしており、写真の上では写真が透けて読めない。
+// そのため写真の上だけ、透けない配色（文字とのコントラスト約 8.4:1）に差し替える（#479）。
+// TODO(#479): 全画面で不透明にするかは未決。変える場合はデザインシステムの色もそろえる。
+const OVERLAY_MUTED_STATUS_STYLE = {
+  bgClass: "bg-[#E3E8DF] border border-[#838C7D]",
+  textClass: "text-[#3A4237]",
 };
 
 const statusConfig: Record<
@@ -45,9 +57,14 @@ const statusConfig: Record<
 
 export function EventStatusLabel({
   status,
+  variant = "default",
   className,
 }: Readonly<EventStatusLabelProps>) {
-  const config = statusConfig[status];
+  const isMuted = status === "ended_registration" || status === "closed";
+  const config =
+    variant === "overlay" && isMuted
+      ? { ...statusConfig[status], ...OVERLAY_MUTED_STATUS_STYLE }
+      : statusConfig[status];
 
   return (
     <span

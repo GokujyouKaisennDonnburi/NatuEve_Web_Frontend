@@ -2,7 +2,7 @@
 
 import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { FilterTag } from "@/components/atoms/FilterTag";
-import { Loading } from "@/components/atoms/Loading";
+import { EventCardPendingIndicator } from "@/components/molecules/EventCardPendingIndicator";
 import { ROUTES } from "@/constants/routes";
 import { SM_MEDIA_QUERY } from "@/constants/config";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -11,7 +11,7 @@ import type { TagItem } from "@/types/tag";
 import type { ResolvedEventStatus } from "@/utils/eventStatus";
 import { MapPin } from "lucide-react";
 import Image from "next/image";
-import Link, { useLinkStatus } from "next/link";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export type EventItem = {
@@ -33,27 +33,6 @@ type EventCardProps = {
 
 // タグ領域の gap-1(Tailwind)と同じ間隔(px)
 const TAG_ROW_GAP_PX = 4;
-
-// イベント詳細へのクライアント遷移中に、カード上へ読み込み表示を重ねる。
-function EventCardPendingIndicator() {
-  const { pending } = useLinkStatus();
-
-  return (
-    <>
-      <span className="sr-only" role="status" aria-live="polite">
-        {pending ? "イベントを読み込み中..." : null}
-      </span>
-      {pending ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/75"
-        >
-          <Loading label="イベントを読み込み中..." />
-        </div>
-      ) : null}
-    </>
-  );
-}
 
 export function EventCard({ event }: Readonly<EventCardProps>) {
   const [isMounted, setIsMounted] = useState(false);
