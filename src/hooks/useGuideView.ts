@@ -1,6 +1,10 @@
 "use client";
 
-import { detectGuideView, getPlatformDetectOptions, type GuideView } from "@/utils/platform";
+import {
+  detectGuideView,
+  getPlatformDetectOptions,
+  type GuideView,
+} from "@/utils/platform";
 import { useEffect, useState } from "react";
 
 // 表示の切り替えに必要なプラットフォーム判定をクライアントで行うフック（#475）。

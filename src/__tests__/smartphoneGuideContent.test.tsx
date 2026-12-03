@@ -328,9 +328,7 @@ describe("SmartphoneGuideContent の切替リンク（#487）", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "iPhoneの方はこちら" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "iPhoneの方はこちら" }));
 
     expect(
       await screen.findByText("Safariで開いてください"),

@@ -1,6 +1,10 @@
 "use client";
 
-import { detectGuideBrowser, getPlatformDetectOptions, type GuideBrowser } from "@/utils/platform";
+import {
+  detectGuideBrowser,
+  getPlatformDetectOptions,
+  type GuideBrowser,
+} from "@/utils/platform";
 import { useEffect, useState } from "react";
 
 // 表示の切り替えに必要なブラウザ判定をクライアントで行うフック（#487）。
