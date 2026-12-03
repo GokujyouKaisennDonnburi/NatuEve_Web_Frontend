@@ -114,6 +114,7 @@ export function useEventList({
               hostAvatarUrl: apiEvent.profile?.avatarUrl ?? "",
               tags: apiEvent.tags,
               status,
+              thumbnailUrl: apiEvent.thumbnailUrl ?? null,
             };
           });
 

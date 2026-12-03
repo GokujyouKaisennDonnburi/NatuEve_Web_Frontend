@@ -25,6 +25,9 @@ export type EventItem = {
   hostAvatarUrl: string;
   tags?: TagItem[];
   status: ResolvedEventStatus;
+  // 1 枚目の画像の URL。一覧 API が返すまで（API #319）は届かず、写真なしの表示になる。
+  // TODO(#479): API の項目名と、一覧用の縮小画像を作るかは未決（API #319 で決める）。
+  thumbnailUrl?: string | null;
 };
 
 type EventCardProps = {

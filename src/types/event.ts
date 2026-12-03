@@ -113,6 +113,9 @@ export type EventListItem = {
   applicationDeadline?: string | null;
   // イベントが取りやめになった日時(RFC3339)。未設定(null/undefined)の場合は開催予定。
   cancelledAt?: string | null;
+  // 1 枚目の画像の表示用 URL。画像がない場合は null。
+  // API #319 で追加予定のため、対応前の API からは届かない。
+  thumbnailUrl?: string | null;
 };
 
 // イベント一覧取得 API のレスポンス DTO。
