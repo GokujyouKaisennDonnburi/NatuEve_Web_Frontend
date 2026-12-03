@@ -7,28 +7,12 @@ import { ROUTES } from "@/constants/routes";
 import { SM_MEDIA_QUERY } from "@/constants/config";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTagOverflowCount } from "@/hooks/useTagOverflowCount";
-import type { TagItem } from "@/types/tag";
-import type { ResolvedEventStatus } from "@/utils/eventStatus";
+import type { EventItem } from "@/types/event";
+import { formatEventCardDate } from "@/utils/date";
 import { MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
-export type EventItem = {
-  id: string;
-  title: string;
-  eventDate: string;
-  endDate: string;
-  location: string;
-  profileId: string;
-  hostName: string;
-  hostAvatarUrl: string;
-  tags?: TagItem[];
-  status: ResolvedEventStatus;
-  // 1 枚目の画像の URL。一覧 API が返すまで（API #319）は届かず、写真なしの表示になる。
-  // TODO(#479): API の項目名と、一覧用の縮小画像を作るかは未決（API #319 で決める）。
-  thumbnailUrl?: string | null;
-};
 
 type EventCardProps = {
   event: EventItem;
@@ -58,16 +42,7 @@ export function EventCard({ event }: Readonly<EventCardProps>) {
     );
   }
 
-  const start = new Date(event.eventDate);
-  const monthDay = start.toLocaleDateString("ja-JP", {
-    month: "numeric",
-    day: "numeric",
-    timeZone: "Asia/Tokyo",
-  });
-  const weekday = start.toLocaleDateString("ja-JP", {
-    weekday: "short",
-    timeZone: "Asia/Tokyo",
-  });
+  const { monthDay, weekday } = formatEventCardDate(event.eventDate);
 
   const MAX_LOCATION_LENGTH = 12;
   const displayLocation =

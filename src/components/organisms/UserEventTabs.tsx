@@ -2,7 +2,8 @@
 
 import { EmptyMessage } from "@/components/atoms/EmptyMessage";
 import { EventFilterPill } from "@/components/atoms/EventFilterPill";
-import { EventCard, type EventItem } from "@/components/organisms/EventCard";
+import { EventCard } from "@/components/organisms/EventCard";
+import type { EventItem } from "@/types/event";
 import { useMemo, useState } from "react";
 
 type UserEventTabsProps = {

@@ -1,4 +1,5 @@
 import type { TagItem } from "@/types/tag";
+import type { ResolvedEventStatus } from "@/utils/eventStatus";
 
 // イベント作成 API（POST /api/v1/events）の DTO 群。
 // バックエンド（NatuEve_API internal/model/event.go の CreateEventRequest）と
@@ -118,6 +119,24 @@ export type EventListItem = {
   // TODO(#479): 項目名と一覧用の縮小画像は API #319 で決める。項目名が変わると、省略可能な項目のため
   // 型エラーにならず全カードが写真なしになる。縮小画像を別のパスや形式で作る場合は、
   // src/lib/imageOrigins.ts の許可するパスも合わせて直す（外れると画像が表示されない）。
+  thumbnailUrl?: string | null;
+};
+
+// イベントカードに渡す、一覧系 API のイベントを画面用に変換した型。
+// 一覧・マイページ・プロフィールの hooks が組み立て、新旧のイベントカードで共有する。
+export type EventItem = {
+  id: string;
+  title: string;
+  eventDate: string;
+  endDate: string;
+  location: string;
+  profileId: string;
+  hostName: string;
+  hostAvatarUrl: string;
+  tags?: TagItem[];
+  status: ResolvedEventStatus;
+  // 1 枚目の画像の URL。一覧 API が返すまで（API #319）は届かず、写真なしの表示になる。
+  // TODO(#479): API の項目名と、一覧用の縮小画像を作るかは未決（API #319 で決める）。
   thumbnailUrl?: string | null;
 };
 

@@ -2,8 +2,9 @@
 
 import { EventCardPendingIndicator } from "@/components/molecules/EventCardPendingIndicator";
 import { EventThumbnail } from "@/components/molecules/EventThumbnail";
-import type { EventItem } from "@/components/organisms/EventCard";
 import { ROUTES } from "@/constants/routes";
+import type { EventItem } from "@/types/event";
+import { formatEventCardDate } from "@/utils/date";
 import { MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,26 +13,11 @@ type EventThumbnailCardProps = {
   event: EventItem;
 };
 
-// 開催日を「12/6」「（日）」の形にする。閲覧者の端末の時刻帯によらず、日本時間の日付で表示する。
-const formatEventDate = (eventDate: string) => {
-  const start = new Date(eventDate);
-  const monthDay = start.toLocaleDateString("ja-JP", {
-    month: "numeric",
-    day: "numeric",
-    timeZone: "Asia/Tokyo",
-  });
-  const weekday = start.toLocaleDateString("ja-JP", {
-    weekday: "short",
-    timeZone: "Asia/Tokyo",
-  });
-  return { monthDay, weekday: `（${weekday}）` };
-};
-
 // サムネイル付きの縦長のイベントカード。グリッドに並べる前提で、高さは並びの行に合わせて伸びる。
 export function EventThumbnailCard({
   event,
 }: Readonly<EventThumbnailCardProps>) {
-  const { monthDay, weekday } = formatEventDate(event.eventDate);
+  const { monthDay, weekday } = formatEventCardDate(event.eventDate);
   // 絵文字など 2 つのコード単位でできた文字を途中で切らないよう、Array.from で 1 文字目を取る。
   const hostInitial = Array.from(event.hostName)[0] ?? "";
 
@@ -52,7 +38,7 @@ export function EventThumbnailCard({
               {monthDay}
             </span>
             <span className="text-xs leading-[18px] text-[#4F584B]">
-              {weekday}
+              {`（${weekday}）`}
             </span>
           </div>
           <div aria-hidden="true" className="w-px shrink-0 bg-[#E3E8DF]" />

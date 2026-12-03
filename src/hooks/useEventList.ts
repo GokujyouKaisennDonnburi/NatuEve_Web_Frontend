@@ -1,6 +1,6 @@
 "use client";
 
-import type { EventItem } from "@/components/organisms/EventCard";
+import type { EventItem } from "@/types/event";
 import { fetchEventList } from "@/services/event";
 import type { EventListStatus } from "@/types/event";
 import { resolveEventStatus } from "@/utils/eventStatus";

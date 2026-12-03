@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EventCard, type EventItem } from "@/components/organisms/EventCard";
+import { EventCard } from "@/components/organisms/EventCard";
+import type { EventItem } from "@/types/event";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import type { TagItem } from "@/types/tag";
 
