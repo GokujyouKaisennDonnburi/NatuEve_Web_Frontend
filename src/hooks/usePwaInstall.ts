@@ -5,6 +5,8 @@ import { isStandaloneDisplay } from "@/utils/platform";
 import {
   clearPwaInstallPrompt,
   getPwaInstallPrompt,
+  getPwaInstalled,
+  markPwaInstalled,
   subscribePwaInstall,
 } from "@/utils/pwaInstallStore";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
@@ -22,6 +24,14 @@ export function usePwaInstall() {
     subscribePwaInstall,
     getPwaInstallPrompt,
     () => null,
+  );
+
+  // インストール完了状態。appinstalled の捕捉はストア側で行うため、
+  // マウント前の完了（メニューからの手動追加など）も取りこぼさない（#478）。
+  const isInstalled = useSyncExternalStore(
+    subscribePwaInstall,
+    getPwaInstalled,
+    () => false,
   );
 
   const [isStandalone, setIsStandalone] = useState(false);
@@ -48,6 +58,10 @@ export function usePwaInstall() {
       try {
         await installEvent.prompt();
         const { outcome } = await installEvent.userChoice;
+        if (outcome === "accepted") {
+          // 承諾した時点で完了画面を出せるよう、先に完了状態へ移す（#478）。
+          markPwaInstalled();
+        }
         return outcome;
       } finally {
         // prompt() 実行後は同じイベントを再利用できないため、
@@ -56,7 +70,12 @@ export function usePwaInstall() {
       }
     }, []);
 
-  return { canInstall: installEvent !== null, promptInstall, isStandalone };
+  return {
+    canInstall: installEvent !== null,
+    promptInstall,
+    isStandalone,
+    isInstalled,
+  };
 }
 
 // 申し込み完了後のボトムシートで「今はしない」を選んだ場合の表示抑制（#475）。

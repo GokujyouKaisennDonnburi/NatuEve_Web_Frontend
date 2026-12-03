@@ -7,7 +7,16 @@ import {
 } from "@/hooks/usePwaInstall";
 import { PWA_INSTALL_SHEET_SUPPRESS_KEY } from "@/constants/pwa";
 
-import { clearPwaInstallPrompt } from "@/utils/pwaInstallStore";
+import {
+  clearPwaInstallPrompt,
+  resetPwaInstallStateForTest,
+  verifyPwaInstalled,
+} from "@/utils/pwaInstallStore";
+
+import {
+  restoreGetInstalledRelatedApps,
+  stubGetInstalledRelatedApps,
+} from "./pwaTestHelpers";
 
 // jsdom には window.matchMedia が無いため、常に非マッチのスタブに差し替える。
 const originalMatchMedia = window.matchMedia;
@@ -15,6 +24,7 @@ const originalMatchMedia = window.matchMedia;
 beforeEach(() => {
   // ストアはモジュールレベルで保持するため、テスト間で状態を持ち越さない。
   clearPwaInstallPrompt();
+  resetPwaInstallStateForTest();
   window.matchMedia = vi.fn(
     (query: string) =>
       ({
@@ -32,6 +42,7 @@ afterEach(() => {
   } else {
     Reflect.deleteProperty(window, "matchMedia");
   }
+  restoreGetInstalledRelatedApps();
   window.sessionStorage.clear();
 });
 
@@ -162,6 +173,120 @@ describe("usePwaInstall", () => {
     });
 
     expect(renders[renders.length - 1].canInstall).toBe(false);
+  });
+
+  it("appinstalled を受け取ったらインストール完了状態になる", () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    expect(renders[0].isInstalled).toBe(false);
+
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+
+    expect(renders[renders.length - 1].isInstalled).toBe(true);
+  });
+
+  it("プロンプトで承諾したらインストール完了状態になる", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    act(() => {
+      window.dispatchEvent(createInstallPromptEvent());
+    });
+
+    // appinstalled の発火を待たずとも、承諾した時点で完了画面を出せる（#478）。
+    await act(async () => {
+      await renders[renders.length - 1].promptInstall();
+    });
+
+    expect(renders[renders.length - 1].isInstalled).toBe(true);
+  });
+
+  it("プロンプトで拒否した場合はインストール完了状態にならない", async () => {
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+
+    act(() => {
+      window.dispatchEvent(createInstallPromptEvent({ outcome: "dismissed" }));
+    });
+
+    await act(async () => {
+      await renders[renders.length - 1].promptInstall();
+    });
+
+    expect(renders[renders.length - 1].isInstalled).toBe(false);
+  });
+});
+
+describe("verifyPwaInstalled", () => {
+  // PWA の削除はイベントが発火しないため、appinstalled で完了状態にした後でも
+  // 実際にインストール済みかを getInstalledRelatedApps() で検証する（#478）。
+  it("完了状態のときにインストール済みなら完了状態を維持する", async () => {
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+    stubGetInstalledRelatedApps(() =>
+      Promise.resolve([{ platform: "webapp", id: "/" }]),
+    );
+
+    expect(await verifyPwaInstalled()).toBe(true);
+  });
+
+  it("完了状態でも実際には未インストールなら完了状態を解除する", async () => {
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+    stubGetInstalledRelatedApps(() => Promise.resolve([]));
+
+    expect(await verifyPwaInstalled()).toBe(false);
+
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+    expect(renders[renders.length - 1].isInstalled).toBe(false);
+  });
+
+  it("未完了でもインストール済みと確認できたら完了状態へ復元する", async () => {
+    // 再読み込み後はモジュール状態が初期化されるため、インストール済みでも
+    // 完了状態を持たない。確認で復元しないと手順案内に戻ってしまう（#478 レビュー）。
+    stubGetInstalledRelatedApps(() =>
+      Promise.resolve([{ platform: "webapp", id: "/" }]),
+    );
+
+    expect(await verifyPwaInstalled()).toBe(true);
+
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+    expect(renders[renders.length - 1].isInstalled).toBe(true);
+  });
+
+  it("未完了かつ未インストールなら完了状態にならない", async () => {
+    stubGetInstalledRelatedApps(() => Promise.resolve([]));
+
+    expect(await verifyPwaInstalled()).toBe(false);
+
+    const renders: PwaInstallState[] = [];
+    render(<Probe renders={renders} />);
+    expect(renders[renders.length - 1].isInstalled).toBe(false);
+  });
+
+  it("getInstalledRelatedApps に対応していない環境では完了状態を維持する", async () => {
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+    stubGetInstalledRelatedApps(undefined);
+
+    expect(await verifyPwaInstalled()).toBe(true);
+  });
+
+  it("getInstalledRelatedApps が失敗しても完了状態を維持する", async () => {
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+    stubGetInstalledRelatedApps(() => Promise.reject(new Error("failed")));
+
+    expect(await verifyPwaInstalled()).toBe(true);
   });
 });
 

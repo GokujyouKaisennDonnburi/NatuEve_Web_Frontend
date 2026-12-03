@@ -1,12 +1,16 @@
 "use client";
 
 import { SmartphoneGuideAndroidSection } from "@/components/organisms/guide/SmartphoneGuideAndroidSection";
+import { SmartphoneGuideCompleteSection } from "@/components/organisms/guide/SmartphoneGuideCompleteSection";
 import { SmartphoneGuideInAppSection } from "@/components/organisms/guide/SmartphoneGuideInAppSection";
+import { SmartphoneGuideInstalledSection } from "@/components/organisms/guide/SmartphoneGuideInstalledSection";
 import { SmartphoneGuideIosSection } from "@/components/organisms/guide/SmartphoneGuideIosSection";
 import { SmartphoneGuidePcSection } from "@/components/organisms/guide/SmartphoneGuidePcSection";
 import { useGuideView } from "@/hooks/useGuideView";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
+import { verifyPwaInstalled } from "@/utils/pwaInstallStore";
 import type { GuideView } from "@/utils/platform";
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 type SmartphoneGuideContentProps = {
   // サーバーで UA から判定した初期ビュー。SSR の本文に載せるために使う。
@@ -20,29 +24,67 @@ type SmartphoneGuideContentProps = {
 export function SmartphoneGuideContent({
   initialView,
 }: Readonly<SmartphoneGuideContentProps>) {
-  const detectedView = useGuideView();
+  const detectedViewFromHooks = useGuideView();
+  const { isStandalone, isInstalled } = usePwaInstall();
   const [overrideView, setOverrideView] = useState<"android" | "ios" | null>(
     null,
   );
 
-  const view = overrideView ?? detectedView ?? initialView;
+  // PWA の削除はイベントが発火しないため、開きっぱなしのタブでは完了状態が
+  // 古くなる可能性がある。案内ページを開くたびに実際のインストール状況を
+  // 確認し、削除されていれば完了状態を解除して案内へ戻す（#478）。
+  // 失敗時も verifyPwaInstalled 内で現状維持されるため、ここでは拾うだけにする。
+  useEffect(() => {
+    void verifyPwaInstalled();
+  }, []);
 
+  // インストール状態による表示切替（#478）。
+  // スタンドアロン表示なら追加は済んでいるため案内の代わりに追加済み画面を出す。
+  // 完了画面は Android 判定のときに限って出す。PC Chrome でも appinstalled は
+  // 発火するため、判定なしに出すと Android 前提の文言の画面が PC に出てしまう。
+  // 上書き（overrideView）ではなく検出結果を使うのは、完了は利用者の操作による
+  // 状態変化であり、案内を見比べるための手動切替とは独立に扱うため。
+  // 完了後のブラウザバックで案内に戻っても再インストールはできないため、
+  // 完了状態はセッション中ストアに保持して完了画面を出し続ける。
+  // どちらの状態もマウント後に確定するため、SSR 中は従来の案内が出る。
+  // 追加済み・完了の両画面はページ全面の緑背景を持つためコンテナを持たず、
+  // 通常の案内だけを従来どおりの中央寄せコンテナに載せる。
+  if (isStandalone) {
+    return <SmartphoneGuideInstalledSection />;
+  }
+
+  const detectedView = detectedViewFromHooks ?? initialView;
+  if (isInstalled && detectedView === "android") {
+    return <SmartphoneGuideCompleteSection />;
+  }
+
+  const view = overrideView ?? detectedView;
+
+  let section: ReactNode;
   switch (view) {
     case "android":
-      return (
+      section = (
         <SmartphoneGuideAndroidSection
           onSwitchToIos={() => setOverrideView("ios")}
         />
       );
+      break;
     case "ios":
-      return (
+      section = (
         <SmartphoneGuideIosSection
           onSwitchToAndroid={() => setOverrideView("android")}
         />
       );
+      break;
     case "inapp":
-      return <SmartphoneGuideInAppSection />;
+      section = <SmartphoneGuideInAppSection />;
+      break;
     case "pc":
-      return <SmartphoneGuidePcSection />;
+      section = <SmartphoneGuidePcSection />;
+      break;
   }
+
+  return (
+    <div className="mx-auto mt-4 w-full max-w-[640px] space-y-8">{section}</div>
+  );
 }
