@@ -4,7 +4,7 @@
 
 export type GuideView = "android" | "ios" | "pc" | "inapp";
 
-type DetectGuideViewOptions = {
+export type PlatformDetectOptions = {
   // navigator.userAgentData?.platform。未対応のブラウザでは undefined。
   userAgentDataPlatform?: string;
   // iPadOS 13 以降の Safari は Macintosh と同じ UA を出すため、タッチ可能数で見分ける。
@@ -25,7 +25,7 @@ type PlatformMatch = {
 // detectGuideView と detectGuideBrowser で同じ判定を使うため切り出した。
 function matchPlatform(
   userAgent: string,
-  options: DetectGuideViewOptions,
+  options: PlatformDetectOptions,
 ): PlatformMatch {
   const platform = options.userAgentDataPlatform ?? "";
   const maxTouchPoints = options.maxTouchPoints ?? 0;
@@ -42,7 +42,7 @@ function matchPlatform(
 
 export function detectGuideView(
   userAgent: string,
-  options: DetectGuideViewOptions = {},
+  options: PlatformDetectOptions = {},
 ): GuideView {
   const { isIos, isAndroid } = matchPlatform(userAgent, options);
 
@@ -70,7 +70,7 @@ export type GuideBrowser = "android-chrome" | "ios-safari" | "other-browser";
 
 export function detectGuideBrowser(
   userAgent: string,
-  options: DetectGuideViewOptions = {},
+  options: PlatformDetectOptions = {},
 ): GuideBrowser {
   const { isIos, isAndroid } = matchPlatform(userAgent, options);
 
@@ -113,4 +113,21 @@ export function isStandaloneDisplay(): boolean {
     .standalone;
 
   return iosStandalone === true;
+}
+
+// 判定に使う補助情報をクライアントからまとめて取り出す。
+// navigator へのアクセスはクライアントでしかできないため、useEffect 内から呼ぶこと。
+// 判定フック（useGuideView・useGuideBrowser）で共有するため切り出した。
+export function getPlatformDetectOptions(): PlatformDetectOptions {
+  // userAgentData は lib.dom に型が無い（実験的 API）ため、安全に任意の値として取り出す。
+  const uaData = (
+    navigator as Navigator & {
+      userAgentData?: { platform: string };
+    }
+  ).userAgentData;
+
+  return {
+    userAgentDataPlatform: uaData?.platform,
+    maxTouchPoints: navigator.maxTouchPoints,
+  };
 }
