@@ -80,6 +80,21 @@ describe("EventDetailHeader", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("要点の dl は、各 div の直下に dt と dd だけを持つ", () => {
+    const { container } = render(
+      <EventDetailHeader event={buildEvent()} status="open" />,
+    );
+
+    const groups = container.querySelectorAll("dl > div");
+    expect(groups).toHaveLength(4);
+    for (const group of groups) {
+      expect(Array.from(group.children).map((child) => child.tagName)).toEqual([
+        "DT",
+        "DD",
+      ]);
+    }
+  });
+
   it("開催日時・開催場所を表示する", () => {
     render(<EventDetailHeader event={buildEvent()} status="open" />);
 

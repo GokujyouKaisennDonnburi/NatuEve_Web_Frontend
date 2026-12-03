@@ -54,19 +54,25 @@ type SummaryItemProps = {
   children: ReactNode;
 };
 
-// 見出しカード内の要点1件（アイコン・項目名・値）
+// 見出しカード内の要点1件（アイコン・項目名・値）。
+// dl の子の div は dt / dd しか直接持てないため、アイコンは dt の中に置き、
+// 絶対配置で左に出す（aria-hidden のため dt の読み上げは項目名だけになる）。
+// 狭い画面はアイコンを値の高さの中央に、PC は上端にそろえる。
 function SummaryItem({ icon: Icon, label, children }: SummaryItemProps) {
   return (
-    <div className="flex items-center gap-3 lg:items-start">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-(--brand-green-tile) text-(--brand-green-icon) lg:size-10 lg:rounded-xl">
-        <Icon className="size-[18px] lg:size-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-[11px] text-slate-500 lg:text-xs">{label}</dt>
-        <dd className="mt-px text-sm font-bold text-slate-800 [overflow-wrap:anywhere] lg:mt-0.5 lg:text-[15px]">
-          {children}
-        </dd>
-      </div>
+    <div className="relative flex min-h-9 min-w-0 flex-col justify-center pl-12 lg:min-h-10 lg:justify-start lg:pl-[52px]">
+      <dt className="text-[11px] text-slate-500 lg:text-xs">
+        <span
+          className="absolute top-1/2 left-0 flex size-9 -translate-y-1/2 items-center justify-center rounded-[10px] bg-(--brand-green-tile) text-(--brand-green-icon) lg:top-0 lg:size-10 lg:translate-y-0 lg:rounded-xl"
+          aria-hidden="true"
+        >
+          <Icon className="size-[18px] lg:size-5" />
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-px text-sm font-bold text-slate-800 [overflow-wrap:anywhere] lg:mt-0.5 lg:text-[15px]">
+        {children}
+      </dd>
     </div>
   );
 }
