@@ -97,7 +97,7 @@ const SAMPLE_TAG_POOL: Array<Array<{ id: string; name: string }>> = [
     { id: toUuid(1007), name: "野鳥" },
     { id: toUuid(1008), name: "双眼鏡推奨" },
   ],
-  // カードで 2 件まで表示し、残りを「+N」にまとめる挙動の確認用。
+  // カードで 1 行に収まるだけ表示し、残りを「+N」にまとめる挙動の確認用（幅により全件表示や「+N」のみにもなる）。
   [
     { id: toUuid(1009), name: "写真撮影" },
     { id: toUuid(1010), name: "雨天決行" },
