@@ -166,7 +166,7 @@ bun run msw:init
 
 これは `public/mockServiceWorker.js` を生成するためのコマンドです。
 
-`NEXT_PUBLIC_USE_MSW=true` の開発時は、`src/instrumentation.ts` から Node.js 用の `setupServer` を起動し、Server Component の API 取得もモックします。ブラウザ用 Service Worker と Node.js 用サーバーは別プロセス・別メモリのため、ブラウザで新規作成したイベントはサーバー描画時には存在しません。`bun run preview`（Cloudflare Workers）では Node.js 用 MSW は起動しないため、実 API を使って確認してください。
+`NEXT_PUBLIC_USE_MSW=true` の開発時は、`src/instrumentation.ts` から Node.js 用の `setupServer` を起動し、Server Component の API 取得もモックします。ブラウザ用 Service Worker と Node.js 用サーバーは別プロセス・別メモリのため、ブラウザで新規作成したイベントはサーバー描画時には存在しません。`bun run preview`（Cloudflare Workers）では MSW は起動しないため、`NEXT_PUBLIC_USE_MSW=false` と起動中のローカル API（`NEXT_PUBLIC_API_BASE_URL=http://localhost:8085`）を使って確認してください（`docs/Deployment.md` の「ビルドとデプロイ」）。
 
 ---
 
