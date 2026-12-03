@@ -71,6 +71,8 @@ export async function apiFetch(
   // useEffect は子から親（MSWProvider）の順に発火するため、待たないと初回描画の
   // auth: false のリクエストが MSW を素通りし、rewrites でローカル API に転送される（#477）。
   // サーバー側では syncMockWorker が何もしない（Node.js 用 MSW は instrumentation で起動する）。
+  // 起動に失敗したとき（非セキュアコンテキストなど）は、モックのつもりで実 API に
+  // 素通りさせないよう、auth: false のリクエストも例外にする。
   if (isMockAuthEnabled()) {
     await syncMockWorker(true);
   }

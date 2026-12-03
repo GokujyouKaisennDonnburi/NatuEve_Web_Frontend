@@ -98,7 +98,8 @@ describe("buildCspHeader", () => {
 
   // HTTP で起動中のローカル API への fetch が https:// に書き換えられて失敗しないようにする（#477）。
   it("dev では upgrade-insecure-requests を付けない", () => {
-    setEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8085");
+    // ループバックの判定で外れないよう、HTTPS の接続先にして isDev だけで外れることを確かめる。
+    setEnv("NEXT_PUBLIC_API_BASE_URL", "https://natueve-api.natuportal.org");
     const csp = buildCspHeader({ nonce: NONCE, isDev: true });
 
     expect(csp).not.toContain("upgrade-insecure-requests");

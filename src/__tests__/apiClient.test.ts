@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // NEXT_PUBLIC_* はモジュール読み込み時に取り込まれるため、テストごとにモジュールを再読み込みする。
 afterEach(() => {
+  vi.doUnmock("@/services/mockAuth");
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
@@ -92,7 +93,24 @@ describe("apiFetch", () => {
       "/api/v1/tags",
       expect.objectContaining({ headers: expect.any(Headers) }),
     );
-    vi.doUnmock("@/services/mockAuth");
+  });
+
+  it("モック有効時に Service Worker を起動できなければ、auth: false でも fetch せず例外にする", async () => {
+    vi.doMock("@/services/mockAuth", () => ({
+      isMockAuthEnabled: () => true,
+      getMockAuthSession: () => null,
+      syncMockWorker: vi.fn().mockRejectedValue(new Error("worker failed")),
+    }));
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+
+    const { apiFetch } = await import("@/services/apiClient");
+
+    await expect(apiFetch("/api/v1/tags", { auth: false })).rejects.toThrow(
+      "worker failed",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("モック無効時は Service Worker を待たずに実 API へ fetch する", async () => {
@@ -116,6 +134,5 @@ describe("apiFetch", () => {
       "http://localhost:8085/api/v1/tags",
       expect.objectContaining({ headers: expect.any(Headers) }),
     );
-    vi.doUnmock("@/services/mockAuth");
   });
 });
