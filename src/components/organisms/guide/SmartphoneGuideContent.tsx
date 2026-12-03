@@ -36,7 +36,7 @@ export function SmartphoneGuideContent({
     null,
   );
   // 開き直し案内（#487）の表示プラットフォームの上書き。
-  // 「iPhone の方はこちら」等で案内を見比べるニーズに応えるためのもの。
+  // 「iPhoneの方はこちら」等で案内を見比べるニーズに応えるためのもの。
   const [overrideUnsupportedView, setOverrideUnsupportedView] = useState<
     "android" | "ios" | null
   >(null);
