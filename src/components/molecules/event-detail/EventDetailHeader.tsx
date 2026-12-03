@@ -1,0 +1,154 @@
+import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
+import { formatFullDateTime } from "@/utils/date";
+import type { ResolvedEventStatus } from "@/utils/eventStatus";
+import { formatEventCost } from "@/utils/format";
+import { normalizeAssetUrl } from "@/utils/media";
+import {
+  CalendarDays,
+  JapaneseYen,
+  type LucideIcon,
+  MapPin,
+  Users,
+} from "lucide-react";
+import Image from "next/image";
+import type { ReactNode } from "react";
+import type { EventDetailType } from "./types";
+
+// イベント詳細の見出しカードのプロパティ型定義。
+// イベント詳細と活動レポートの両方で使い回すため、表示に必要な値だけを受け取る。
+type EventDetailHeaderProps = {
+  event: Pick<
+    EventDetailType,
+    | "title"
+    | "tags"
+    | "eventDate"
+    | "location"
+    | "costs"
+    | "capacity"
+    | "participantCount"
+  >;
+  // 受付状況。判定の基準時刻を呼び出し側で管理するため、判定済みの値を受け取る。
+  status: ResolvedEventStatus;
+  // 見出しに出す画像（1枚）。未指定・空のときは画像の欄を出さず、情報を全幅で表示する。
+  imageUrl?: string;
+  unoptimized?: boolean;
+};
+
+// 定員を「100名（残り98名）」の形で表示する。
+// capacity は契約上 number だが、未設定（null/undefined）や 0 は定員なしとして扱う。
+// 残りは参加申し込みボタンと同じく capacity - participantCount（下限 0）で求める。
+const formatCapacity = (
+  capacity: number | null | undefined,
+  participantCount: number | undefined,
+): string => {
+  if (capacity == null || capacity <= 0) {
+    return "定員なし";
+  }
+  const remaining = Math.max(capacity - (participantCount ?? 0), 0);
+  return `${capacity}名（残り${remaining}名）`;
+};
+
+type SummaryItemProps = {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+};
+
+// 見出しカード内の要点1件（アイコン・項目名・値）
+function SummaryItem({ icon: Icon, label, children }: SummaryItemProps) {
+  return (
+    <div className="flex items-center gap-3 lg:items-start">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-(--brand-green-tile) text-(--brand-green-icon) lg:size-10 lg:rounded-xl">
+        <Icon className="size-[18px] lg:size-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-[11px] text-slate-500 lg:text-xs">{label}</dt>
+        <dd className="mt-px text-sm font-bold text-slate-800 [overflow-wrap:anywhere] lg:mt-0.5 lg:text-[15px]">
+          {children}
+        </dd>
+      </div>
+    </div>
+  );
+}
+
+// イベント詳細の見出しカード。
+// タイトル・受付状況・タグ・要点（開催日時・開催場所・参加費・定員）と画像1枚をまとめて表示する。
+// タイトルとタグは省略せず、長い場合は折り返して全文を表示する。
+// PC は左に情報・右に画像、狭い画面では画像を上に置く。
+export function EventDetailHeader({
+  event,
+  status,
+  imageUrl,
+  unoptimized = false,
+}: Readonly<EventDetailHeaderProps>) {
+  const image = normalizeAssetUrl(imageUrl ?? "");
+  const tags = event.tags ?? [];
+
+  return (
+    <section className="flex flex-col-reverse overflow-hidden rounded-[20px] border border-[#e3e8df] bg-white shadow-[0_1px_2px_rgba(39,46,36,0.05),0_4px_12px_rgba(39,46,36,0.06)] lg:flex-row">
+      <div className="flex min-w-0 flex-col gap-3 p-5 lg:flex-[1_1_460px] lg:gap-4 lg:px-8 lg:py-7">
+        <h1 className="text-2xl leading-8 font-extrabold text-slate-900 [overflow-wrap:anywhere] [word-break:auto-phrase] lg:text-[32px] lg:leading-10">
+          {event.title}
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <EventStatusLabel status={status} />
+          {tags.length > 0 ? (
+            <ul
+              className="flex flex-wrap items-center gap-2"
+              aria-label="イベントタグ"
+            >
+              {tags.map((tag) => (
+                <li key={tag.id} className="max-w-full">
+                  {/* 一覧の FilterTag は幅が足りないと省略するため、見出しでは全文を折り返して出す */}
+                  <span className="inline-flex min-h-7 max-w-full items-center rounded-full border border-[#97C459] bg-white px-3 py-1 text-[13px] leading-tight text-[#1E2C10] [overflow-wrap:anywhere] lg:px-3.5">
+                    {tag.name}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <dl className="mt-1 grid grid-cols-1 gap-3.5 border-t border-[#eef2ea] pt-4 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-5 lg:pt-5">
+          <SummaryItem icon={CalendarDays} label="開催日時">
+            {formatFullDateTime(event.eventDate)}
+          </SummaryItem>
+          <SummaryItem icon={MapPin} label="開催場所">
+            {event.location.trim() ? event.location : "—"}
+          </SummaryItem>
+          <SummaryItem icon={JapaneseYen} label="参加費">
+            {event.costs.length > 0 ? (
+              // 複数の参加費は省略せず1行ずつ縦に並べる
+              <ul>
+                {event.costs.map((cost) => (
+                  <li key={`${cost.category}-${cost.cost}`}>
+                    {formatEventCost(cost)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              "無料"
+            )}
+          </SummaryItem>
+          <SummaryItem icon={Users} label="定員">
+            {formatCapacity(event.capacity, event.participantCount)}
+          </SummaryItem>
+        </dl>
+      </div>
+
+      {image ? (
+        <div className="relative aspect-16/10 w-full shrink-0 bg-[#dfe8d4] lg:aspect-auto lg:min-h-80 lg:w-auto lg:flex-[1_1_360px]">
+          <Image
+            src={image}
+            alt="イベント画像"
+            fill
+            sizes="(min-width: 1024px) 440px, 100vw"
+            unoptimized={unoptimized}
+            className="object-cover"
+          />
+        </div>
+      ) : null}
+    </section>
+  );
+}
