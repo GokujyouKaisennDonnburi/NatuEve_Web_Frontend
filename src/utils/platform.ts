@@ -16,10 +16,17 @@ type DetectGuideViewOptions = {
 // Firefox iOS(FxiOS) は WebView のホストではなく通常のブラウザのため含めない。
 const INAPP_UA_PATTERN = /Line\/|LAR\/|Twitter|FBAN|FBAV|Instagram|GPA\/|GSA\//;
 
-export function detectGuideView(
+type PlatformMatch = {
+  isIos: boolean;
+  isAndroid: boolean;
+};
+
+// UA と補助情報から OS（iOS / Android / それ以外）を判定する共通部分。
+// detectGuideView と detectGuideBrowser で同じ判定を使うため切り出した。
+function matchPlatform(
   userAgent: string,
-  options: DetectGuideViewOptions = {},
-): GuideView {
+  options: DetectGuideViewOptions,
+): PlatformMatch {
   const platform = options.userAgentDataPlatform ?? "";
   const maxTouchPoints = options.maxTouchPoints ?? 0;
 
@@ -29,6 +36,15 @@ export function detectGuideView(
     platform === "iOS";
 
   const isAndroid = /Android/.test(userAgent) || platform === "Android";
+
+  return { isIos, isAndroid };
+}
+
+export function detectGuideView(
+  userAgent: string,
+  options: DetectGuideViewOptions = {},
+): GuideView {
+  const { isIos, isAndroid } = matchPlatform(userAgent, options);
 
   if (!isIos && !isAndroid) {
     return "pc";
@@ -45,6 +61,44 @@ export function detectGuideView(
   }
 
   return isIos ? "ios" : "android";
+}
+
+// ブラウザの種類判定（#487）。ホーム画面追加の導線は Android では Chrome、
+// iPhone/iPad では Safari でしか動かないため、それ以外では開き直しの案内を出す。
+// detectGuideView と独立した純関数とし、既存の判定は壊さない。
+export type GuideBrowser = "android-chrome" | "ios-safari" | "other-browser";
+
+export function detectGuideBrowser(
+  userAgent: string,
+  options: DetectGuideViewOptions = {},
+): GuideBrowser {
+  const { isIos, isAndroid } = matchPlatform(userAgent, options);
+
+  if (isIos) {
+    // iOS の Chrome・Firefox なども実体は WebKit だが、Safari の共有メニューは
+    // 使えないため、Safari 以外は Safari で開き直す案内の対象にする。
+    const isIosSafari =
+      /Safari\//.test(userAgent) &&
+      !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(userAgent);
+
+    return isIosSafari ? "ios-safari" : "other-browser";
+  }
+
+  if (isAndroid) {
+    // Samsung Internet や Edge・Opera などは Chrome の UA を引き継いで出すため、
+    // 目印の有無で Chrome 本家かどうかを見分ける。
+    // WebView（"; wv)"）も Chrome の UA を持つがブラウザではないため除外する。
+    // WebView は detectGuideView で inapp 扱いになるため、実際の表示ではそちらが優先される。
+    const isAndroidChrome =
+      /Chrome\//.test(userAgent) &&
+      !/SamsungBrowser|EdgA\/|OPR\/|Firefox\//.test(userAgent) &&
+      !/;\s*wv\)/.test(userAgent);
+
+    return isAndroidChrome ? "android-chrome" : "other-browser";
+  }
+
+  // PC は開き直し案内の対象外のため、返す値は呼び出し側で捨てられる。
+  return "other-browser";
 }
 
 // ホーム画面から開いた（スタンドアロン表示）かどうか。

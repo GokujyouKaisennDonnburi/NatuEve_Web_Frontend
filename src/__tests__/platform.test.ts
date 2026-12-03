@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detectGuideView } from "@/utils/platform";
+import { detectGuideBrowser, detectGuideView } from "@/utils/platform";
 
 const IOS_SAFARI_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
@@ -68,5 +68,67 @@ describe("detectGuideView", () => {
         userAgentDataPlatform: "Android",
       }),
     ).toBe("android");
+  });
+});
+
+describe("detectGuideBrowser", () => {
+  it("Android の Chrome を android-chrome と判定する", () => {
+    expect(detectGuideBrowser(ANDROID_CHROME_UA)).toBe("android-chrome");
+  });
+
+  it("Android の Samsung Internet を other-browser と判定する", () => {
+    expect(
+      detectGuideBrowser(
+        "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/122.0.0.0 Mobile Safari/537.36",
+      ),
+    ).toBe("other-browser");
+  });
+
+  it("Android の Firefox を other-browser と判定する", () => {
+    expect(
+      detectGuideBrowser(
+        "Mozilla/5.0 (Android 14; Mobile; rv:123.0) Gecko/123.0 Firefox/123.0",
+      ),
+    ).toBe("other-browser");
+  });
+
+  it("Android の WebView を other-browser と判定する", () => {
+    expect(detectGuideBrowser(ANDROID_WEBVIEW_UA)).toBe("other-browser");
+  });
+
+  it("iPhone の Safari を ios-safari と判定する", () => {
+    expect(detectGuideBrowser(IOS_SAFARI_UA)).toBe("ios-safari");
+  });
+
+  it("iPhone の Chrome（CriOS）を other-browser と判定する", () => {
+    expect(detectGuideBrowser(IOS_CHROME_UA)).toBe("other-browser");
+  });
+
+  it("iPhone の Firefox（FxiOS）を other-browser と判定する", () => {
+    expect(
+      detectGuideBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/120.0 Mobile/15E148 Safari/605.1.15",
+      ),
+    ).toBe("other-browser");
+  });
+
+  it("UA が Macintosh の iPadOS(Safari) を ios-safari と判定する", () => {
+    const ua =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+
+    expect(detectGuideBrowser(ua, { maxTouchPoints: 5 })).toBe("ios-safari");
+  });
+
+  it("UA が減色していても userAgentData が Android なら android-chrome と判定する", () => {
+    expect(
+      detectGuideBrowser(
+        "Mozilla/5.0 (Linux; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36",
+        { userAgentDataPlatform: "Android" },
+      ),
+    ).toBe("android-chrome");
+  });
+
+  it("PC を other-browser と判定する（開き直し案内の対象外のため呼び出し側で捨てられる）", () => {
+    expect(detectGuideBrowser(PC_CHROME_UA)).toBe("other-browser");
   });
 });
