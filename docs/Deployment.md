@@ -383,6 +383,9 @@ OpenNext の `populateProcessEnv` が Worker の文字列のバインディン�
 
   - `preview` はモックに対応しない。`NODE_ENV=production` でビルドされるため MSW（ブラウザ用・Node.js 用とも）は起動せず、
     Workers ランタイムでは Node.js 用の MSW（`msw/node`）も動かない。MSW を本番ビルドで有効にする経路は作らない。
+    本番ビルドでは `NEXT_PUBLIC_USE_MSW=true` でもモック認証・モックの通信を無効にする（`src/services/mockAuth.ts` の `isMockAuthEnabled`）。
+    `.env.local` が `true` のまま `preview` しても、一覧（ブラウザ）と詳細（SSR）の両方がローカル API から取る
+    （以前はブラウザだけ MSW で応答し、モックのイベントの詳細が SSR で 404 になっていた）。
   - `preview` から実 API（検証・本番）には接続しない。実 API の `CORS_ALLOW_ORIGINS` は各環境の Web のオリジンだけを許可しており、
     `http://localhost:8787` からのブラウザの通信は CORS で止まる。
   - ローカル API の `CORS_ALLOW_ORIGINS` に `http://localhost:3000`・`http://localhost:8787` を入れる（NatuEve_API の `.env.example` の例）。
