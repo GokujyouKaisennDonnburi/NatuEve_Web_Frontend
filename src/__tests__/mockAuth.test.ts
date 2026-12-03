@@ -2,8 +2,42 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // syncMockWorker はモジュール内に起動状態を持つため、テストごとにモジュールを再読み込みする。
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
+});
+
+describe("isMockAuthEnabled", () => {
+  it.each([
+    "development",
+    "test",
+  ])("NODE_ENV=%s で NEXT_PUBLIC_USE_MSW=true なら有効にする", async (nodeEnv) => {
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "true");
+    vi.stubEnv("NODE_ENV", nodeEnv);
+
+    const { isMockAuthEnabled } = await import("@/services/mockAuth");
+
+    expect(isMockAuthEnabled()).toBe(true);
+  });
+
+  // bun run preview で一覧（ブラウザの MSW）と詳細（SSR の実 API）のデータがずれないようにする（#477）。
+  it("本番ビルドでは NEXT_PUBLIC_USE_MSW=true でも無効にする", async () => {
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "true");
+    vi.stubEnv("NODE_ENV", "production");
+
+    const { isMockAuthEnabled } = await import("@/services/mockAuth");
+
+    expect(isMockAuthEnabled()).toBe(false);
+  });
+
+  it("NEXT_PUBLIC_USE_MSW が true 以外なら無効にする", async () => {
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    vi.stubEnv("NODE_ENV", "development");
+
+    const { isMockAuthEnabled } = await import("@/services/mockAuth");
+
+    expect(isMockAuthEnabled()).toBe(false);
+  });
 });
 
 const createRegistration = (scriptURL: string) =>

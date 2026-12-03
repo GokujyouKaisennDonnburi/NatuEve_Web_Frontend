@@ -13,8 +13,14 @@ export const MOCK_AUTH_SESSION: AuthSession = {
 };
 
 // モック認証が有効かどうかを判定する関数
+// 本番ビルド（bun run preview を含む）では NEXT_PUBLIC_USE_MSW に関わらず無効にする。
+// Workers では Node.js 用 MSW が動かず SSR が実 API に問い合わせるため、ブラウザだけモックすると
+// 一覧（モック）と詳細（実 API）でデータがずれる（#477）。.env.local の値が本番ビルドに
+// 混入しても、モック認証が有効にならないようにする意味もある。
+// development ではなく production で判定するのは、テスト（NODE_ENV=test）でモックを使えるようにするため。
 export const isMockAuthEnabled = () =>
-  process.env.NEXT_PUBLIC_USE_MSW === "true";
+  process.env.NEXT_PUBLIC_USE_MSW === "true" &&
+  process.env.NODE_ENV !== "production";
 
 const canUseStorage = () => typeof window !== "undefined";
 
