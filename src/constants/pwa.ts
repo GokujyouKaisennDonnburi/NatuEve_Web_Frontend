@@ -4,6 +4,7 @@ import { ROUTES } from "@/constants/routes";
 // PWA のホーム画面追加の案内（#475）に関わる定数。
 
 // 案内ページ（/guide/smartphone）の絶対 URL。PC 向けの QR コードが指す URL。
+// 対応ブラウザで開き直してもらう案内（#487）でも、この URL を表示・コピーする。
 // アプリ内ブラウザ向けのコピー URL は、開いたページをそのまま渡すため
 // window.location.href を使う（SmartphoneGuideInAppSection）。
 export const SMARTPHONE_GUIDE_URL = `${SITE_URL}${ROUTES.GUIDE_SMARTPHONE}`;

@@ -6,15 +6,19 @@ import { SmartphoneGuideInAppSection } from "@/components/organisms/guide/Smartp
 import { SmartphoneGuideInstalledSection } from "@/components/organisms/guide/SmartphoneGuideInstalledSection";
 import { SmartphoneGuideIosSection } from "@/components/organisms/guide/SmartphoneGuideIosSection";
 import { SmartphoneGuidePcSection } from "@/components/organisms/guide/SmartphoneGuidePcSection";
+import { SmartphoneGuideUnsupportedBrowserSection } from "@/components/organisms/guide/SmartphoneGuideUnsupportedBrowserSection";
+import { useGuideBrowser } from "@/hooks/useGuideBrowser";
 import { useGuideView } from "@/hooks/useGuideView";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { verifyPwaInstalled } from "@/utils/pwaInstallStore";
-import type { GuideView } from "@/utils/platform";
+import type { GuideBrowser, GuideView } from "@/utils/platform";
 import { useEffect, useState, type ReactNode } from "react";
 
 type SmartphoneGuideContentProps = {
   // サーバーで UA から判定した初期ビュー。SSR の本文に載せるために使う。
   initialView: GuideView;
+  // サーバーで判定した初期のブラウザ種別（#487）。SSR のちらつきを減らすため初期値に使う。
+  initialBrowser: GuideBrowser;
 };
 
 // プラットフォーム判定で案内の表示を切り替える（#475）。
@@ -23,12 +27,19 @@ type SmartphoneGuideContentProps = {
 // 別の案内を見たいニーズに応えられるよう、上書きを持てるようにしている。
 export function SmartphoneGuideContent({
   initialView,
+  initialBrowser,
 }: Readonly<SmartphoneGuideContentProps>) {
   const detectedViewFromHooks = useGuideView();
+  const detectedBrowserFromHooks = useGuideBrowser();
   const { isStandalone, isInstalled } = usePwaInstall();
   const [overrideView, setOverrideView] = useState<"android" | "ios" | null>(
     null,
   );
+  // 開き直し案内（#487）の表示プラットフォームの上書き。
+  // 「iPhone の方はこちら」等で案内を見比べるニーズに応えるためのもの。
+  const [overrideUnsupportedView, setOverrideUnsupportedView] = useState<
+    "android" | "ios" | null
+  >(null);
 
   // PWA の削除はイベントが発火しないため、開きっぱなしのタブでは完了状態が
   // 古くなる可能性がある。案内ページを開くたびに実際のインストール状況を
@@ -56,6 +67,31 @@ export function SmartphoneGuideContent({
   const detectedView = detectedViewFromHooks ?? initialView;
   if (isInstalled && detectedView === "android") {
     return <SmartphoneGuideCompleteSection />;
+  }
+
+  // ホーム画面追加の導線は Android では Chrome、iPhone/iPad では Safari でしか
+  // 動かないため、それ以外のブラウザでは開き直しの案内へ差し替える（#487）。
+  // アプリ内ブラウザ（inapp）は専用の案内が既にあるため、こちらを優先する。
+  // PC は対象外で、従来どおり PC 向けの案内が出る。
+  const detectedBrowser = detectedBrowserFromHooks ?? initialBrowser;
+  const unsupportedView =
+    detectedView === "android" && detectedBrowser !== "android-chrome"
+      ? "android"
+      : detectedView === "ios" && detectedBrowser !== "ios-safari"
+        ? "ios"
+        : null;
+  const shownUnsupportedView = overrideUnsupportedView ?? unsupportedView;
+  if (shownUnsupportedView) {
+    return (
+      <SmartphoneGuideUnsupportedBrowserSection
+        platform={shownUnsupportedView}
+        onSwitchToOther={() =>
+          setOverrideUnsupportedView(
+            shownUnsupportedView === "android" ? "ios" : "android",
+          )
+        }
+      />
+    );
   }
 
   const view = overrideView ?? detectedView;
