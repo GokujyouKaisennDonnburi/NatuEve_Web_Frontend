@@ -48,4 +48,74 @@ describe("apiFetch", () => {
       }),
     );
   });
+
+  // 初回描画の auth: false のリクエストが Service Worker の起動前に MSW を素通りしないようにする（#477）。
+  it.each([
+    true,
+    false,
+  ])("ブラウザでモック有効時は auth: %s でも Service Worker の起動完了を待ってから fetch する", async (auth) => {
+    const calls: string[] = [];
+    let resolveWorker: () => void = () => undefined;
+    const syncMockWorker = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveWorker = () => {
+            calls.push("worker-started");
+            resolve();
+          };
+        }),
+    );
+    vi.doMock("@/services/mockAuth", () => ({
+      isMockAuthEnabled: () => true,
+      getMockAuthSession: () => null,
+      syncMockWorker,
+    }));
+    const fetchMock = vi.fn(async () => {
+      calls.push("fetch");
+      return new Response("{}");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+
+    const { apiFetch } = await import("@/services/apiClient");
+
+    const pending = apiFetch("/api/v1/tags", { auth });
+    await vi.waitFor(() => expect(syncMockWorker).toHaveBeenCalledWith(true));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    resolveWorker();
+    await pending;
+
+    expect(calls).toEqual(["worker-started", "fetch"]);
+    // MSW がインターセプトできるよう、相対パスのまま fetch する。
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/tags",
+      expect.objectContaining({ headers: expect.any(Headers) }),
+    );
+    vi.doUnmock("@/services/mockAuth");
+  });
+
+  it("モック無効時は Service Worker を待たずに実 API へ fetch する", async () => {
+    const syncMockWorker = vi.fn();
+    vi.doMock("@/services/mockAuth", () => ({
+      isMockAuthEnabled: () => false,
+      getMockAuthSession: () => null,
+      syncMockWorker,
+    }));
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8085");
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+
+    const { apiFetch } = await import("@/services/apiClient");
+
+    await apiFetch("/api/v1/tags", { auth: false });
+
+    expect(syncMockWorker).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8085/api/v1/tags",
+      expect.objectContaining({ headers: expect.any(Headers) }),
+    );
+    vi.doUnmock("@/services/mockAuth");
+  });
 });
