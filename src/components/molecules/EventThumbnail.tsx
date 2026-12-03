@@ -4,7 +4,6 @@ import { EventNoImage } from "@/components/atoms/EventNoImage";
 import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { FilterTag } from "@/components/atoms/FilterTag";
 import { useTagOverflowCount } from "@/hooks/useTagOverflowCount";
-import { cn } from "@/lib/utils";
 import type { TagItem } from "@/types/tag";
 import type { ResolvedEventStatus } from "@/utils/eventStatus";
 import { normalizeAssetUrl } from "@/utils/media";
@@ -53,18 +52,15 @@ export function EventThumbnail({
   return (
     <div className="relative aspect-16/10 w-full overflow-hidden bg-white">
       {src && failedSrc !== src ? (
-        // 写真を白の上で薄くし、上に重ねるラベルとタグを読みやすくする。
-        // 開催終了は、もう参加できないことが伝わるようさらに薄くする。
+        // 写真は薄くせず元の濃さで見せる。上に重ねるタグと状態ラベルは不透明な背景を持つため、
+        // 写真が濃くても読める。開催終了かどうかも状態ラベルで伝わるため、写真では区別しない。
         <Image
           src={src}
           alt=""
           fill
           sizes={THUMBNAIL_SIZES}
           onError={() => setFailedSrc(src)}
-          className={cn(
-            "object-cover",
-            status === "closed" ? "opacity-40" : "opacity-65",
-          )}
+          className="object-cover"
         />
       ) : (
         <EventNoImage />

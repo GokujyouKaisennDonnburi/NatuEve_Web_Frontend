@@ -24,7 +24,7 @@ export function EventThumbnailCard({
   // ISR 対象の詳細ページを prefetch すると、一覧枚数分のサーバー描画と
   // API 呼び出しがユーザー操作前に走るため、遷移時に取得する。
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#E3E8DF] bg-white shadow-[0px_1px_2px_rgba(39,46,36,0.05),0px_4px_12px_rgba(39,46,36,0.06)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md">
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border-[1.5px] border-[#8E9C86] bg-white shadow-[0px_1px_2px_rgba(39,46,36,0.05),0px_4px_12px_rgba(39,46,36,0.06)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md">
       <EventThumbnail
         thumbnailUrl={event.thumbnailUrl}
         status={event.status}
@@ -41,7 +41,7 @@ export function EventThumbnailCard({
               {`（${weekday}）`}
             </span>
           </div>
-          <div aria-hidden="true" className="w-px shrink-0 bg-[#E3E8DF]" />
+          <div aria-hidden="true" className="w-px shrink-0 bg-[#8E9C86]" />
           {/* 2 行に満たないタイトルでも高さを 2 行分取り、同じ行に並ぶカードの高さをそろえる */}
           <h3 className="line-clamp-2 min-h-12 min-w-0 text-base font-bold leading-6 text-[#272E24]">
             {event.title}

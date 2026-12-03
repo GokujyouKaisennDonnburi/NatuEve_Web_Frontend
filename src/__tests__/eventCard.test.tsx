@@ -212,28 +212,20 @@ describe("EventThumbnailCard", () => {
     expect(queryPhoto(container)).not.toBeInTheDocument();
   });
 
-  it("写真があるときは、写真を薄く(不透明度 0.65)表示する", () => {
+  it.each([
+    "open",
+    "closed",
+  ] as const)("写真があるときは、状態(%s)によらず写真を薄くせずに表示する", (status) => {
     const { container } = render(
       <EventThumbnailCard
-        event={buildThumbnailEvent({ thumbnailUrl: THUMBNAIL_URL })}
+        event={buildThumbnailEvent({ thumbnailUrl: THUMBNAIL_URL, status })}
       />,
     );
 
-    expect(queryPhoto(container)).toHaveClass("opacity-65");
+    const photo = queryPhoto(container);
+    expect(photo).toBeInTheDocument();
+    expect(photo?.className).not.toMatch(/opacity-/);
     expect(screen.queryByText("写真はありません")).not.toBeInTheDocument();
-  });
-
-  it("開催終了のイベントは、写真をさらに薄く(不透明度 0.4)表示する", () => {
-    const { container } = render(
-      <EventThumbnailCard
-        event={buildThumbnailEvent({
-          thumbnailUrl: THUMBNAIL_URL,
-          status: "closed",
-        })}
-      />,
-    );
-
-    expect(queryPhoto(container)).toHaveClass("opacity-40");
   });
 
   it("写真の読み込みに失敗したときは、写真なしの表示に切り替える", () => {
