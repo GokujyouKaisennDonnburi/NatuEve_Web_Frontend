@@ -110,6 +110,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   if (originalMatchMedia) {
     window.matchMedia = originalMatchMedia;
   } else {
@@ -248,7 +249,7 @@ describe("EventThumbnailCard", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("双眼鏡")).not.toBeInTheDocument();
     expect(screen.getByText("+1")).toBeInTheDocument();
-    // 隠れたタグの名前は、ホバー(title)とスクリーンリーダー(sr-only)の両方で確認できる
+    // 隠れたタグの名前はスクリーンリーダー(sr-only)で読める。title は補助として付ける
     expect(screen.getByTitle("双眼鏡")).toBeInTheDocument();
     expect(screen.getByText("ほか 1 件のタグ: 双眼鏡")).toBeInTheDocument();
   });
@@ -281,7 +282,9 @@ describe("EventThumbnailCard", () => {
   });
 
   it("開催日を日本時間の「月/日」と「（曜日）」で表示する", () => {
-    // 日本時間の 0 時台は UTC では前日のため、時刻帯の扱いを誤ると前日になる
+    // 日本時間の 0 時台は UTC では前日のため、時刻帯の扱いを誤ると前日になる。
+    // 開発機が日本時間でもずれを検出できるよう、端末の時刻帯を UTC にする
+    vi.stubEnv("TZ", "UTC");
     render(
       <EventThumbnailCard
         event={buildThumbnailEvent({

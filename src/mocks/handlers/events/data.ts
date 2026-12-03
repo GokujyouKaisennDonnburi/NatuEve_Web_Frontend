@@ -106,6 +106,11 @@ const SAMPLE_TAG_POOL: Array<Array<{ id: string; name: string }>> = [
   ],
 ];
 
+// ダミーイベントのタグの組を選ぶ。index % 5 === 0 はタグなしにするため、組の数も 5 だと
+// index % 5 で選ぶと 1 組が選ばれなくなる。5 件ごとに選び始めをずらし、すべての組を使う。
+const pickSampleTags = (index: number) =>
+  SAMPLE_TAG_POOL[(index + Math.floor(index / 5)) % SAMPLE_TAG_POOL.length];
+
 // モックデータの location に付与する都道府県＋市区町村のプレフィックス。
 // イベント作成時の保存形式（都道府県＋市区町村＋施設名）に合わせて、
 // location パラメータによる地域絞り込みを検証できるようにしている。
@@ -182,9 +187,7 @@ const createInitialDummyEvents = (): MockEvent[] => {
             : "https://i.pravatar.cc/150?img=2",
       },
       createdAt: `${pYyyy}-${pMm}-${pDd}T${pHh}:${pMin}:00+09:00`,
-      ...(index % 5 === 0
-        ? {}
-        : { tags: SAMPLE_TAG_POOL[index % SAMPLE_TAG_POOL.length] }),
+      ...(index % 5 === 0 ? {} : { tags: pickSampleTags(index) }),
       // カードの写真あり・なしを確認できるよう、偶数番目だけ詳細の 1 枚目と同じ画像を持たせる。
       // 終了済み（index % 3 === 0）にも写真あり・なしの両方が含まれる。
       thumbnailUrl:
@@ -309,9 +312,7 @@ const createDefaultMockEventDetail = (
   ],
   // tags フィールドは index % 5 === 0 のとき JSON に含めない(undefined として返却)。
   // EventTagList のオプショナル props フォールバック動作を end-to-end で検証できるようにしている。
-  ...(index % 5 === 0
-    ? {}
-    : { tags: SAMPLE_TAG_POOL[index % SAMPLE_TAG_POOL.length] }),
+  ...(index % 5 === 0 ? {} : { tags: pickSampleTags(index) }),
   imageObjectKeys: [
     `https://picsum.photos/1200/600?random=${index * 3 + 1}`,
     `https://picsum.photos/1200/600?random=${index * 3 + 2}`,
