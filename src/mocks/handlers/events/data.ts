@@ -25,6 +25,8 @@ export type MockEvent = {
   applicationDeadline?: string | null;
   // イベントが取りやめになった日時(RFC3339)。未設定(undefined)の場合は開催予定。
   cancelledAt?: string | null;
+  // 1 枚目の画像の URL（API #319 で追加予定）。画像がない場合は null。
+  thumbnailUrl?: string | null;
 };
 
 // MockEventListResponse型は、イベントリストのレスポンスを表す型です。
@@ -94,6 +96,13 @@ const SAMPLE_TAG_POOL: Array<Array<{ id: string; name: string }>> = [
   [
     { id: toUuid(1007), name: "野鳥" },
     { id: toUuid(1008), name: "双眼鏡推奨" },
+  ],
+  // カードで 2 件まで表示し、残りを「+N」にまとめる挙動の確認用。
+  [
+    { id: toUuid(1009), name: "写真撮影" },
+    { id: toUuid(1010), name: "雨天決行" },
+    { id: toUuid(1011), name: "環境保全" },
+    { id: toUuid(1012), name: "子ども同伴可" },
   ],
 ];
 
@@ -176,6 +185,12 @@ const createInitialDummyEvents = (): MockEvent[] => {
       ...(index % 5 === 0
         ? {}
         : { tags: SAMPLE_TAG_POOL[index % SAMPLE_TAG_POOL.length] }),
+      // カードの写真あり・なしを確認できるよう、偶数番目だけ詳細の 1 枚目と同じ画像を持たせる。
+      // 終了済み（index % 3 === 0）にも写真あり・なしの両方が含まれる。
+      thumbnailUrl:
+        index % 2 === 0
+          ? `https://picsum.photos/1200/600?random=${index * 3 + 1}`
+          : null,
       // 4件に1件は締切なしにして、申込期限未設定時のUI挙動を検証できるようにしている。
       ...(index % 4 === 3
         ? {}
