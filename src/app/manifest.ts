@@ -1,9 +1,4 @@
-import {
-  APP_DESCRIPTION,
-  APP_NAME,
-  SITE_URL,
-  THEME_COLOR,
-} from "@/constants/config";
+import { APP_DESCRIPTION, APP_NAME, THEME_COLOR } from "@/constants/config";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -17,16 +12,19 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     // getInstalledRelatedApps() の検出対象は related_applications に定義された
     // アプリに限られるため、自アプリ（webapp）を登録しないと常に空配列になる
-    //（#478 レビュー）。url・id は manifest URL を基準に解決されるため、
-    // 解析の確実性を優先して SITE_URL からの絶対 URL で指定する。
+    //（#478 レビュー）。url はドキュメント上相対パスを許容し、manifest URL を
+    // 基準に解決されるため、検証環境・ローカルでもそのオリジンの manifest を
+    // 指す相対指定にする（SITE_URL の固定値だと検証環境で一致しなくなる）。
+    // id はデスクトップ Chrome（140+）でのみ必須で Android では不要。
+    // 完了画面は Android 限定のため省き、デスクトップでは検出されずに
+    // 完了状態が解除されても表示に影響しない（PC では完了画面を出さない）。
     // prefer_related_applications は意図的に付けない（true にすると
     // インストールプロンプトが出なくなるため）。
     related_applications: [
       {
         platform: "webapp",
         // app/manifest.ts は /manifest.webmanifest として配信される。
-        url: `${SITE_URL}/manifest.webmanifest`,
-        id: `${SITE_URL}/`,
+        url: "/manifest.webmanifest",
       },
     ],
     display: "standalone",

@@ -1,5 +1,4 @@
 import manifest from "@/app/manifest";
-import { SITE_URL } from "@/constants/config";
 import { describe, expect, it } from "vitest";
 
 describe("manifest", () => {
@@ -24,8 +23,9 @@ describe("manifest", () => {
       {
         platform: "webapp",
         // app/manifest.ts は /manifest.webmanifest として配信される。
-        url: `${SITE_URL}/manifest.webmanifest`,
-        id: `${SITE_URL}/`,
+        // 相対指定は manifest URL を基準に解決されるため、検証環境・ローカルでも
+        // そのオリジンを指す（SITE_URL の固定値だと検証環境で一致しなくなる）。
+        url: "/manifest.webmanifest",
       },
     ]);
   });
