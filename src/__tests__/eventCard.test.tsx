@@ -68,21 +68,31 @@ const buildEvent = (tags?: TagItem[]): EventItem => ({
 
 const makeRect = (width: number) => ({ width }) as DOMRect;
 
+// タグ領域かどうかを判定する関数。新旧のカードでタグ領域のクラスが違うため、カードごとに渡す
+type IsTagRow = (element: Element | null) => boolean;
+
+// 今の EventCard のタグ領域
+const isEventCardTagRow: IsTagRow = (element) =>
+  element?.classList.contains("flex-wrap") ?? false;
+
 // jsdom はレイアウト計算を行わないため、矩形を実測値相当に差し替えて
 // 「収まるタグの個数」の計算を再現する。
 // タグ幅は 文字数 x 10 + 左右パディング 24px の近似値とする。
 // sr-only の読み上げテキストは実レイアウトの幅に影響しないため、幅の近似からは除外する。
-const stubRects = (containerWidth: number) =>
+const stubRects = (
+  containerWidth: number,
+  isTagRow: IsTagRow = isEventCardTagRow,
+) =>
   vi
     .spyOn(Element.prototype, "getBoundingClientRect")
     .mockImplementation(function (this: Element) {
       // タグ領域
-      if (this.classList.contains("flex-wrap")) {
+      if (isTagRow(this)) {
         return makeRect(containerWidth);
       }
       // FilterTag 本体と「+N」チップのラッパー(タグ領域の直下)。
       // ラッパーの幅は可視ラベル(+N)から求めるため、最初の子要素のテキストを使う
-      if (this.parentElement?.classList.contains("flex-wrap")) {
+      if (isTagRow(this.parentElement)) {
         const labelElement = this.firstElementChild ?? this;
         const text = labelElement.textContent ?? "";
         return makeRect(text.length * 10 + 24);
@@ -241,27 +251,40 @@ describe("EventThumbnailCard", () => {
     expect(screen.getByText("写真はありません")).toBeInTheDocument();
   });
 
-  // 新しいカードのタグ領域(写真の上の 1 行)の幅を差し替える。
-  // タグ幅は既存の stubRects と同じく 文字数 x 10 + 左右パディング 24px で近似する。
+  it("読み込みに失敗した後に写真の URL が変わったら、新しい写真を表示する", () => {
+    const NEXT_URL = "https://assets.natuportal.org/events/next.jpg";
+    const { container, rerender } = render(
+      <EventThumbnailCard
+        event={buildThumbnailEvent({ thumbnailUrl: THUMBNAIL_URL })}
+      />,
+    );
+    const photo = queryPhoto(container);
+    if (!photo) throw new Error("写真が表示されていない");
+    fireEvent.error(photo);
+
+    rerender(
+      <EventThumbnailCard
+        event={buildThumbnailEvent({ thumbnailUrl: NEXT_URL })}
+      />,
+    );
+
+    expect(
+      container.querySelector(`img[src="${NEXT_URL}"]`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("写真はありません")).not.toBeInTheDocument();
+  });
+
+  // 新しいカードのタグ領域(写真の上の 1 行)の幅を差し替える。タグ幅の近似は stubRects と同じ。
   // tags の幅は 野鳥観察=64・とても長いタグ名のイベントタグ=174・双眼鏡=54、全件で 64+6+174+6+54=304(間隔 6px)。
   // 数えるときは領域の幅から余裕の 8px を差し引く。
   const stubThumbnailTagRow = (rowWidth: number) =>
-    vi
-      .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockImplementation(function (this: Element) {
-        const isRow = (el: Element | null) =>
-          el?.classList.contains("flex-1") &&
-          el.classList.contains("overflow-hidden");
-        if (isRow(this)) {
-          return makeRect(rowWidth);
-        }
-        if (isRow(this.parentElement)) {
-          const labelElement = this.firstElementChild ?? this;
-          const text = labelElement.textContent ?? "";
-          return makeRect(text.length * 10 + 24);
-        }
-        return makeRect(0);
-      });
+    stubRects(
+      rowWidth,
+      (element) =>
+        (element?.classList.contains("flex-1") &&
+          element.classList.contains("overflow-hidden")) ??
+        false,
+    );
 
   it("タグが 1 行に収まるときは、すべて表示して「+N」を出さない", () => {
     stubThumbnailTagRow(400);

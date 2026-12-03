@@ -34,9 +34,10 @@ export function EventThumbnail({
   status,
   tags = [],
 }: Readonly<EventThumbnailProps>) {
-  // 読み込みに失敗した写真は、壊れた画像のマークではなく写真なしの表示にする。
-  const [hasError, setHasError] = useState(false);
   const src = normalizeAssetUrl(thumbnailUrl ?? "");
+  // 読み込みに失敗した写真は、壊れた画像のマークではなく写真なしの表示にする。
+  // 失敗は URL ごとに覚え、同じカードで URL が変わったときは新しい写真を表示する。
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   // 状態ラベルの後ろに 1 行で収まるだけタグを並べ、残りを「+N」にまとめる。
   // 折り返すと写真を多く隠すため、行は 1 行に固定する。
@@ -51,7 +52,7 @@ export function EventThumbnail({
 
   return (
     <div className="relative aspect-16/10 w-full overflow-hidden bg-white">
-      {src && !hasError ? (
+      {src && failedSrc !== src ? (
         // 写真を白の上で薄くし、上に重ねるラベルとタグを読みやすくする。
         // 開催終了は、もう参加できないことが伝わるようさらに薄くする。
         <Image
@@ -59,7 +60,7 @@ export function EventThumbnail({
           alt=""
           fill
           sizes={THUMBNAIL_SIZES}
-          onError={() => setHasError(true)}
+          onError={() => setFailedSrc(src)}
           className={cn(
             "object-cover",
             status === "closed" ? "opacity-40" : "opacity-65",
