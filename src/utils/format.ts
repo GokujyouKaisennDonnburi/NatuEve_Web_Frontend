@@ -11,3 +11,18 @@ export function normalizeHalfWidthDigits(value: string) {
     )
     .replace(/[^0-9]/g, "");
 }
+
+// 参加費1件分を表示用に整形する。
+// 金額が0円のときは「無料」と表示し、カテゴリが未入力のときは金額だけを表示する。
+// イベント詳細の表と見出しカードで同じ表記にそろえる。
+export function formatEventCost({
+  category,
+  cost,
+}: {
+  category: string;
+  cost: number;
+}): string {
+  const amount = cost === 0 ? "無料" : `${cost.toLocaleString("ja-JP")}円`;
+  const label = category.trim();
+  return label ? `${label}：${amount}` : amount;
+}
