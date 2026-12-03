@@ -115,6 +115,9 @@ export type EventListItem = {
   cancelledAt?: string | null;
   // 1 枚目の画像の表示用 URL。画像がない場合は null。
   // API #319 で追加予定のため、対応前の API からは届かない。
+  // TODO(#479): 項目名と一覧用の縮小画像は API #319 で決める。項目名が変わると、省略可能な項目のため
+  // 型エラーにならず全カードが写真なしになる。縮小画像を別のパスや形式で作る場合は、
+  // src/lib/imageOrigins.ts の許可するパスも合わせて直す（外れると画像が表示されない）。
   thumbnailUrl?: string | null;
 };
 

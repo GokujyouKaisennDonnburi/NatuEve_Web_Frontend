@@ -19,8 +19,8 @@ type EventThumbnailProps = {
 // 写真の上に並べるタグの最大件数。残りは「+N」にまとめる。
 const MAX_VISIBLE_TAGS = 2;
 
-// カードの最大幅は、一覧が 3 列になる最も広い幅で約 490px。
-// 一覧の列数はコンテナクエリで決まり画面幅とは一致しないため、広めに見積もる。
+// 画面幅 1280px 以上ではカードの幅は約 490px まで。それより狭い画面では、サイドバーの横で
+// 1 列になると約 575px まで広がる。列数はコンテナクエリで決まり画面幅とは一致しないため、広めに見積もる。
 const THUMBNAIL_SIZES =
   "(min-width: 1280px) 480px, (min-width: 640px) 50vw, 100vw";
 
@@ -68,7 +68,9 @@ export function EventThumbnail({
         ))}
         {hiddenTags.length > 0 && (
           <span className="inline-flex">
-            {/* title はホバー時のみ参照できるため、スクリーンリーダー用に sr-only でも全文を読めるようにする */}
+            {/* カード全体を覆う詳細リンクが手前にあるため、title はマウスを乗せても出ない（今の EventCard と同じ）。
+                タグを手前に出すと、タグを押しても詳細へ移動しなくなるため、重ね方は変えずに
+                隠れたタグの名前は sr-only でスクリーンリーダーに読ませる。title は補助として残す */}
             <FilterTag
               label={`+${hiddenTags.length}`}
               title={hiddenTags.map((tag) => tag.name).join("、")}

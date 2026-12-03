@@ -260,8 +260,10 @@ export default function EventListPage() {
 
           {/* Event cards
               列数は画面ではなく一覧の幅で決める。絞り込みサイドバーの有無で一覧の幅が変わっても、
-              カードが細くなりすぎないようにするため。サイドバーがなければ、一般的な PC の幅で 3 列、
-              とても広い画面で 4 列になる */}
+              カードが細くなりすぎないようにするため。
+              サイドバーをなくす前提で、一般的な PC の幅で 3 列、とても広い画面で 4 列になる値にしている。
+              横長の画面ではサイドバーが出る今は、1366px 幅以下の PC は 2 列、それより広い PC は 3 列で、
+              4 列にはならない */}
           <div className="grid grid-cols-1 gap-5 @xl:grid-cols-2 @xl:gap-x-6 @xl:gap-y-7 @4xl:grid-cols-3 @min-[95rem]:grid-cols-4">
             {!loading &&
               events.map((event) => (
