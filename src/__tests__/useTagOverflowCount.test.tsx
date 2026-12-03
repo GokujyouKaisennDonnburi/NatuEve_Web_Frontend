@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useTagOverflowCount } from "@/hooks/useTagOverflowCount";
@@ -31,6 +31,7 @@ const stubRects = (containerWidth: number) =>
 
 afterEach(() => {
   vi.restoreAllMocks();
+  Reflect.deleteProperty(document, "fonts");
 });
 
 type HarnessProps = {
@@ -103,4 +104,81 @@ describe("useTagOverflowCount", () => {
     expect(screen.getByTestId("visible-count")).toHaveTextContent("all");
     expect(screen.queryByText("+2")).not.toBeInTheDocument();
   });
+
+  it("ウェブフォントの読み込み後にタグの幅を測り直し、広がった分を「+N」にまとめる", () => {
+    // jsdom には document.fonts が無いため、読み込み完了のイベントだけを出せる代わりを置く
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", {
+      value: fonts,
+      configurable: true,
+    });
+    // 読み込み前は 1 文字 10px、読み込み後は 1 文字 20px のフォントとみなす
+    let charWidth = 10;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        if (this.classList.contains("flex-wrap")) {
+          return makeRect(500);
+        }
+        if (this.parentElement?.classList.contains("flex-wrap")) {
+          const labelElement = this.firstElementChild ?? this;
+          const text = labelElement.textContent ?? "";
+          return makeRect(text.length * charWidth + 24);
+        }
+        return makeRect(0);
+      },
+    );
+
+    render(<Harness tags={tags} enabled />);
+    // 64 + 4 + 174 + 4 + 54 = 300 <= 500
+    expect(screen.getByTestId("visible-count")).toHaveTextContent("all");
+
+    // 104 + 4 + 324 + 4 + 84 = 520 > 500。2 件 +「+1」(44) で 480 に収まる
+    charWidth = 20;
+    act(() => {
+      fonts.dispatchEvent(new Event("loadingdone"));
+    });
+
+    expect(screen.getByTestId("visible-count")).toHaveTextContent("2");
+    expect(screen.getByText("+1")).toBeInTheDocument();
+  });
+
+  it("safetyPx を指定すると、その分を差し引いた幅で数える", () => {
+    // 全件で 300px。領域 302px に入るが、余裕 8px を差し引くと入らない
+    stubRects(302);
+    render(<SafetyHarness />);
+
+    expect(screen.getByTestId("visible-count")).not.toHaveTextContent("all");
+  });
 });
+
+// safetyPx を指定したときのハーネス
+function SafetyHarness() {
+  const { visibleCount, rowRef, chipRef } = useTagOverflowCount(tags, {
+    enabled: true,
+    gapPx: 4,
+    safetyPx: 8,
+  });
+  const visibleTags =
+    visibleCount === null ? tags : tags.slice(0, visibleCount);
+  const hiddenTags = tags.slice(visibleTags.length);
+
+  return (
+    <div>
+      <span data-testid="visible-count">
+        {visibleCount === null ? "all" : String(visibleCount)}
+      </span>
+      <div ref={rowRef} className="flex flex-wrap">
+        {visibleTags.map((tag) => (
+          <span key={tag.id}>
+            <span>{tag.name}</span>
+          </span>
+        ))}
+        {hiddenTags.length > 0 && (
+          <span ref={chipRef}>
+            <span>{`+${hiddenTags.length}`}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
