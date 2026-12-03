@@ -126,8 +126,9 @@ export function EventDetailHeader({
             {event.costs.length > 0 ? (
               // 複数の参加費は省略せず1行ずつ縦に並べる
               <ul>
-                {event.costs.map((cost) => (
-                  <li key={`${cost.category}-${cost.cost}`}>
+                {event.costs.map((cost, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 並び順が変化しない固定リストのため、同じカテゴリ・金額が並んでも添字で一意にする。
+                  <li key={`${cost.category}-${cost.cost}-${index}`}>
                     {formatEventCost(cost)}
                   </li>
                 ))}
