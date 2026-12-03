@@ -83,14 +83,17 @@ export function SmartphoneGuideContent({
   const shownUnsupportedView = overrideUnsupportedView ?? unsupportedView;
   if (shownUnsupportedView) {
     return (
-      <SmartphoneGuideUnsupportedBrowserSection
-        platform={shownUnsupportedView}
-        onSwitchToOther={() =>
-          setOverrideUnsupportedView(
-            shownUnsupportedView === "android" ? "ios" : "android",
-          )
-        }
-      />
+      // 通常の案内と同じコンテナで包み、画面幅が広くても見た目が揃うようにする（#487）。
+      <div className="mx-auto mt-4 w-full max-w-[640px]">
+        <SmartphoneGuideUnsupportedBrowserSection
+          platform={shownUnsupportedView}
+          onSwitchToOther={() =>
+            setOverrideUnsupportedView(
+              shownUnsupportedView === "android" ? "ios" : "android",
+            )
+          }
+        />
+      </div>
     );
   }
 

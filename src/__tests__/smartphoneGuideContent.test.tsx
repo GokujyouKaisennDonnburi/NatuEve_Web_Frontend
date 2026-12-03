@@ -329,7 +329,7 @@ describe("SmartphoneGuideContent の切替リンク（#487）", () => {
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "iPhone の方はこちら" }),
+      screen.getByRole("button", { name: "iPhoneの方はこちら" }),
     );
 
     expect(
@@ -348,7 +348,7 @@ describe("SmartphoneGuideContent の切替リンク（#487）", () => {
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Android の方はこちら" }),
+      screen.getByRole("button", { name: "Androidの方はこちら" }),
     );
 
     expect(

@@ -102,7 +102,7 @@ export function SmartphoneGuideUnsupportedBrowserSection({
           onClick={onSwitchToOther}
           className="text-sm font-bold text-emerald-700 underline underline-offset-2 transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
         >
-          {isAndroid ? "iPhone の方はこちら" : "Android の方はこちら"}
+          {isAndroid ? "iPhoneの方はこちら" : "Androidの方はこちら"}
         </button>
       </div>
     </div>
