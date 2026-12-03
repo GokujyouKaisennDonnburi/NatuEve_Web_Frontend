@@ -36,6 +36,24 @@ const toOrigin = (value: string | undefined): string | null => {
   return origin === "null" ? null : origin;
 };
 
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+// env の URL がループバックの HTTP（ローカルで起動中の API）かどうか。
+// bun run preview（本番ビルド）でローカル API に接続するときの判定に使う。
+// 本番・検証環境の接続先は CI の check-connection-variables.sh で https:// の期待値との
+// 完全一致を検証しているため、本番・検証のビルドでは true にならない。
+const isLoopbackHttpUrl = (value: string | undefined): boolean => {
+  if (!value) {
+    return false;
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" && LOOPBACK_HOSTNAMES.has(url.hostname);
+  } catch {
+    return false;
+  }
+};
+
 export type CspBuildOptions = {
   nonce: string;
   isDev: boolean;
@@ -103,6 +121,17 @@ export function buildCspHeader({
     ...(isDev ? ["ws:", "wss:"] : []),
   ];
 
+  // upgrade-insecure-requests は http:// の通信を https:// に書き換えるため、HTTP で起動中の
+  // ローカル API（http://localhost:8085）に TLS エラーで接続できなくなる（#477）。
+  // 開発時（bun run dev）と、API の接続先がループバックの HTTP のとき（ローカル API に
+  // 接続する bun run preview）だけ付けない。本番・検証環境はどちらにも当たらず、従来どおり付ける。
+  // Report-Only では upgrade-insecure-requests が無視され、Console に警告が出るため
+  // Report-Only のときも付けない（#416 で Console を見るときに紛らわしくないようにする）。
+  const shouldUpgradeInsecureRequests =
+    !isReportOnly &&
+    !isDev &&
+    !isLoopbackHttpUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
+
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -116,9 +145,7 @@ export function buildCspHeader({
     "form-action 'self'",
     // iframe 埋め込み（クリックジャッキング）を拒否する（#384 は XFO を別途設定する）。
     "frame-ancestors 'none'",
-    // Report-Only では upgrade-insecure-requests が無視され、Console に警告が出るため
-    // Report-Only のときは付けない（#416 で Console を見るときに紛らわしくないようにする）。
-    ...(isReportOnly ? [] : ["upgrade-insecure-requests"]),
+    ...(shouldUpgradeInsecureRequests ? ["upgrade-insecure-requests"] : []),
   ];
 
   return directives.join("; ");
