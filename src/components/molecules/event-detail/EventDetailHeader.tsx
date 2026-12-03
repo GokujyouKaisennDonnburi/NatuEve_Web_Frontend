@@ -31,7 +31,6 @@ type EventDetailHeaderProps = {
   status: ResolvedEventStatus;
   // 見出しに出す画像（1枚）。未指定・空のときは画像の欄を出さず、情報を全幅で表示する。
   imageUrl?: string;
-  unoptimized?: boolean;
 };
 
 // 定員を「100名（残り98名）」の形で表示する。
@@ -85,7 +84,6 @@ export function EventDetailHeader({
   event,
   status,
   imageUrl,
-  unoptimized = false,
 }: Readonly<EventDetailHeaderProps>) {
   const image = normalizeAssetUrl(imageUrl ?? "");
   const tags = event.tags ?? [];
@@ -106,7 +104,8 @@ export function EventDetailHeader({
             >
               {tags.map((tag) => (
                 <li key={tag.id} className="max-w-full">
-                  {/* 一覧の FilterTag は幅が足りないと省略するため、見出しでは全文を折り返して出す */}
+                  {/* 一覧の FilterTag は幅が足りないと省略するため、見出しでは全文を折り返して出す。
+                      大きさ・線・文字色はデザイン案③-2の見出し用（13px・高さ28px・線1px）に合わせ、一覧とは意図的に変えている */}
                   <span className="inline-flex min-h-7 max-w-full items-center rounded-full border border-[#97C459] bg-white px-3 py-1 text-[13px] leading-tight text-[#1E2C10] [overflow-wrap:anywhere] lg:px-3.5">
                     {tag.name}
                   </span>
@@ -150,7 +149,6 @@ export function EventDetailHeader({
             alt="イベント画像"
             fill
             sizes="(min-width: 1024px) 440px, 100vw"
-            unoptimized={unoptimized}
             className="object-cover"
           />
         </div>
