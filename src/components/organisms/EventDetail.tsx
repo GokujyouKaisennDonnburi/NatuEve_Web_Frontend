@@ -1,9 +1,9 @@
 "use client";
 
 import { BackLink } from "@/components/atoms/BackLink";
-import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { useAuthContext } from "@/components/layouts/AuthProvider";
 import { EventCancelModal } from "@/components/molecules/event-detail/EventCancelModal";
+import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
 import {
   type EventDetailTab,
   EventDetailTabs,
@@ -22,7 +22,6 @@ import { EventNotifyModal } from "@/components/molecules/event-detail/EventNotif
 import { EventOrganizerToolbar } from "@/components/molecules/event-detail/EventOrganizerToolbar";
 import { EventPdfList } from "@/components/molecules/event-detail/EventPdfList";
 import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
-import { EventTagList } from "@/components/molecules/event-detail/EventTagList";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
 import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import { PageToc } from "@/components/molecules/PageToc";
@@ -188,22 +187,15 @@ export function EventDetail({
         isOrganizer && "lg:pr-24 xl:pr-0",
       )}
     >
-      {/* 画面上部：もどるリンク・タイトル・ステータス/タグ・主催者 */}
-      <header className="space-y-3">
+      {/* 画面上部：もどるリンク・見出しカード・主催者 */}
+      <header className="space-y-4">
         <BackLink href={ROUTES.EVENT_LIST}>
           {BACK_LINK_LABELS.EVENT_LIST}
         </BackLink>
 
-        {/* タイトル */}
-        <h1 className="text-2xl font-extrabold text-slate-900 md:text-3xl">
-          {event.title}
-        </h1>
-
-        {/* 受付状況とタグ（タグはバックエンド未対応時 undefined → 非表示） */}
-        <div className="flex flex-wrap items-center gap-2">
-          <EventStatusLabel status={status} />
-          <EventTagList tags={event.tags} />
-        </div>
+        {/* 見出しカード（タイトル・受付状況・タグ・要点・画像1枚）。
+            詳細 / 活動レポートのどちらのタブでも同じものを出す。 */}
+        <EventDetailHeader event={event} status={status} imageUrl={images[0]} />
 
         {/* 主催者と投稿日。アイコンと名前は主催者のプロフィールへのリンクにする */}
         {organizerId ? (
