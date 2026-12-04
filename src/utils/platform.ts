@@ -93,6 +93,7 @@ export function detectGuideBrowser(
   if (isAndroid) {
     // Samsung Internet や Edge・Opera などは Chrome の UA を引き継いで出すため、
     // 目印の有無で Chrome 本家かどうかを見分ける。
+    // Firefox は Chrome の UA を引き継がないため、Chrome/ の前提条件で除外される。
     // 除外リストは主要なもののみ。Brave・Vivaldi など UA が Chrome と同じものは
     // 判別できず Chrome 向け案内になり、従来の挙動と同じになる。
     // WebView（"; wv)"）も Chrome の UA を持つがブラウザではないため除外する。
