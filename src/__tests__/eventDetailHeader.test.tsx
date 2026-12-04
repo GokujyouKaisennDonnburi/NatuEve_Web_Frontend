@@ -45,23 +45,15 @@ describe("EventDetailHeader", () => {
     expect(within(tagList).getByText("ヌートリア")).toBeInTheDocument();
   });
 
-  it("長いタイトルとタグを省略せずに全文表示する", () => {
-    const longTitle =
-      "とても長いイベントタイトルが入っても省略せずに最後まで表示されることを確認するためのイベント";
+  it("長いタグを省略せずに全文表示する", () => {
     const longTag = "とても長いタグ名のイベントタグでも省略しない";
     render(
       <EventDetailHeader
-        event={buildEvent({
-          title: longTitle,
-          tags: [{ id: "tag-long", name: longTag }],
-        })}
+        event={buildEvent({ tags: [{ id: "tag-long", name: longTag }] })}
         status="open"
       />,
     );
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: longTitle }),
-    ).not.toHaveClass("truncate");
     const tag = screen.getByText(longTag);
     expect(tag).not.toHaveClass("truncate");
     expect(tag.querySelector(".truncate")).toBeNull();

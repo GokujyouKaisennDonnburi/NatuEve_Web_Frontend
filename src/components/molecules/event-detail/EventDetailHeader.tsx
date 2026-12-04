@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { EventDetailTitle } from "./EventDetailTitle";
 import type { EventDetailType } from "./types";
 
 // イベント詳細の見出しカードのプロパティ型定義。
@@ -78,7 +79,7 @@ function SummaryItem({ icon: Icon, label, children }: SummaryItemProps) {
 
 // イベント詳細の見出しカード。
 // タイトル・受付状況・タグ・要点（開催日時・開催場所・参加費・定員）と画像1枚をまとめて表示する。
-// タイトルとタグは省略せず、長い場合は折り返して全文を表示する。
+// タイトルは3行までは全文、4行以上なら2行で省略する（EventDetailTitle）。タグは省略せず折り返して全文を表示する。
 // PC は左に情報・右に画像、狭い画面では画像を上に置く。
 export function EventDetailHeader({
   event,
@@ -91,9 +92,7 @@ export function EventDetailHeader({
   return (
     <section className="flex flex-col-reverse overflow-hidden rounded-[20px] border border-[#e3e8df] bg-white shadow-[0_1px_2px_rgba(39,46,36,0.05),0_4px_12px_rgba(39,46,36,0.06)] lg:flex-row">
       <div className="flex min-w-0 flex-col gap-3 p-5 lg:flex-[1_1_460px] lg:gap-4 lg:px-8 lg:py-7">
-        <h1 className="text-2xl leading-8 font-extrabold text-slate-900 [overflow-wrap:anywhere] [word-break:auto-phrase] lg:text-[32px] lg:leading-10">
-          {event.title}
-        </h1>
+        <EventDetailTitle title={event.title} />
 
         <div className="flex flex-wrap items-center gap-2">
           <EventStatusLabel status={status} />
