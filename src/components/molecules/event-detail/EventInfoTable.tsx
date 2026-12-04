@@ -1,3 +1,5 @@
+// biome-ignore-all lint/a11y/noRedundantRoles: スマホでは表を block・flex で組むため、ブラウザによっては表の役割が外れる。表・行・見出し・セルの役割を明示して読み上げを保つ。
+// biome-ignore-all lint/a11y/useSemanticElements: 上と同じ理由で tr に role="row" を付けている（要素は既に tr）。
 import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import { SurfaceCard } from "@/components/molecules/SurfaceCard";
 import { EventItemList } from "@/components/molecules/event-detail/EventItemList";
@@ -56,12 +58,19 @@ export function EventInfoTable({
         <h2 className="section-title">{EVENT_DETAIL_INFO_SECTION_LABEL}</h2>
         <div className="overflow-x-auto">
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <table className="block w-full border-separate border-spacing-0 text-sm sm:table">
-              <tbody className="block sm:table-row-group">
+            {/* スマホで table / tr の表示を block・flex に変えると、ブラウザによっては表として
+                読み上げられなくなるため、表・行・見出し・セルの役割を明示しておく */}
+            <table
+              role="table"
+              className="block w-full border-separate border-spacing-0 text-sm sm:table"
+            >
+              <tbody role="rowgroup" className="block sm:table-row-group">
                 {/* 主催者 */}
-                <tr className={ROW_CLASS}>
-                  <th className={TH_CLASS}>主催者</th>
-                  <td className={cn(TD_CLASS, "py-2.5 sm:py-3")}>
+                <tr role="row" className={ROW_CLASS}>
+                  <th role="rowheader" className={TH_CLASS}>
+                    主催者
+                  </th>
+                  <td role="cell" className={cn(TD_CLASS, "py-2.5 sm:py-3")}>
                     {organizerHref ? (
                       <Link
                         href={organizerHref}
@@ -92,25 +101,31 @@ export function EventInfoTable({
                 </tr>
 
                 {/* 開催日時 */}
-                <tr className={ROW_CLASS}>
-                  <th className={TH_CLASS}>開催日時</th>
-                  <td className={TD_CLASS}>
+                <tr role="row" className={ROW_CLASS}>
+                  <th role="rowheader" className={TH_CLASS}>
+                    開催日時
+                  </th>
+                  <td role="cell" className={TD_CLASS}>
                     {formatFullDateTime(event.eventDate)}
                   </td>
                 </tr>
 
                 {/* 終了日時 */}
-                <tr className={ROW_CLASS}>
-                  <th className={TH_CLASS}>終了日時</th>
-                  <td className={TD_CLASS}>
+                <tr role="row" className={ROW_CLASS}>
+                  <th role="rowheader" className={TH_CLASS}>
+                    終了日時
+                  </th>
+                  <td role="cell" className={TD_CLASS}>
                     {formatFullDateTime(event.endDate)}
                   </td>
                 </tr>
 
                 {/* 申込期限 */}
-                <tr className={ROW_CLASS}>
-                  <th className={TH_CLASS}>申込期限</th>
-                  <td className={TD_CLASS}>
+                <tr role="row" className={ROW_CLASS}>
+                  <th role="rowheader" className={TH_CLASS}>
+                    申込期限
+                  </th>
+                  <td role="cell" className={TD_CLASS}>
                     {/* 締切なしのイベントは applicationDeadline が空のため「なし」を表示する */}
                     {event.applicationDeadline
                       ? formatFullDateTime(event.applicationDeadline)
@@ -119,15 +134,21 @@ export function EventInfoTable({
                 </tr>
 
                 {/* 開催場所 */}
-                <tr className={ROW_CLASS}>
-                  <th className={TH_CLASS}>開催場所</th>
-                  <td className={TD_CLASS}>{event.location}</td>
+                <tr role="row" className={ROW_CLASS}>
+                  <th role="rowheader" className={TH_CLASS}>
+                    開催場所
+                  </th>
+                  <td role="cell" className={TD_CLASS}>
+                    {event.location}
+                  </td>
                 </tr>
 
                 {/* 参加費 */}
-                <tr className={ROW_CLASS}>
-                  <th className={TH_CLASS}>参加費</th>
-                  <td className={TD_CLASS}>
+                <tr role="row" className={ROW_CLASS}>
+                  <th role="rowheader" className={TH_CLASS}>
+                    参加費
+                  </th>
+                  <td role="cell" className={TD_CLASS}>
                     {event.costs.length > 0 ? (
                       // 複数の参加費は1行ずつ縦に並べる
                       <ul className="space-y-1">
@@ -144,9 +165,11 @@ export function EventInfoTable({
                 </tr>
 
                 {/* 定員 */}
-                <tr className={ROW_CLASS}>
-                  <th className={TH_CLASS}>定員</th>
-                  <td className={TD_CLASS}>
+                <tr role="row" className={ROW_CLASS}>
+                  <th role="rowheader" className={TH_CLASS}>
+                    定員
+                  </th>
+                  <td role="cell" className={TD_CLASS}>
                     {/* capacity は契約上 number だが、未設定（null/undefined）のデータが届いても
                         「undefined名」と表示しないよう、0 と合わせて定員なしとして扱う */}
                     {event.capacity == null || event.capacity === 0
@@ -155,9 +178,14 @@ export function EventInfoTable({
                   </td>
                 </tr>
                 {/* 持ち物。件数が多く文が長くなりやすいため最後に置き、スマホでは見出しの下に全幅で出す */}
-                <tr className={cn(ROW_CLASS, "flex-col")}>
-                  <th className={cn(TH_CLASS, "w-full")}>持ち物</th>
-                  <td className={cn(TD_CLASS, "border-l-0 sm:border-l")}>
+                <tr role="row" className={cn(ROW_CLASS, "flex-col")}>
+                  <th role="rowheader" className={cn(TH_CLASS, "w-full")}>
+                    持ち物
+                  </th>
+                  <td
+                    role="cell"
+                    className={cn(TD_CLASS, "border-l-0 sm:border-l")}
+                  >
                     {event.items && event.items.length > 0 ? (
                       <EventItemList items={event.items} />
                     ) : (
