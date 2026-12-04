@@ -12,7 +12,10 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { EventDetailTitle } from "./EventDetailTitle";
+import {
+  type EventDetailHeadingLevel,
+  EventDetailTitle,
+} from "./EventDetailTitle";
 import type { EventDetailType } from "./types";
 
 // イベント詳細の見出しカードのプロパティ型定義。
@@ -35,6 +38,8 @@ type EventDetailHeaderProps = {
   // 画像の最適化（/_next/image 経由の配信）をしない。
   // 投稿画面のプレビューのように blob: の URL を渡すとき、最適化では読めないため true にする。
   unoptimized?: boolean;
+  // タイトルの見出しの階層（EventDetailTitle）。既定はページの見出し（h1）。
+  headingLevel?: EventDetailHeadingLevel;
 };
 
 // 定員を「100名（残り98名）」の形で表示する。
@@ -89,6 +94,7 @@ export function EventDetailHeader({
   status,
   imageUrl,
   unoptimized = false,
+  headingLevel,
 }: Readonly<EventDetailHeaderProps>) {
   const image = normalizeAssetUrl(imageUrl ?? "");
   const tags = event.tags ?? [];
@@ -96,7 +102,7 @@ export function EventDetailHeader({
   return (
     <section className="flex flex-col-reverse overflow-hidden rounded-[20px] border border-[#e3e8df] bg-white shadow-[0_1px_2px_rgba(39,46,36,0.05),0_4px_12px_rgba(39,46,36,0.06)] lg:flex-row">
       <div className="flex min-w-0 flex-col gap-3 p-5 lg:flex-[1_1_460px] lg:gap-4 lg:px-8 lg:py-7">
-        <EventDetailTitle title={event.title} />
+        <EventDetailTitle title={event.title} headingLevel={headingLevel} />
 
         <div className="flex flex-wrap items-center gap-2">
           <EventStatusLabel status={status} />

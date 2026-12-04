@@ -19,16 +19,25 @@ export const countTextLines = (
   return Math.round(scrollHeight / lineHeight);
 };
 
+export type EventDetailHeadingLevel = "h1" | "h2";
+
 type EventDetailTitleProps = {
   title: string;
+  // 見出しの階層。イベント詳細ではページの見出し（h1）、
+  // 別の見出し（h1）を持つ画面（活動レポートの投稿など）に置くときは h2 にする。
+  headingLevel?: EventDetailHeadingLevel;
 };
 
 // イベント詳細の見出しカードのタイトル。
 // 3行に収まるときは全文を表示し、4行以上になるときは2行目の末尾を「…」にして、
 // マウスオーバーで全文を吹き出し（AppTooltip）に出す。見た目だけの省略のため、読み上げは常に全文になる。
-// 吹き出しはタッチ操作では出ず、h1 はフォーカスできないためキーボード操作でも出ない。
+// 吹き出しはタッチ操作では出ず、見出しはフォーカスできないためキーボード操作でも出ない。
 // スマホ・キーボードでは全文を見る手段が無いが、意図的に許容している。
-export function EventDetailTitle({ title }: Readonly<EventDetailTitleProps>) {
+export function EventDetailTitle({
+  title,
+  headingLevel = "h1",
+}: Readonly<EventDetailTitleProps>) {
+  const Heading = headingLevel;
   const [clamped, setClamped] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -65,7 +74,7 @@ export function EventDetailTitle({ title }: Readonly<EventDetailTitleProps>) {
       disabled={!clamped}
       className="max-w-[min(40rem,calc(100vw-2rem))] text-[15px] leading-relaxed [overflow-wrap:anywhere]"
     >
-      <h1
+      <Heading
         ref={headingRef}
         className={cn(
           "text-2xl leading-8 font-extrabold text-slate-900 [overflow-wrap:anywhere] [word-break:auto-phrase] lg:text-[32px] lg:leading-10",
@@ -73,7 +82,7 @@ export function EventDetailTitle({ title }: Readonly<EventDetailTitleProps>) {
         )}
       >
         {title}
-      </h1>
+      </Heading>
     </AppTooltip>
   );
 }
