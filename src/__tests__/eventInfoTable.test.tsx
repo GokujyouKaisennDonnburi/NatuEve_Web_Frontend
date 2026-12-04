@@ -22,7 +22,7 @@ vi.mock("next/link", () => ({
 type TableEvent = Parameters<typeof EventInfoTable>[0]["event"];
 
 const event: TableEvent = {
-  organizerName: "寺谷海輝",
+  profile: { id: "profile-1", displayName: "寺谷海輝", avatarUrl: "" },
   eventDate: "2026-09-10T17:00:00+09:00",
   endDate: "2026-09-10T19:00:00+09:00",
   applicationDeadline: null,
