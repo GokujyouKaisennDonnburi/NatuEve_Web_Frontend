@@ -1,6 +1,6 @@
-import { EventItemBadge } from "@/components/molecules/EventItemBadge";
 import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import { SurfaceCard } from "@/components/molecules/SurfaceCard";
+import { EventItemList } from "@/components/molecules/event-detail/EventItemList";
 import { EVENT_DETAIL_INFO_SECTION_LABEL } from "@/components/molecules/event-detail/eventDetailTocSections";
 import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -30,12 +30,16 @@ type EventInfoTableProps = {
   organizerHref?: string;
 };
 
-// 見出しセルと値のセルの見た目。
+// 行・見出しセル・値のセルの見た目。
 // スマホ幅は値の列が狭くなりすぎないよう、見出し列を 96px に絞り余白も詰める（デザイン案③-2 のスマホ版）。
+// 持ち物だけはスマホで見出しと値を縦に積んで全幅に出すため、スマホでは表を flex の行で組み、
+// 行ごとに並べ方を変えられるようにする（PC は通常の表に戻す）。
+// 見出し列は項目名（最長4文字）に対して広すぎないよう、PC でも 128px にとどめる。
+const ROW_CLASS = "flex sm:table-row";
 const TH_CLASS =
-  "w-24 border-t border-slate-200 bg-(--surface-muted) px-3 py-3.5 text-left align-top text-sm font-semibold text-slate-700 sm:w-44 sm:p-4";
+  "w-24 shrink-0 border-t border-slate-200 bg-(--surface-muted) px-3 py-3.5 text-left align-top text-sm font-semibold text-slate-700 sm:w-32 sm:p-4";
 const TD_CLASS =
-  "border-t border-l border-slate-200 bg-white px-3 py-3.5 text-slate-800 sm:p-4";
+  "min-w-0 flex-1 border-t border-l border-slate-200 bg-white px-3 py-3.5 text-slate-800 sm:p-4";
 
 // イベント情報表コンポーネント
 export function EventInfoTable({
@@ -52,10 +56,10 @@ export function EventInfoTable({
         <h2 className="section-title">{EVENT_DETAIL_INFO_SECTION_LABEL}</h2>
         <div className="overflow-x-auto">
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <table className="w-full border-separate border-spacing-0 text-sm">
-              <tbody>
+            <table className="block w-full border-separate border-spacing-0 text-sm sm:table">
+              <tbody className="block sm:table-row-group">
                 {/* 主催者 */}
-                <tr>
+                <tr className={ROW_CLASS}>
                   <th className={TH_CLASS}>主催者</th>
                   <td className={cn(TD_CLASS, "py-2.5 sm:py-3")}>
                     {organizerHref ? (
@@ -88,7 +92,7 @@ export function EventInfoTable({
                 </tr>
 
                 {/* 開催日時 */}
-                <tr>
+                <tr className={ROW_CLASS}>
                   <th className={TH_CLASS}>開催日時</th>
                   <td className={TD_CLASS}>
                     {formatFullDateTime(event.eventDate)}
@@ -96,7 +100,7 @@ export function EventInfoTable({
                 </tr>
 
                 {/* 終了日時 */}
-                <tr>
+                <tr className={ROW_CLASS}>
                   <th className={TH_CLASS}>終了日時</th>
                   <td className={TD_CLASS}>
                     {formatFullDateTime(event.endDate)}
@@ -104,7 +108,7 @@ export function EventInfoTable({
                 </tr>
 
                 {/* 申込期限 */}
-                <tr>
+                <tr className={ROW_CLASS}>
                   <th className={TH_CLASS}>申込期限</th>
                   <td className={TD_CLASS}>
                     {/* 締切なしのイベントは applicationDeadline が空のため「なし」を表示する */}
@@ -115,13 +119,13 @@ export function EventInfoTable({
                 </tr>
 
                 {/* 開催場所 */}
-                <tr>
+                <tr className={ROW_CLASS}>
                   <th className={TH_CLASS}>開催場所</th>
                   <td className={TD_CLASS}>{event.location}</td>
                 </tr>
 
                 {/* 参加費 */}
-                <tr>
+                <tr className={ROW_CLASS}>
                   <th className={TH_CLASS}>参加費</th>
                   <td className={TD_CLASS}>
                     {event.costs.length > 0 ? (
@@ -139,29 +143,8 @@ export function EventInfoTable({
                   </td>
                 </tr>
 
-                {/* 持ち物 */}
-                <tr>
-                  <th className={TH_CLASS}>持ち物</th>
-                  <td className={TD_CLASS}>
-                    {event.items && event.items.length > 0 ? (
-                      <ul className="space-y-2">
-                        {event.items.map((item) => (
-                          <li key={item.item}>
-                            <EventItemBadge
-                              item={item.item}
-                              isRequired={item.isRequired}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "なし"
-                    )}
-                  </td>
-                </tr>
-
                 {/* 定員 */}
-                <tr>
+                <tr className={ROW_CLASS}>
                   <th className={TH_CLASS}>定員</th>
                   <td className={TD_CLASS}>
                     {/* capacity は契約上 number だが、未設定（null/undefined）のデータが届いても
@@ -169,6 +152,17 @@ export function EventInfoTable({
                     {event.capacity == null || event.capacity === 0
                       ? "定員なし"
                       : `${event.capacity}名`}
+                  </td>
+                </tr>
+                {/* 持ち物。件数が多く文が長くなりやすいため最後に置き、スマホでは見出しの下に全幅で出す */}
+                <tr className={cn(ROW_CLASS, "flex-col")}>
+                  <th className={cn(TH_CLASS, "w-full")}>持ち物</th>
+                  <td className={cn(TD_CLASS, "border-l-0 sm:border-l")}>
+                    {event.items && event.items.length > 0 ? (
+                      <EventItemList items={event.items} />
+                    ) : (
+                      "なし"
+                    )}
                   </td>
                 </tr>
               </tbody>
