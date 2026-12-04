@@ -98,6 +98,18 @@ describe("ActivityReportHelp", () => {
   });
 });
 
+describe("ActivityReportHelp（新しいタブで開く）", () => {
+  it("openLinkInNewTab のときは、よくある質問を新しいタブで開く", () => {
+    render(<ActivityReportHelp openLinkInNewTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: "活動レポートとは" }));
+
+    const link = screen.getByRole("link", { name: /よくある質問で詳しく見る/ });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+});
+
 describe("EventReportList（レポート未投稿）", () => {
   it("主催者以外には、開催前は「開催後に公開」の予告を出す", () => {
     render(<EventReportList report={null} eventId="event-1" />);

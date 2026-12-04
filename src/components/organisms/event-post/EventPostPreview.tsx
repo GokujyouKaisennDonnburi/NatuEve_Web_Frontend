@@ -160,7 +160,8 @@ export function EventPostPreview({
           onTabChange={setActiveTab}
           className="flex-1 lg:flex-none"
         />
-        <ActivityReportHelp />
+        {/* 同じタブで移動すると入力中の内容が消えるため、よくある質問は新しいタブで開く */}
+        <ActivityReportHelp openLinkInNewTab />
       </div>
 
       {activeTab === "detail" ? (

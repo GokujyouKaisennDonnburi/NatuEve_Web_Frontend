@@ -6,11 +6,19 @@ import { CircleHelp } from "lucide-react";
 import Link from "next/link";
 import { Popover as PopoverPrimitive } from "radix-ui";
 
+type ActivityReportHelpProps = {
+  // よくある質問へのリンクを新しいタブで開く。
+  // 投稿画面のプレビューでは、同じタブで移動すると入力中の内容が消えるため true にする。
+  openLinkInNewTab?: boolean;
+};
+
 // 「活動レポートとは」の説明を開く？ボタンと吹き出し。
 // イベント詳細のタブの右に置き、初めて見る人に活動レポートが何かを伝える。
 // Esc・外側のクリックで閉じ、閉じたらフォーカスを？ボタンへ戻す（Radix Popover）。
 // PC はボタンの右、狭い画面は右端が切れないようボタンの下に右端そろえで出す。
-export function ActivityReportHelp() {
+export function ActivityReportHelp({
+  openLinkInNewTab = false,
+}: Readonly<ActivityReportHelpProps>) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   return (
@@ -39,9 +47,15 @@ export function ActivityReportHelp() {
           {/* よくある質問のページができるまでは、フッターの「よくある質問」と同じ準備中ページへつなぐ */}
           <Link
             href={ROUTES.COMING_SOON}
+            {...(openLinkInNewTab
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
             className="text-[13px] font-bold text-[#3868A3] underline underline-offset-[3px] hover:opacity-80"
           >
             よくある質問で詳しく見る
+            {openLinkInNewTab ? (
+              <span className="sr-only">（新しいタブで開きます）</span>
+            ) : null}
           </Link>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
