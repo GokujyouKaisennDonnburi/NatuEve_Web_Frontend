@@ -1,7 +1,13 @@
 "use client";
 
-import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { useCurrentUserContext } from "@/components/layouts/AuthProvider";
+import { ActivityReportHelp } from "@/components/molecules/event-detail/ActivityReportHelp";
+import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
+import {
+  type EventDetailTab,
+  EventDetailTabs,
+  eventDetailTabId,
+} from "@/components/molecules/event-detail/EventDetailTabs";
 import {
   EVENT_DETAIL_ATTACHMENTS_SECTION_ID,
   EVENT_DETAIL_INFO_SECTION_ID,
@@ -10,27 +16,17 @@ import {
 import { EventImageCarousel } from "@/components/molecules/event-detail/EventImageCarousel";
 import { EventInfoTable } from "@/components/molecules/event-detail/EventInfoTable";
 import { EventPdfList } from "@/components/molecules/event-detail/EventPdfList";
-import { EventTagList } from "@/components/molecules/event-detail/EventTagList";
+import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
-import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import { SurfaceCard } from "@/components/molecules/SurfaceCard";
 import { CardContent } from "@/components/ui/card";
 import type { EventPostFormState } from "@/hooks/useEventPostForm";
 import { buildLocation } from "@/utils/regionSearch";
 import { resolveEventStatus } from "@/utils/eventStatus";
 import { Eye } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { EVENT_PREVIEW_IMAGE_ID } from "./eventPostPreviewScroll";
-
-// 投稿日の表示用に日付だけを整形する
-const formatPostedDate = (value: string): string =>
-  new Date(value).toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "Asia/Tokyo",
-  });
 
 // datetime-local の入力値を RFC3339 へ変換する。空や不正な値は空文字のまま返す。
 const toRfc3339OrEmpty = (value: string): string => {
@@ -51,12 +47,17 @@ type EventPostPreviewProps = {
 };
 
 // イベント投稿フォームの入力値を、イベント詳細画面で表示される形式へ変換する。
+// 見た目はイベント詳細画面（EventDetail）にそろえ、見出しカード・詳細 / 活動レポートのタブ・
+// 本文を出す。参加申し込みの帯は、下の「投稿する」などのボタンと紛らわしいため出さない。
 export function EventPostPreview({
   formState,
   imageUrls,
   pdfUrls,
 }: Readonly<EventPostPreviewProps>) {
   const { user } = useCurrentUserContext();
+
+  // 表示中のタブ（詳細 / 活動レポート）。入力に戻ると作り直されるため、プレビューを開くたびに詳細から始まる。
+  const [activeTab, setActiveTab] = useState<EventDetailTab>("detail");
 
   const previewEvent = useMemo<EventDetailType>(() => {
     const costs = formState.feeCategoryGroups
@@ -118,6 +119,9 @@ export function EventPostPreview({
     applicationDeadline: previewEvent.applicationDeadline,
   });
 
+  // 投稿前のイベントにレポートは無いため、詳細画面の未投稿時と同じく開催終了の前後でバッジを出し分ける。
+  const eventEnded = status === "closed";
+
   const pdfItems = useMemo(() => {
     // Blob URL が未生成の間は描画しない（空 source による key 重複を防ぐ）
     if (pdfUrls.length !== formState.eventDocuments.length) {
@@ -130,13 +134,9 @@ export function EventPostPreview({
   }, [formState.eventDocuments, pdfUrls]);
   const hasPdf = pdfItems.length > 0;
 
-  const organizerName =
-    previewEvent.organizerName ?? previewEvent.profile?.displayName;
-  const organizerAvatarUrl =
-    previewEvent.organizerAvatarUrl ?? previewEvent.profile?.avatarUrl;
-
   return (
-    <div className="space-y-6 rounded-2xl border border-slate-300 p-6 shadow-sm">
+    // スマホは枠の余白を詰め、見出しカードと表の幅を確保する（レポート投稿のプレビューと同じ余白）
+    <div className="space-y-5 rounded-2xl border border-slate-300 p-4 shadow-sm sm:space-y-6 sm:p-6">
       {/* プレビュー注釈 */}
       <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5">
         <Eye className="h-4 w-4 text-blue-600" />
@@ -145,73 +145,81 @@ export function EventPostPreview({
         </span>
       </div>
 
-      {/* 画面上部：タイトル・ステータス/タグ・主催者 */}
-      <header className="space-y-3">
-        <h1 className="text-2xl font-extrabold text-slate-900 md:text-3xl">
-          {previewEvent.title || "（タイトル未入力）"}
-        </h1>
+      {/* 画面上部：見出しカード。主催者はイベント詳細の表に出す */}
+      <EventDetailHeader
+        event={{
+          ...previewEvent,
+          title: previewEvent.title || "（タイトル未入力）",
+        }}
+        status={status}
+        imageUrl={imageUrls[0]}
+        unoptimized
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <EventStatusLabel status={status} />
-          <EventTagList tags={previewEvent.tags} />
-        </div>
+      {/* 詳細 / 活動レポート の切り替えタブと「活動レポートとは」の？ボタン */}
+      <div className="flex items-center gap-2">
+        <EventDetailTabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          reportBadge={eventEnded ? "投稿待ち" : "開催後に公開"}
+          className="flex-1 lg:flex-none"
+        />
+        <ActivityReportHelp />
+      </div>
 
-        <div className="flex w-fit items-center gap-2">
-          <GlobalUserAvatar
-            name={organizerName}
-            iconUrl={organizerAvatarUrl}
-            className="h-9 w-9 border-slate-300"
-          />
-          <div>
-            <p className="text-sm font-bold text-slate-800">
-              {organizerName ?? "未設定"}
-            </p>
-            <p className="text-xs text-slate-500">
-              投稿日 {formatPostedDate(previewEvent.createdAt)}
-            </p>
-          </div>
-        </div>
-      </header>
+      {activeTab === "detail" ? (
+        <div
+          role="tabpanel"
+          aria-labelledby={eventDetailTabId("detail")}
+          className="min-w-0 flex-1 space-y-6"
+        >
+          {/* イベント画像 */}
+          {imageUrls.length > 0 ? (
+            <div id={EVENT_PREVIEW_IMAGE_ID}>
+              <SurfaceCard>
+                <CardContent>
+                  <EventImageCarousel images={imageUrls} unoptimized />
+                </CardContent>
+              </SurfaceCard>
+            </div>
+          ) : null}
 
-      <div className="min-w-0 flex-1 space-y-6">
-        {/* イベント画像 */}
-        {imageUrls.length > 0 ? (
-          <div id={EVENT_PREVIEW_IMAGE_ID}>
-            <SurfaceCard>
-              <CardContent>
-                <EventImageCarousel images={imageUrls} unoptimized />
-              </CardContent>
-            </SurfaceCard>
-          </div>
-        ) : null}
-
-        {/* イベント概要 */}
-        <section id={EVENT_DETAIL_OVERVIEW_SECTION_ID} className="scroll-mt-24">
-          <SurfaceCard>
-            <CardContent>
-              <h2 className="section-title">イベント概要</h2>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-                {previewEvent.description || "（概要未入力）"}
-              </p>
-            </CardContent>
-          </SurfaceCard>
-        </section>
-
-        {/* イベント詳細 */}
-        <section id={EVENT_DETAIL_INFO_SECTION_ID} className="scroll-mt-24">
-          <EventInfoTable event={previewEvent} />
-        </section>
-
-        {/* 添付資料 */}
-        {hasPdf ? (
+          {/* イベント概要 */}
           <section
-            id={EVENT_DETAIL_ATTACHMENTS_SECTION_ID}
+            id={EVENT_DETAIL_OVERVIEW_SECTION_ID}
             className="scroll-mt-24"
           >
-            <EventPdfList pdfItems={pdfItems} />
+            <SurfaceCard>
+              <CardContent>
+                <h2 className="section-title">イベント概要</h2>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+                  {previewEvent.description || "（概要未入力）"}
+                </p>
+              </CardContent>
+            </SurfaceCard>
           </section>
-        ) : null}
-      </div>
+
+          {/* イベント詳細 */}
+          <section id={EVENT_DETAIL_INFO_SECTION_ID} className="scroll-mt-24">
+            <EventInfoTable event={previewEvent} />
+          </section>
+
+          {/* 添付資料 */}
+          {hasPdf ? (
+            <section
+              id={EVENT_DETAIL_ATTACHMENTS_SECTION_ID}
+              className="scroll-mt-24"
+            >
+              <EventPdfList pdfItems={pdfItems} />
+            </section>
+          ) : null}
+        </div>
+      ) : (
+        // 活動レポート（投稿前のため、参加者に表示されるのと同じ予告を出す）
+        <div role="tabpanel" aria-labelledby={eventDetailTabId("report")}>
+          <EventReportList report={null} eventEnded={eventEnded} />
+        </div>
+      )}
     </div>
   );
 }
