@@ -39,6 +39,22 @@ describe("FilterModal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("閉じている間も TagFilter の入力途中のテキストが保持される", () => {
+    const props = createProps();
+    const { rerender } = render(<FilterModal {...props} />);
+
+    fireEvent.change(screen.getByPlaceholderText("タグを検索（例: 双眼鏡）"), {
+      target: { value: "ホタル" },
+    });
+    rerender(<FilterModal {...props} isOpen={false} />);
+    rerender(<FilterModal {...props} />);
+
+    // 本文は閉じている間もアンマウントされず、ドラフト選択と同様に入力状態も保持される
+    expect(screen.getByPlaceholderText("タグを検索（例: 双眼鏡）")).toHaveValue(
+      "ホタル",
+    );
+  });
+
   it("閉じるボタン押下で onOpenChange に false が渡される", () => {
     const props = createProps();
     render(<FilterModal {...props} />);

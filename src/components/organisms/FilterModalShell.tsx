@@ -6,6 +6,7 @@ import { useCallback, useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useModalDialog } from "@/hooks/useModalDialog";
+import { cn } from "@/lib/utils";
 
 type FilterModalShellProps = {
   isOpen: boolean;
@@ -23,6 +24,11 @@ type FilterModalShellProps = {
 // その下にスクロールする本文(children)を持ち、
 // 中身の選択は「絞り込み」押下までドラフトとして保持される
 // (「絞り込み」を押さずに閉じても未適用の選択はモーダル内に残る)。
+// 閉じている間も children をアンマウントせず非表示のみ切り替える
+// (旧 FilterDrawer の常時描画と同じ方針)。モーダルを閉じても
+// TagFilter の検索チップや入力途中のテキストなど本文内部の状態が失われないようにするため。
+// 非表示は display:none ではなく visibility で行う。display:none だとレイアウトが
+// 消滅して TagFilter の「もっと見る」判定(offsetTop の測定)が閉じている間に壊れるため
 export function FilterModalShell({
   isOpen,
   onOpenChange,
@@ -44,10 +50,16 @@ export function FilterModalShell({
     initialFocusRef: closeButtonRef,
   });
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex h-screen items-center justify-center px-4 py-6">
+    <div
+      // 閉じている間はスクリーンリーダーと操作の対象外にする
+      aria-hidden={!isOpen}
+      className={cn(
+        "fixed inset-0 z-50 flex h-screen items-center justify-center px-4 py-6",
+        !isOpen && "invisible",
+      )}
+      inert={!isOpen}
+    >
       {/* 背景の押下で閉じる。操作可能な要素ではないためフォーカス対象外にする */}
       <button
         type="button"
