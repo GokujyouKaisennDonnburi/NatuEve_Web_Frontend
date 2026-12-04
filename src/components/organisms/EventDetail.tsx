@@ -60,7 +60,9 @@ export function EventDetail({
   const images = event.imageUrls?.length
     ? event.imageUrls
     : (event.imageObjectKeys ?? []);
-  const organizerName = event.organizerName ?? event.profile?.displayName;
+  // 主催者名は、イベント詳細の表（EventInfoTable）と同じく API の profile を先に見る。
+  // organizerName はモックや投稿画面のプレビューが入れる補助の値のため後回しにする。
+  const organizerName = event.profile?.displayName ?? event.organizerName;
 
   // 主催者のIDを取得
   const organizerId = event.profile?.id;
