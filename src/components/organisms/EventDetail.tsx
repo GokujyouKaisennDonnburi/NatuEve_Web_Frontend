@@ -188,193 +188,208 @@ export function EventDetail({
   );
 
   return (
-    <div
-      className={cn(
-        "space-y-6",
-        // 主催者ツールバーは fixed でビューポート右端から約86px を占有する。
-        // 画面幅が xl 未満だと本文の右端がツールバーの下に潜り込むため、
-        // 主催者に表示しているときだけ右側に逃げ幅を確保する。
-        isOrganizer && "lg:pr-24 xl:pr-0",
-      )}
-    >
-      {/* 画面上部：もどるリンク・見出しカード・主催者 */}
-      <header className="space-y-4">
-        <BackLink href={ROUTES.EVENT_LIST}>
-          {BACK_LINK_LABELS.EVENT_LIST}
-        </BackLink>
-
-        {/* 見出しカード（タイトル・受付状況・タグ・要点・画像1枚）。
-            詳細 / 活動レポートのどちらのタブでも同じものを出す。 */}
-        <EventDetailHeader event={event} status={status} imageUrl={images[0]} />
-
-        {/* 主催者と投稿日。アイコンと名前は主催者のプロフィールへのリンクにする */}
-        {organizerId ? (
-          <Link
-            href={
-              isOrganizer ? ROUTES.MYPAGE : `${ROUTES.USERS}/${organizerId}`
-            }
-            className="group flex w-fit items-center gap-2 transition-opacity hover:opacity-80"
-          >
-            <GlobalUserAvatar
-              name={organizerName}
-              iconUrl={organizerAvatarUrl}
-              className="h-9 w-9 border-slate-300 transition-all group-hover:ring-2 group-hover:ring-emerald-100"
-            />
-            <div>
-              <p className="text-sm font-bold text-slate-800 transition-colors group-hover:text-(--brand-green-text)">
-                {organizerName ?? "未設定"}
-              </p>
-              <p className="text-xs text-slate-500">
-                投稿日 {formatPostedDate(event.createdAt)}
-              </p>
-            </div>
-          </Link>
-        ) : (
-          // IDがない（過去のデータ等で紐付いていない）場合のフォールバック（リンクなし）
-          <div className="flex w-fit items-center gap-2">
-            <GlobalUserAvatar
-              name={organizerName}
-              iconUrl={organizerAvatarUrl}
-              className="h-9 w-9 border-slate-300"
-            />
-            <div>
-              <p className="text-sm font-bold text-slate-800">
-                {organizerName ?? "未設定"}
-              </p>
-              <p className="text-xs text-slate-500">
-                投稿日 {formatPostedDate(event.createdAt)}
-              </p>
-            </div>
-          </div>
+    // 申し込みの帯を出すときは、レイアウトの背景を画面に固定させる目印（data-fixed-bg）を付ける。
+    // 帯の背景も画面に固定しているため、帯の上端でページの模様が途切れずにつながる。
+    <div data-fixed-bg={isOrganizer ? undefined : true}>
+      <div
+        className={cn(
+          "mx-auto w-full max-w-5xl space-y-6",
+          // 主催者ツールバーは fixed でビューポート右端から約86px を占有する。
+          // 画面幅が xl 未満だと本文の右端がツールバーの下に潜り込むため、
+          // 主催者に表示しているときだけ右側に逃げ幅を確保する。
+          isOrganizer && "lg:pr-24 xl:pr-0",
         )}
-      </header>
+      >
+        {/* 画面上部：もどるリンク・見出しカード・主催者 */}
+        <header className="space-y-4">
+          <BackLink href={ROUTES.EVENT_LIST}>
+            {BACK_LINK_LABELS.EVENT_LIST}
+          </BackLink>
 
-      {/* 詳細 / 活動レポート の切り替えタブと「活動レポートとは」の？ボタン。
+          {/* 見出しカード（タイトル・受付状況・タグ・要点・画像1枚）。
+            詳細 / 活動レポートのどちらのタブでも同じものを出す。 */}
+          <EventDetailHeader
+            event={event}
+            status={status}
+            imageUrl={images[0]}
+          />
+
+          {/* 主催者と投稿日。アイコンと名前は主催者のプロフィールへのリンクにする */}
+          {organizerId ? (
+            <Link
+              href={
+                isOrganizer ? ROUTES.MYPAGE : `${ROUTES.USERS}/${organizerId}`
+              }
+              className="group flex w-fit items-center gap-2 transition-opacity hover:opacity-80"
+            >
+              <GlobalUserAvatar
+                name={organizerName}
+                iconUrl={organizerAvatarUrl}
+                className="h-9 w-9 border-slate-300 transition-all group-hover:ring-2 group-hover:ring-emerald-100"
+              />
+              <div>
+                <p className="text-sm font-bold text-slate-800 transition-colors group-hover:text-(--brand-green-text)">
+                  {organizerName ?? "未設定"}
+                </p>
+                <p className="text-xs text-slate-500">
+                  投稿日 {formatPostedDate(event.createdAt)}
+                </p>
+              </div>
+            </Link>
+          ) : (
+            // IDがない（過去のデータ等で紐付いていない）場合のフォールバック（リンクなし）
+            <div className="flex w-fit items-center gap-2">
+              <GlobalUserAvatar
+                name={organizerName}
+                iconUrl={organizerAvatarUrl}
+                className="h-9 w-9 border-slate-300"
+              />
+              <div>
+                <p className="text-sm font-bold text-slate-800">
+                  {organizerName ?? "未設定"}
+                </p>
+                <p className="text-xs text-slate-500">
+                  投稿日 {formatPostedDate(event.createdAt)}
+                </p>
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* 詳細 / 活動レポート の切り替えタブと「活動レポートとは」の？ボタン。
           レポート未投稿でもタブは押せ、主催者には作成ボタン付きの空状態、
           それ以外の人には活動レポートの予告を出す。 */}
-      <div className="flex items-center gap-2">
-        <EventDetailTabs
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          reportBadge={reportBadge}
-          className="flex-1 lg:flex-none"
-        />
-        <ActivityReportHelp />
-      </div>
+        <div className="flex items-center gap-2">
+          <EventDetailTabs
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            reportBadge={reportBadge}
+            className="flex-1 lg:flex-none"
+          />
+          <ActivityReportHelp />
+        </div>
 
-      {activeTab === "detail" ? (
-        <div
-          role="tabpanel"
-          aria-labelledby={eventDetailTabId("detail")}
-          className="flex flex-col gap-8 lg:flex-row"
-        >
-          {/* 目次（イベント投稿フォームと共通コンポーネント） */}
-          <aside className="hidden shrink-0 lg:block lg:w-44">
-            <PageToc sections={tocSections} />
-          </aside>
+        {activeTab === "detail" ? (
+          <div
+            role="tabpanel"
+            aria-labelledby={eventDetailTabId("detail")}
+            className="flex flex-col gap-8 lg:flex-row"
+          >
+            {/* 目次（イベント投稿フォームと共通コンポーネント） */}
+            <aside className="hidden shrink-0 lg:block lg:w-44">
+              <PageToc sections={tocSections} />
+            </aside>
 
-          <div className="min-w-0 flex-1 space-y-6">
-            {/* イベント画像（固定アスペクト） */}
-            {images.length > 0 ? (
-              <SurfaceCard>
-                <CardContent>
-                  <EventImageCarousel images={images} />
-                </CardContent>
-              </SurfaceCard>
-            ) : null}
+            <div className="min-w-0 flex-1 space-y-6">
+              {/* イベント画像（固定アスペクト） */}
+              {images.length > 0 ? (
+                <SurfaceCard>
+                  <CardContent>
+                    <EventImageCarousel images={images} />
+                  </CardContent>
+                </SurfaceCard>
+              ) : null}
 
-            {/* イベント概要 */}
-            <section
-              id={EVENT_DETAIL_OVERVIEW_SECTION_ID}
-              className="scroll-mt-24"
-            >
-              <SurfaceCard>
-                <CardContent>
-                  <h2 className="section-title">イベント概要</h2>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
-                    {event.description}
-                  </p>
-                </CardContent>
-              </SurfaceCard>
-            </section>
-
-            {/* イベント詳細（表形式） */}
-            <section id={EVENT_DETAIL_INFO_SECTION_ID} className="scroll-mt-24">
-              <EventInfoTable event={event} />
-            </section>
-
-            {/* 添付資料（PDF） */}
-            {hasPdf ? (
+              {/* イベント概要 */}
               <section
-                id={EVENT_DETAIL_ATTACHMENTS_SECTION_ID}
+                id={EVENT_DETAIL_OVERVIEW_SECTION_ID}
                 className="scroll-mt-24"
               >
-                <EventPdfList pdfItems={pdfItems} />
+                <SurfaceCard>
+                  <CardContent>
+                    <h2 className="section-title">イベント概要</h2>
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
+                      {event.description}
+                    </p>
+                  </CardContent>
+                </SurfaceCard>
               </section>
-            ) : null}
+
+              {/* イベント詳細（表形式） */}
+              <section
+                id={EVENT_DETAIL_INFO_SECTION_ID}
+                className="scroll-mt-24"
+              >
+                <EventInfoTable event={event} />
+              </section>
+
+              {/* 添付資料（PDF） */}
+              {hasPdf ? (
+                <section
+                  id={EVENT_DETAIL_ATTACHMENTS_SECTION_ID}
+                  className="scroll-mt-24"
+                >
+                  <EventPdfList pdfItems={pdfItems} />
+                </section>
+              ) : null}
+            </div>
           </div>
-        </div>
-      ) : (
-        // 活動レポート（未投稿のときは空状態を EventReportList 側で描画する）
-        <div role="tabpanel" aria-labelledby={eventDetailTabId("report")}>
-          <EventReportList
-            report={report}
-            eventId={event.id}
-            isOrganizer={isOrganizer}
-            eventEnded={eventEnded}
-          />
-        </div>
-      )}
+        ) : (
+          // 活動レポート（未投稿のときは空状態を EventReportList 側で描画する）
+          <div role="tabpanel" aria-labelledby={eventDetailTabId("report")}>
+            <EventReportList
+              report={report}
+              eventId={event.id}
+              isOrganizer={isOrganizer}
+              eventEnded={eventEnded}
+            />
+          </div>
+        )}
 
-      {/* 参加者一覧モーダル */}
-      <EventMemberListModal
-        memberState={memberState}
-        eventTitle={event.title}
-        isOpen={isMemberListOpen}
-        onOpenChange={setIsMemberListOpen}
-        onNotify={() => setIsNotifyOpen(true)}
-      />
-
-      {/* 全体連絡モーダル */}
-      <EventNotifyModal
-        isOpen={isNotifyOpen}
-        onOpenChange={setIsNotifyOpen}
-        eventId={event.id}
-        totalCount={memberState.data?.totalCount ?? 0}
-        totalMembers={memberState.data?.totalMembers ?? 0}
-      />
-
-      {/* イベント削除モーダル */}
-      <EventCancelModal
-        isOpen={isCancelOpen}
-        onOpenChange={setIsCancelOpen}
-        eventId={event.id}
-        eventTitle={event.title}
-        totalCount={memberState.data?.totalCount ?? 0}
-        totalMembers={memberState.data?.totalMembers ?? 0}
-      />
-
-      {/* 主催者用のツールバー（画面右側に固定表示） */}
-      {isOrganizer ? (
-        <EventOrganizerToolbar
-          hasMembers={hasMembers}
-          onMemberList={() => setIsMemberListOpen(true)}
+        {/* 参加者一覧モーダル */}
+        <EventMemberListModal
+          memberState={memberState}
+          eventTitle={event.title}
+          isOpen={isMemberListOpen}
+          onOpenChange={setIsMemberListOpen}
           onNotify={() => setIsNotifyOpen(true)}
-          onDelete={() => setIsCancelOpen(true)}
-          onReport={() =>
-            router.push(
-              `${ROUTES.REPORT_POST}?eventId=${encodeURIComponent(event.id)}`,
-            )
-          }
         />
-      ) : null}
 
-      {/* 参加申し込みボタン。スクロール中も画面下部に固定で表示する。 */}
+        {/* 全体連絡モーダル */}
+        <EventNotifyModal
+          isOpen={isNotifyOpen}
+          onOpenChange={setIsNotifyOpen}
+          eventId={event.id}
+          totalCount={memberState.data?.totalCount ?? 0}
+          totalMembers={memberState.data?.totalMembers ?? 0}
+        />
+
+        {/* イベント削除モーダル */}
+        <EventCancelModal
+          isOpen={isCancelOpen}
+          onOpenChange={setIsCancelOpen}
+          eventId={event.id}
+          eventTitle={event.title}
+          totalCount={memberState.data?.totalCount ?? 0}
+          totalMembers={memberState.data?.totalMembers ?? 0}
+        />
+
+        {/* 主催者用のツールバー（画面右側に固定表示） */}
+        {isOrganizer ? (
+          <EventOrganizerToolbar
+            hasMembers={hasMembers}
+            onMemberList={() => setIsMemberListOpen(true)}
+            onNotify={() => setIsNotifyOpen(true)}
+            onDelete={() => setIsCancelOpen(true)}
+            onReport={() =>
+              router.push(
+                `${ROUTES.REPORT_POST}?eventId=${encodeURIComponent(event.id)}`,
+              )
+            }
+          />
+        ) : null}
+      </div>
+
+      {/* 参加申し込みの帯。スクロール中も画面下部に固定で表示する（デザイン案③-2「影で浮かせる」）。
+          画面幅いっぱいに出すため本文の max-w-5xl の外に置き、main の左右の余白（px-4）を打ち消す。
+          最後までスクロールすると、main の下の余白（pb-16）を打ち消してサイトのフッターの真上で止まる。
+          背景はページと同じ模様を画面に固定して重ね、境目は上向きの影と細線で示す。
+          iPhone ではホームバーにボタンが重ならないよう、下端に安全領域の余白を足す。 */}
       {/* 主催者にはイベントの削除をツールバーの削除ボタンに一本化しているため何も出さない。 */}
       {isOrganizer ? null : (
-        <div className="sticky bottom-4 z-40">
+        <div className="event-apply-band sticky bottom-0 z-40 -mx-4 mt-8 -mb-16 border-t border-[#dfe6d8] px-3 pt-2.5 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-12px_24px_-14px_rgba(39,46,36,0.35)] sm:px-4 sm:pt-3 sm:pb-[calc(12px+env(safe-area-inset-bottom))]">
           {participationError ? (
-            <p className="text-center text-sm text-slate-500">
+            <p className="mb-2 text-center text-sm text-slate-500">
               参加状態の取得に失敗しました。
               参加申し込みは通常通りご利用いただけます。
             </p>

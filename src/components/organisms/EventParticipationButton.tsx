@@ -30,7 +30,7 @@ import { toast } from "sonner";
 // button 要素と a 要素（asChild）で同じ見た目を保つため、サイズだけをここで足す。
 const APPLY_BUTTON_CLASS = cn(
   BRAND_PILL_CTA_CLASS,
-  "h-10 w-[118px] shrink-0 px-2 text-center text-xs whitespace-nowrap focus-visible:ring-[#9ABD5A] sm:h-11 sm:w-[142px] sm:text-sm",
+  "h-11 w-[140px] shrink-0 px-2 text-center text-[13px] whitespace-nowrap focus-visible:ring-[#9ABD5A] sm:w-40 sm:text-sm",
 );
 
 // 申し込み内容モーダルに表示する、このユーザー自身の申し込み内容。
@@ -427,14 +427,16 @@ export function EventParticipationButton({
     <>
       <div
         className={cn(
-          "mx-auto flex min-h-[56px] items-center rounded-full border border-slate-200 bg-white py-2 shadow-lg sm:min-h-[64px] sm:py-2.5",
+          // 影は外側の帯（EventDetail）が持つため、ピル自体は枠線だけにする
+          "mx-auto flex min-h-14 items-center rounded-full border border-slate-200 bg-white py-2 sm:min-h-16 sm:py-2.5",
           isButtonOnly
             ? // ボタンだけのときはコンテンツ幅に合わせる（flex は w-auto だと親幅いっぱいに伸びるため w-fit が必要）
               "w-fit px-4 sm:px-5"
-            : "w-full justify-between gap-2 px-4 sm:gap-3 sm:px-5",
+            : // 右のボタンはピルの縁に寄せ、左の文字側だけ余白を広く取る
+              "w-full justify-between gap-3 pr-2 pl-5 sm:gap-4 sm:pr-2.5 sm:pl-6",
           !isButtonOnly &&
             (hasCapacityDisplay || participating
-              ? "max-w-[480px]"
+              ? "max-w-[520px]"
               : "max-w-[340px]"),
           isControlVisuallyDisabled && !participating && "opacity-70",
         )}
@@ -467,7 +469,7 @@ export function EventParticipationButton({
                 isAbsenceSubmitting
               }
               onClick={handleCancelClick}
-              className="h-10 w-[140px] shrink-0 rounded-full border-[#9ABD5A] px-2 text-center text-xs font-bold whitespace-nowrap text-[#173315] hover:bg-[#9ABD5A]/10 focus-visible:ring-[#9ABD5A] disabled:opacity-50 sm:h-11 sm:w-[160px] sm:text-sm"
+              className="h-11 w-[140px] shrink-0 rounded-full border-[#9ABD5A] px-2 text-center text-xs font-bold whitespace-nowrap text-[#173315] hover:bg-[#9ABD5A]/10 focus-visible:ring-[#9ABD5A] disabled:opacity-50 sm:h-11 sm:w-[160px] sm:text-sm"
             >
               {isCancelSubmitting || isAbsenceSubmitting
                 ? "送信中…"
@@ -489,7 +491,7 @@ export function EventParticipationButton({
             // 文言が長いため、共通クラスより幅を広げる（cn は tailwind-merge で後勝ち）。
             <Button
               asChild
-              className={cn(APPLY_BUTTON_CLASS, "w-[140px] sm:w-[164px]")}
+              className={cn(APPLY_BUTTON_CLASS, "w-[164px] sm:w-[180px]")}
             >
               <a href={externalHref} target="_blank" rel="noopener noreferrer">
                 {buttonLabel}
@@ -504,7 +506,7 @@ export function EventParticipationButton({
           // 未参加：定員・プログレスバー・残り人数 + 参加申込ボタン
           <>
             {hasCapacityDisplay ? (
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#838C7D] sm:text-sm">
                     定員{effectiveCapacity}名
@@ -517,7 +519,7 @@ export function EventParticipationButton({
                     <span
                       className={cn(
                         "text-xs font-bold sm:text-sm",
-                        isFew ? "text-[#DE8F28]" : "text-[#9ABD5A]",
+                        isFew ? "text-[#DE8F28]" : "text-(--brand-green-text)",
                       )}
                     >
                       残り{remaining}名
@@ -525,7 +527,7 @@ export function EventParticipationButton({
                   )}
                 </div>
                 <div
-                  className="h-1.5 w-full max-w-[270px] overflow-hidden rounded-full bg-slate-100 sm:max-w-[360px]"
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={effectiveCapacity}
@@ -548,7 +550,7 @@ export function EventParticipationButton({
                 <span className="text-xs font-bold text-[#838C7D] sm:text-sm">
                   定員なし
                 </span>
-                <span className="text-xs font-bold text-[#9ABD5A] sm:text-sm">
+                <span className="text-xs font-bold text-(--brand-green-text) sm:text-sm">
                   現在{effectiveCurrent}名
                 </span>
               </div>
