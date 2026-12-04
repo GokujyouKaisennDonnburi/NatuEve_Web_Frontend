@@ -64,6 +64,12 @@
   --toast-accent: #97c459;
   --toast-check: #1e2c10;
 
+  /* (main) レイアウトの main の左右・下の余白(app/(main)/layout.tsx)。
+     イベント詳細の申し込みの帯(EventDetail)が、画面幅いっぱいに広げ、フッターの真上で止めるために
+     同じ値だけ打ち消すため、二重管理しないようここから参照する */
+  --main-inline-padding: 1rem;
+  --main-bottom-padding: 4rem;
+
   /* サイトヘッダーの高さ(SiteHeader)。モバイルは2段構成のため高い。
      絞り込みボタンの sticky 位置など、ヘッダー直下に揃えたい要素で使う */
   --site-header-height: 108px;
@@ -124,6 +130,25 @@ body {
 
 ::selection {
   background: rgba(15, 118, 110, 0.2);
+}
+
+/* イベント詳細の申し込みの帯（EventDetail）の背景。
+   (main) レイアウトの背景（白の上に slate-50/60 を敷き、模様を重ねる）と同じ重なりを
+   不透明に作り、どちらも画面に固定してスクロールしても帯の上端で模様がつながるようにする。
+   レイアウト側は帯があるページだけ data-fixed-bg を目印に固定する（app/(main)/layout.tsx）。 */
+.event-apply-band {
+  background-color: #ffffff;
+  background-image:
+    url("/images/bg_common_01.png"),
+    linear-gradient(
+      color-mix(in oklab, var(--color-slate-50) 60%, transparent),
+      color-mix(in oklab, var(--color-slate-50) 60%, transparent)
+    );
+  background-repeat: repeat, no-repeat;
+  background-size:
+    900px auto,
+    100% 100%;
+  background-attachment: fixed, fixed;
 }
 
 .section-title {

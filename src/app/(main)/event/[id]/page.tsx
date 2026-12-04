@@ -44,13 +44,12 @@ export default async function EventDetailPage({
   // SSR とハイドレーションでステータス表示がずれないよう、描画時刻を渡す。
   const initialNow = Date.now();
 
+  // 本文の最大幅（max-w-5xl）は EventDetail 側で持つ。申し込みの帯を画面幅いっぱいに出すため。
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <EventDetailContent
-        key={event.id}
-        initialEvent={event}
-        initialNow={initialNow}
-      />
-    </div>
+    <EventDetailContent
+      key={event.id}
+      initialEvent={event}
+      initialNow={initialNow}
+    />
   );
 }

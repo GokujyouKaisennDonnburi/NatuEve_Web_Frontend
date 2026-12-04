@@ -18,8 +18,11 @@ type EventReportListProps = {
   report?: ReportDetail | null;
   // 「レポートを作成」ボタンからレポート投稿画面へ遷移するためのイベントID。
   eventId?: string;
-  // 主催者（サインイン中のユーザー＝投稿者）のときだけ「レポートを作成」ボタンを表示する。
+  // 主催者（サインイン中のユーザー＝投稿者）には、未投稿のとき「レポートを作成」ボタン付きの空状態を出す。
+  // 主催者以外には、未投稿のとき活動レポートの予告を出す。
   isOrganizer?: boolean;
+  // イベントが開催終了しているか。未投稿の予告の文言を「開催後に公開」と「投稿待ち」で切り替える。
+  eventEnded?: boolean;
 };
 
 // 投稿日時を「投稿日時 YYYY年M月D日」形式で表示する。
@@ -33,14 +36,10 @@ const formatReportDate = (value: string): string =>
 
 type EmptyReportCardProps = {
   eventId?: string;
-  isOrganizer?: boolean;
 };
 
-// レポート未投稿の空状態。主催者にはレポート作成画面への導線を表示する。
-function EmptyReportCard({
-  eventId,
-  isOrganizer,
-}: Readonly<EmptyReportCardProps>) {
+// 主催者向けのレポート未投稿の空状態。レポート作成画面への導線を表示する。
+function EmptyReportCard({ eventId }: Readonly<EmptyReportCardProps>) {
   const reportPostUrl = eventId
     ? `${ROUTES.REPORT_POST}?eventId=${encodeURIComponent(eventId)}`
     : ROUTES.REPORT_POST;
@@ -58,15 +57,66 @@ function EmptyReportCard({
           <p className="mt-2 text-sm leading-relaxed text-slate-500">
             開催後にレポートを作成すると、参加者や閲覧者に活動の様子を届けられます。
           </p>
-          {isOrganizer ? (
-            <PillButton asChild tone="brand" className="mt-6">
-              <Link href={reportPostUrl}>
-                <FilePlus2 className="h-4 w-4" />
-                レポートを作成
-              </Link>
-            </PillButton>
-          ) : null}
+          <PillButton asChild tone="brand" className="mt-6">
+            <Link href={reportPostUrl}>
+              <FilePlus2 className="h-4 w-4" />
+              レポートを作成
+            </Link>
+          </PillButton>
         </div>
+      </CardContent>
+    </SurfaceCard>
+  );
+}
+
+// 活動レポートの予告で、公開後に見られる内容を3つに分けて紹介する。
+const REPORT_PREVIEW_ITEMS = [
+  { title: "当日の写真", description: "活動の様子を写真で見られます。" },
+  {
+    title: "活動の内容と成果",
+    description:
+      "何をして、どんな成果があったか（例：捕獲した数、見られた生き物）。",
+  },
+  { title: "記録・資料", description: "配布資料や記録をPDFで見られます。" },
+] as const;
+
+type ReportPreviewCardProps = {
+  eventEnded: boolean;
+};
+
+// 主催者以外向けのレポート未投稿の予告（デザイン案A）。
+// 何が公開されるのかを先に伝え、タブを開いても空振りに感じさせない。
+// 開催終了後は、まだ投稿されていないことが分かる見出しに切り替える。
+function ReportPreviewCard({ eventEnded }: Readonly<ReportPreviewCardProps>) {
+  return (
+    <SurfaceCard>
+      <CardContent className="px-5 sm:px-6">
+        <span className="inline-flex h-6 items-center rounded-full bg-(--brand-green-tile) px-2.5 text-xs font-bold text-[#1E2C10]">
+          {eventEnded ? "投稿待ち" : "開催後に公開"}
+        </span>
+        <h2 className="mt-2.5 mb-1.5 text-lg leading-[27px] font-extrabold text-slate-900 sm:mt-3 sm:mb-2 sm:text-xl sm:leading-[30px]">
+          {eventEnded
+            ? "活動レポートは主催者の投稿待ちです"
+            : "このイベントの活動レポートは、開催後にここで公開されます"}
+        </h2>
+        <p className="mb-5 text-[13px] leading-[1.7] text-slate-700 sm:text-sm sm:leading-[1.75]">
+          イベントが終わると、主催者が当日の様子や活動の成果を報告します。参加しなかった人も、どんな活動だったかを後から見られます。
+        </p>
+        <ul className="flex flex-wrap gap-3">
+          {REPORT_PREVIEW_ITEMS.map((item) => (
+            <li
+              key={item.title}
+              className="flex-[1_1_200px] rounded-xl border border-slate-200 bg-(--surface-muted) p-4"
+            >
+              <p className="mb-1 text-sm font-bold text-[#1E2C10]">
+                {item.title}
+              </p>
+              <p className="text-[13px] leading-[1.6] text-slate-600">
+                {item.description}
+              </p>
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </SurfaceCard>
   );
@@ -198,9 +248,14 @@ export function EventReportList({
   report,
   eventId,
   isOrganizer,
+  eventEnded = false,
 }: Readonly<EventReportListProps>) {
   if (!report) {
-    return <EmptyReportCard eventId={eventId} isOrganizer={isOrganizer} />;
+    return isOrganizer ? (
+      <EmptyReportCard eventId={eventId} />
+    ) : (
+      <ReportPreviewCard eventEnded={eventEnded} />
+    );
   }
 
   const externalUrls = report.externalUrls ?? [];

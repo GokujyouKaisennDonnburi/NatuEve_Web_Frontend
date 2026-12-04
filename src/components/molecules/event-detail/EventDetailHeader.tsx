@@ -32,6 +32,9 @@ type EventDetailHeaderProps = {
   status: ResolvedEventStatus;
   // 見出しに出す画像（1枚）。未指定・空のときは画像の欄を出さず、情報を全幅で表示する。
   imageUrl?: string;
+  // 画像の最適化（/_next/image 経由の配信）をしない。
+  // 投稿画面のプレビューのように blob: の URL を渡すとき、最適化では読めないため true にする。
+  unoptimized?: boolean;
 };
 
 // 定員を「100名（残り98名）」の形で表示する。
@@ -85,6 +88,7 @@ export function EventDetailHeader({
   event,
   status,
   imageUrl,
+  unoptimized = false,
 }: Readonly<EventDetailHeaderProps>) {
   const image = normalizeAssetUrl(imageUrl ?? "");
   const tags = event.tags ?? [];
@@ -145,12 +149,13 @@ export function EventDetailHeader({
       {image ? (
         <div className="relative aspect-16/10 w-full shrink-0 bg-slate-100 lg:aspect-auto lg:min-h-80 lg:w-auto lg:flex-[1_1_360px]">
           {/* 画像は切り取らず全体を表示する。枠より横長なら横幅、縦長なら高さに合わせて拡大・縮小し、
-              余白は本文の画像カードと同じグレー（slate-100）で埋める */}
+              余白は薄いグレー（slate-100）で埋める */}
           <Image
             src={image}
             alt="イベント画像"
             fill
             sizes="(min-width: 1024px) 440px, 100vw"
+            unoptimized={unoptimized}
             className="object-contain"
           />
         </div>

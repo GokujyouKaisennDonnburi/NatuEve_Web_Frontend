@@ -16,71 +16,58 @@ export const eventDetailTabId = (tab: EventDetailTab): string =>
 type EventDetailTabsProps = {
   activeTab: EventDetailTab;
   onTabChange: (tab: EventDetailTab) => void;
-  // 主催者かつレポート未投稿のとき true。タブラベルの横にオレンジのドットを点灯する。
-  showReportBadge: boolean;
-  // 主催者以外でレポート未投稿のとき true。活動レポートタブをクリック不可にする。
-  reportTabDisabled: boolean;
+  className?: string;
 };
 
 // イベント詳細画面のタブ（詳細 / 活動レポート）。
-// 下線でアクティブ状態を示す。主催者でレポート未投稿のときは「活動レポート」の横に
-// オレンジのドットを出してレポート作成を促す。主催者以外でレポート未投稿のときは
-// 閲覧対象のレポートが存在しないため、活動レポートタブを選択不可にする。
+// 白いピルの中で、選択中のタブを若葉色で塗って示す（デザイン案③-2）。
+// 2つのタブは PC・スマホとも同じ幅にそろえる（スマホは横幅いっぱいを半分ずつ、PC は長い方の幅に合わせる）。
+// タブが2つしかないため、スイッチのようにどこを押してももう片方へ切り替える
+// （選択中のタブを押しても反対側へ移る）。
+// レポートが未投稿でも押せるようにする。押せないタブは壊れているように見え、何のタブかも分からないため。
+// 公開状況は、タブを開いた先の予告（EventReportList）で伝える。
 export function EventDetailTabs({
   activeTab,
   onTabChange,
-  showReportBadge,
-  reportTabDisabled,
+  className,
 }: Readonly<EventDetailTabsProps>) {
   const tabs = [
     { value: "detail", label: "詳細" },
     { value: "report", label: "活動レポート" },
   ] as const;
+  const otherTab: EventDetailTab = activeTab === "detail" ? "report" : "detail";
 
   return (
-    <div className="border-b border-slate-200">
-      <div
-        role="tablist"
-        aria-label="イベント詳細の表示切り替え"
-        className="flex gap-2"
-      >
-        {tabs.map((tab) => {
-          const isActive = tab.value === activeTab;
-          // 主催者以外がレポート未投稿のとき、活動レポートタブは選択不可にする。
-          const disabled = tab.value === "report" && reportTabDisabled;
-          return (
-            <button
-              key={tab.value}
-              type="button"
-              role="tab"
-              id={eventDetailTabId(tab.value)}
-              aria-selected={isActive}
-              aria-disabled={disabled}
-              disabled={disabled}
-              onClick={() => onTabChange(tab.value)}
-              className={cn(
-                "-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm transition-colors",
-                disabled
-                  ? "cursor-default border-transparent text-slate-500"
-                  : isActive
-                    ? "cursor-pointer border-(--brand-green) font-bold text-(--brand-green-text)"
-                    : "cursor-pointer border-transparent text-slate-500 hover:text-slate-800",
-              )}
-            >
-              {tab.label}
-              {tab.value === "report" && showReportBadge ? (
-                <>
-                  <span
-                    aria-hidden
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-(--brand-orange)"
-                  />
-                  <span className="sr-only">レポート未作成</span>
-                </>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+    <div
+      role="tablist"
+      aria-label="イベント詳細の表示切り替え"
+      className={cn(
+        // grid の 1fr は中身の長い方の幅にそろうため、PC の w-fit でも2つのタブが同じ幅になる
+        "grid min-w-0 grid-cols-[1fr_1fr] gap-1 rounded-full border border-slate-200/80 bg-white p-1 shadow-[0_1px_3px_rgba(226,232,240,0.6)] lg:w-fit",
+        className,
+      )}
+    >
+      {tabs.map((tab) => {
+        const isActive = tab.value === activeTab;
+        return (
+          <button
+            key={tab.value}
+            type="button"
+            role="tab"
+            id={eventDetailTabId(tab.value)}
+            aria-selected={isActive}
+            onClick={() => onTabChange(otherTab)}
+            className={cn(
+              "flex h-10 min-w-0 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-bold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--brand-green)/40 focus-visible:outline-none lg:px-7 lg:text-[15px]",
+              isActive
+                ? "bg-(--brand-green) text-[#1E2C10] shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+                : "bg-transparent text-slate-600 hover:text-slate-900",
+            )}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
