@@ -67,6 +67,19 @@ describe("RegionFilterModal", () => {
     expect(props.onApply).toHaveBeenCalledTimes(1);
   });
 
+  it("クリアと絞り込みのボタン行は本文(地域ツリー)より上に表示される", () => {
+    const props = createProps();
+    render(<RegionFilterModal {...props} />);
+
+    const clearButton = screen.getByRole("button", { name: "クリア" });
+    const regionSection = screen.getByRole("region", { name: "地域" });
+
+    expect(
+      clearButton.compareDocumentPosition(regionSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("地域ツリーの選択状態が RegionFilter に渡る", () => {
     const props = createProps();
     render(

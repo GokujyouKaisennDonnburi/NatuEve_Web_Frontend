@@ -19,8 +19,9 @@ type EventFilterModalProps = {
 };
 
 // イベント一覧の絞り込み系モーダル(地域選択・絞り込み)の共通容器。
-// ヘッダー(タイトル+閉じる)・スクロールする本文・フッター(クリア/絞り込み)を持ち、
-// 中身(children)の選択は「絞り込み」押下までドラフトとして保持される
+// タイトル+閉じるのヘッダー、その直下に「クリア」「絞り込み」のボタン行、
+// その下にスクロールする本文(children)を持ち、
+// 中身の選択は「絞り込み」押下までドラフトとして保持される
 // (「絞り込み」を押さずに閉じても未適用の選択はモーダル内に残る)。
 export function EventFilterModal({
   isOpen,
@@ -84,15 +85,9 @@ export function EventFilterModal({
             </Button>
           </div>
 
-          <section
-            aria-label={title}
-            className="min-h-0 flex-1 overflow-y-auto px-[21px] py-5"
-          >
-            {children}
-          </section>
-
-          {/* フッターのボタン類は「クリア」と「絞り込み」の2ボタン */}
-          <div className="flex h-[77px] shrink-0 items-center gap-3 border-t border-[#F1F4EE] px-5">
+          {/* クリアと絞り込みのボタン行は本文より上(タイトル直下)に置く。
+              以下の本文が折り返しの下端につながるよう区切り線は下辺に引く */}
+          <div className="flex h-[77px] shrink-0 items-center gap-3 border-b border-[#F1F4EE] px-5">
             <button
               type="button"
               onClick={onClear}
@@ -108,6 +103,13 @@ export function EventFilterModal({
               絞り込み
             </button>
           </div>
+
+          <section
+            aria-label={title}
+            className="min-h-0 flex-1 overflow-y-auto px-[21px] py-5"
+          >
+            {children}
+          </section>
         </Card>
       </div>
     </div>
