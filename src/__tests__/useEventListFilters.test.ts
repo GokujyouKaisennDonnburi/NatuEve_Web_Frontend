@@ -69,6 +69,24 @@ describe("useEventListFilters", () => {
     expect(result.current.selectedRegions).toEqual(["近畿"]);
   });
 
+  it("地域ツリーの開閉トグルで展開状態が切り替わる", () => {
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+
+    act(() => {
+      result.current.toggleExpandedRegion("近畿");
+      result.current.toggleExpandedPrefecture("大阪府");
+    });
+    expect(result.current.expandedRegions).toEqual(["近畿"]);
+    expect(result.current.expandedPrefectures).toEqual(["大阪府"]);
+
+    act(() => {
+      result.current.toggleExpandedRegion("近畿");
+      result.current.toggleExpandedPrefecture("大阪府");
+    });
+    expect(result.current.expandedRegions).toEqual([]);
+    expect(result.current.expandedPrefectures).toEqual([]);
+  });
+
   it("地域のクリアでは地域のみがリセットされ、条件のドラフトは残る", () => {
     const onResetPage = vi.fn();
     const { result } = renderHook(() =>

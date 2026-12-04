@@ -83,6 +83,23 @@ export function useEventListFilters({
     );
   }, []);
 
+  // 地域ツリーの地方行・都道府県行の開閉をトグルする
+  const toggleExpandedRegion = useCallback((region: string) => {
+    setExpandedRegions((prev) =>
+      prev.includes(region)
+        ? prev.filter((r) => r !== region)
+        : [...prev, region],
+    );
+  }, []);
+
+  const toggleExpandedPrefecture = useCallback((prefecture: string) => {
+    setExpandedPrefectures((prev) =>
+      prev.includes(prefecture)
+        ? prev.filter((p) => p !== prefecture)
+        : [...prev, prefecture],
+    );
+  }, []);
+
   // モーダルの effect 依存が毎レンダー変化しないよう、開閉処理は安定参照で渡す
   const openRegionModal = useCallback(() => setIsRegionModalOpen(true), []);
   const closeRegionModal = useCallback(() => setIsRegionModalOpen(false), []);
@@ -161,9 +178,9 @@ export function useEventListFilters({
     selectedCities,
     setSelectedCities,
     expandedRegions,
-    setExpandedRegions,
     expandedPrefectures,
-    setExpandedPrefectures,
+    toggleExpandedRegion,
+    toggleExpandedPrefecture,
     // 条件のドラフト
     selectedTagIds,
     handleTagSelect,

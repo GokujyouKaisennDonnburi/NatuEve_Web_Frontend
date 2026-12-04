@@ -48,9 +48,9 @@ export default function EventListPage() {
     selectedCities,
     setSelectedCities,
     expandedRegions,
-    setExpandedRegions,
     expandedPrefectures,
-    setExpandedPrefectures,
+    toggleExpandedRegion,
+    toggleExpandedPrefecture,
     selectedTagIds,
     handleTagSelect,
     selectedStatuses,
@@ -210,20 +210,8 @@ export default function EventListPage() {
         onCitiesChange={setSelectedCities}
         expandedRegions={expandedRegions}
         expandedPrefectures={expandedPrefectures}
-        onToggleRegion={(region) =>
-          setExpandedRegions((prev) =>
-            prev.includes(region)
-              ? prev.filter((r) => r !== region)
-              : [...prev, region],
-          )
-        }
-        onTogglePrefecture={(prefecture) =>
-          setExpandedPrefectures((prev) =>
-            prev.includes(prefecture)
-              ? prev.filter((p) => p !== prefecture)
-              : [...prev, prefecture],
-          )
-        }
+        onToggleRegion={toggleExpandedRegion}
+        onTogglePrefecture={toggleExpandedPrefecture}
         onClear={clearRegions}
         onApply={applyRegions}
       />
