@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -48,5 +48,46 @@ describe("EventInfoTable の主催者欄", () => {
 
     expect(screen.getByRole("img", { name: "寺谷海輝" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /寺谷海輝/ })).toBeNull();
+  });
+});
+
+describe("EventInfoTable の持ち物", () => {
+  it("必須と任意に分け、バッジを1つずつ出して、その下に持ち物を並べる", () => {
+    render(
+      <EventInfoTable
+        event={{
+          ...event,
+          items: [
+            { item: "帽子", isRequired: false },
+            { item: "飲み物", isRequired: true },
+            { item: "雨具", isRequired: false },
+          ],
+        }}
+      />,
+    );
+
+    const lists = screen.getAllByRole("list");
+    expect(lists).toHaveLength(2);
+    // 入力順にかかわらず、必須 → 任意の順に出す
+    expect(within(lists[0]).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(lists[0]).getByText("飲み物")).toBeInTheDocument();
+    expect(
+      within(lists[1])
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["帽子", "雨具"]);
+    expect(screen.getAllByText("必須")).toHaveLength(1);
+    expect(screen.getAllByText("任意")).toHaveLength(1);
+  });
+
+  it("任意の持ち物しか無ければ、必須のバッジは出さない", () => {
+    render(
+      <EventInfoTable
+        event={{ ...event, items: [{ item: "帽子", isRequired: false }] }}
+      />,
+    );
+
+    expect(screen.queryByText("必須")).toBeNull();
+    expect(screen.getByText("任意")).toBeInTheDocument();
   });
 });
