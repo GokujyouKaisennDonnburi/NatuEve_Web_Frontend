@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { EVENT_STATUS_FILTER_OPTIONS } from "@/utils/eventFilterCount";
+import { EVENT_STATUS_FILTER_OPTIONS } from "@/constants/eventFilter";
 
 type StatusFilterProps = {
   selectedStatuses?: string[];
@@ -9,7 +9,7 @@ type StatusFilterProps = {
   className?: string;
 };
 
-// 選択肢の定義は絞り込みボタンの表示と共有する(eventFilterCount.ts)
+// 選択肢の定義は絞り込みボタンの表示と共有する(constants/eventFilter.ts)
 
 // TODO: 「レポートあり」絞り込みは未完成のため一時的に無効化
 // const CHILD_OPTIONS = [

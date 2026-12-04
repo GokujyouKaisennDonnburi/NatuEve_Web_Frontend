@@ -1,4 +1,5 @@
 import type { TagItem } from "@/types/tag";
+import { EVENT_STATUS_FILTER_OPTIONS } from "@/constants/eventFilter";
 import { REGIONS } from "@/constants/regions";
 import {
   buildCityKey,
@@ -6,14 +7,6 @@ import {
   getRegionStatus,
   type RegionSelection,
 } from "@/utils/regionFilterState";
-
-// 開催状態フィルターの選択肢。StatusFilter の表示と
-// 絞り込みボタンの選択内容表示で共有する
-export const EVENT_STATUS_FILTER_OPTIONS = [
-  { id: "upcoming", label: "開催前" },
-  { id: "ongoing", label: "開催中" },
-  { id: "ended", label: "開催終了" },
-] as const;
 
 // 地域の選択を集計する。地方・都道府県の選択は配下の市区町村へ展開されて
 // 状態に保持されるため、配下を持つノードが全選択(checked)の間は配下を数えず、
