@@ -21,7 +21,7 @@ const SORT_OPTIONS: { value: SortBy; label: string }[] = [
 ];
 
 export default function EventListPage() {
-  const [sortBy, setSortBy] = useState<SortBy>("created_at");
+  const [sortBy, setSortBy] = useState<SortBy>("event_date");
   const [currentPage, setCurrentPage] = useState(1);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   // 適用済みの検索クエリ。SearchBar の onSearch（検索ボタン押下 / Enter）でのみ更新されるため、

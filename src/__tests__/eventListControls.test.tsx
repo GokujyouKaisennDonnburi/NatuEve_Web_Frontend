@@ -11,7 +11,7 @@ const createProps = () => ({
   searchInitialValue: "",
   onSearch: vi.fn(),
   sortOptions,
-  sortValue: "created_at",
+  sortValue: "event_date",
   onSortChange: vi.fn(),
   onFilterToggle: vi.fn(),
   isFilterActive: false,
@@ -23,6 +23,15 @@ const createProps = () => ({
 // それぞれの内部仕様は各コンポーネントのテストで確認済みのため、
 // ここではページから渡されたハンドラーへの委譲のみを確認する。
 describe("EventListControls", () => {
+  it("開催日が近い順が選択状態で表示される", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    expect(screen.getByRole("combobox", { name: "並び替え" })).toHaveValue(
+      "event_date",
+    );
+  });
+
   it("初期値が検索入力欄に反映される", () => {
     const props = createProps();
     render(<EventListControls {...props} searchInitialValue="ホタル" />);
