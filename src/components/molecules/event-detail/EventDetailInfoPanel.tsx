@@ -7,7 +7,7 @@ import {
   EVENT_DETAIL_INFO_SECTION_ID,
   EVENT_DETAIL_OVERVIEW_SECTION_ID,
 } from "./eventDetailTocSections";
-import { EventInfoTable } from "./EventInfoTable";
+import { EventInfoTable, type EventInfoTableEvent } from "./EventInfoTable";
 import { type EventPdfItem, EventPdfList } from "./EventPdfList";
 import type { EventDetailType } from "./types";
 
@@ -25,8 +25,7 @@ export const buildEventPdfItems = (
 };
 
 type EventDetailInfoPanelProps = {
-  event: Pick<EventDetailType, "description"> &
-    Parameters<typeof EventInfoTable>[0]["event"];
+  event: Pick<EventDetailType, "description"> & EventInfoTableEvent;
   // 添付資料（PDF）。空なら添付資料の欄を出さない。
   // 目次の出し分けや blob: の URL の用意など、画面ごとに事情があるため呼び出し側で組み立てて渡す。
   pdfItems: EventPdfItem[];
