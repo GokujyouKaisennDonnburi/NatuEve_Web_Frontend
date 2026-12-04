@@ -36,7 +36,8 @@ type FilterModalProps = {
 
 // イベント一覧の絞り込みモーダル(地域を除く条件: タグ・開催状態・価格)。
 // 地域は地域選択モーダル(RegionFilterModal)に分離している。
-// 選択は「絞り込み」押下までドラフトとして保持される(旧 FilterSidebar と同じ方式)。
+// 選択は「絞り込み」押下までドラフトとして保持される
+// (「絞り込み」を押さずに閉じても未適用の選択はモーダル内に残る)。
 export function FilterModal({
   isOpen,
   onOpenChange,
@@ -137,7 +138,7 @@ export function FilterModal({
             />
           </section>
 
-          {/* フッターのボタン類は旧 FilterSidebar と同じデザインにする */}
+          {/* フッターのボタン類は「クリア」と「絞り込み」の2ボタン */}
           <div className="flex h-[77px] shrink-0 items-center gap-3 border-t border-[#F1F4EE] px-5">
             <button
               type="button"

@@ -39,7 +39,7 @@ export function SearchBar({
 
   return (
     // 高さは globals.css の --search-bar-height が単一のソース。
-    // FilterDrawer の粘着位置計算も同変数に依存するため、直接の数値指定はしない
+    // TSX のクラスと二重管理しないため直接の数値指定はしない
     <div
       className={cn(
         "flex items-center h-(--search-bar-height) w-full bg-white border border-[#E3E8DF] shadow-[0px_1px_2px_rgba(39,46,36,0.05)] rounded-full",
@@ -62,10 +62,10 @@ export function SearchBar({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           // w-auto で ui/input の w-full を打ち消さないと absolute 時に
-          // right-[10px] が無視され、テキストボックスが検索ボタンの下まで
-          // 重なって検索ボタンを押せなくなる。
+          // right-[10px] が無視され、テキストボックスが後続の要素(地域ボタン・
+          // 検索ボタン)の下まで重なって押せなくなる。
           // right-[10px] はテキストボックス右端(= ネイティブのクリアボタン
-          // (×)の描画位置)を検索ボタンの左端に隣接させるための余白
+          // (×)の描画位置)と後続の要素の間の余白
           className="absolute left-[47px] right-[10px] w-auto top-1/2 -translate-y-1/2 h-[23px] border-0 bg-transparent p-0 text-[15px] leading-[22px] text-[#757575] placeholder:text-[#757575] shadow-none focus-visible:ring-0 [&::-webkit-search-decoration]:hidden"
           autoComplete="off"
         />

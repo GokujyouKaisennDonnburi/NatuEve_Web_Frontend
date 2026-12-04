@@ -20,7 +20,7 @@ type UseModalDialogOptions = {
 // 表示中は背景スクロールをロックし、Escape での閉じる操作と Tab の
 // フォーカストラップ(ダイアログ内での循環)を提供し、閉じた際に
 // 開く前の要素へフォーカスを戻す。
-// 既存のモーダル(LegalDocumentModal)や FilterDrawer のオーバーレイと同じ挙動。
+// 既存のモーダル(LegalDocumentModal)と同じ挙動。
 export function useModalDialog({
   isOpen,
   onClose,

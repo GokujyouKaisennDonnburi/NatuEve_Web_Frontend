@@ -4,8 +4,6 @@ import { Loading } from "@/components/atoms/Loading";
 import { Pagination } from "@/components/molecules/Pagination";
 import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
-import { FilterDrawer } from "@/components/organisms/FilterDrawer";
-import { FilterSidebar } from "@/components/organisms/FilterSidebar";
 import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
 import { useEventList } from "@/hooks/useEventList";
@@ -29,7 +27,6 @@ const SORT_OPTIONS: { value: SortBy; label: string }[] = [
 export default function EventListPage() {
   const [sortBy, setSortBy] = useState<SortBy>("event_date");
   const [currentPage, setCurrentPage] = useState(1);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   // 適用済みの検索クエリ。SearchBar の onSearch（検索ボタン押下 / Enter）でのみ更新されるため、
@@ -37,7 +34,7 @@ export default function EventListPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const ITEMS_PER_PAGE = 15;
 
-  // 絞り込みフィルターの状態（ドラフト: サイドバーでの選択状態）
+  // 絞り込みフィルターの状態（ドラフト: モーダルでの選択状態。閉じても保持される）
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
   const [selectedPrefectures, setSelectedPrefectures] = useState<string[]>([]);
@@ -86,8 +83,7 @@ export default function EventListPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useStickyClip({ barRef: controlsRef, contentRef, bottomMargin: 8 });
 
-  // FilterDrawer の effect 依存が毎レンダー変化しないよう、クローズ処理は安定参照で渡す
-  const handleCloseFilter = useCallback(() => setIsFilterOpen(false), []);
+  // モーダルの effect 依存が毎レンダー変化しないよう、クローズ処理は安定参照で渡す
   const handleCloseRegionModal = useCallback(
     () => setIsRegionModalOpen(false),
     [],
@@ -148,48 +144,8 @@ export default function EventListPage() {
     );
   };
 
-  // 全フィルターをリセットする関数
+  // TagFilter の選択チップをリセットした状態へ戻すためのキー
   const [filterResetKey, setFilterResetKey] = useState(0);
-  const resetFilters = () => {
-    setSelectedTagIds([]);
-    setSelectedRegions([]);
-    setSelectedPrefectures([]);
-    setSelectedCities([]);
-    setExpandedRegions([]);
-    setExpandedPrefectures([]);
-    setSelectedStatuses([]);
-    setFreeOnly(false);
-    setMinPrice(undefined);
-    setMaxPrice(undefined);
-    setAppliedTagIds([]);
-    setAppliedStatuses([]);
-    setAppliedRegions([]);
-    setAppliedPrefectures([]);
-    setAppliedCities([]);
-    setAppliedFreeOnly(false);
-    setAppliedMinPrice(undefined);
-    setAppliedMaxPrice(undefined);
-    setFilterResetKey((prev) => prev + 1);
-    setCurrentPage(1);
-  };
-
-  const handleClearAll = () => {
-    resetFilters();
-  };
-
-  const handleClear = () => {
-    resetFilters();
-  };
-
-  // 「絞り込み」押下時にドラフト状態を適用済み状態に反映し、APIリクエストをトリガーする
-  const handleApply = () => {
-    setAppliedTagIds(selectedTagIds);
-    setAppliedStatuses(selectedStatuses);
-    setAppliedPrefectures(selectedPrefectures);
-    setAppliedCities(selectedCities);
-    setCurrentPage(1);
-    setIsFilterOpen(false);
-  };
 
   // 地域モーダルの「絞り込み」押下: 地域のドラフトを適用済みへ反映して閉じる
   const handleApplyRegion = () => {
@@ -266,110 +222,53 @@ export default function EventListPage() {
         conditionFilterCount={conditionFilterCount}
       />
 
-      {/* Two-column: Filter sidebar + Event list */}
-      <div className="grid items-start gap-6 desktop:grid-cols-[var(--filter-sidebar-width)_minmax(0,1fr)] desktop:gap-[36px]">
-        {/* Filter sidebar
-            モバイル(縦長比率)では FilterDrawer が左からスライドするオーバーレイとして表示し、
-            デスクトップ(横長比率)では常に左側に表示するサイドバーになる */}
-        <FilterDrawer
-          isOpen={isFilterOpen}
-          onClose={handleCloseFilter}
-          id="event-list-filters"
-        >
-          <FilterSidebar
-            className="desktop:max-h-(--filter-sidebar-max-height) desktop:overflow-y-auto desktop:overscroll-contain desktop:[scrollbar-width:none] desktop:[&::-webkit-scrollbar]:hidden"
-            allTags={allTags}
-            frequentTags={frequentTags}
-            tagFilterKey={filterResetKey}
-            selectedTagIds={selectedTagIds}
-            onTagSelect={handleTagSelect}
-            selectedRegions={selectedRegions}
-            selectedPrefectures={selectedPrefectures}
-            selectedCities={selectedCities}
-            onRegionsChange={setSelectedRegions}
-            onPrefecturesChange={setSelectedPrefectures}
-            onCitiesChange={setSelectedCities}
-            expandedRegions={expandedRegions}
-            expandedPrefectures={expandedPrefectures}
-            onToggleRegion={(region) =>
-              setExpandedRegions((prev) =>
-                prev.includes(region)
-                  ? prev.filter((r) => r !== region)
-                  : [...prev, region],
-              )
-            }
-            onTogglePrefecture={(prefecture) =>
-              setExpandedPrefectures((prev) =>
-                prev.includes(prefecture)
-                  ? prev.filter((p) => p !== prefecture)
-                  : [...prev, prefecture],
-              )
-            }
-            selectedStatuses={selectedStatuses}
-            onStatusChange={setSelectedStatuses}
-            freeOnly={freeOnly}
-            onFreeOnlyChange={setFreeOnly}
-            minPrice={minPrice}
-            maxPrice={maxPrice}
-            onMinPriceChange={setMinPrice}
-            onMaxPriceChange={setMaxPrice}
-            onClearAll={handleClearAll}
-            onClear={handleClear}
-            onApply={handleApply}
-          />
-        </FilterDrawer>
-
-        {/* Main content */}
-        <div ref={contentRef} className="@container min-w-0">
-          {/* Loading indicator */}
-          {loading && (
-            <div className="mb-4">
-              <Loading label="イベントを読み込み中..." />
-            </div>
-          )}
-
-          {/* Error message */}
-          {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          )}
-
-          {/* Event count */}
+      {/* Event list */}
+      <div ref={contentRef} className="@container min-w-0">
+        {/* Loading indicator */}
+        {loading && (
           <div className="mb-4">
-            <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
-              {totalCount} 件のイベント
-            </span>
+            <Loading label="イベントを読み込み中..." />
           </div>
+        )}
 
-          {/* Event cards
-              列数は画面ではなく一覧の幅で決める。絞り込みサイドバーの有無で一覧の幅が変わっても、
-              カードが細くなりすぎないようにするため。
-              サイドバーをなくす前提で、一般的な PC の幅で 3 列、とても広い画面で 4 列になる値にしている。
-              横長の画面ではサイドバーが出る今は、1366px 幅以下の PC は 2 列、それより広い PC は 3 列で、
-              4 列にはならない */}
-          <div className="grid grid-cols-1 gap-5 @xl:grid-cols-2 @xl:gap-x-6 @xl:gap-y-7 @4xl:grid-cols-3 @min-[95rem]:grid-cols-4">
-            {!loading &&
-              events.map((event) => (
-                <EventThumbnailCard key={event.id} event={event} />
-              ))}
-            {!loading && events.length === 0 && (
-              <p className="col-span-full text-center text-sm text-slate-400 py-8">
-                表示するイベントがありません。
-              </p>
-            )}
+        {/* Error message */}
+        {error && (
+          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-sm text-red-700">{error}</p>
           </div>
+        )}
 
-          {totalPages > 1 && (
-            <div className="mt-8">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-              />
-            </div>
+        {/* Event count */}
+        <div className="mb-4">
+          <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
+            {totalCount} 件のイベント
+          </span>
+        </div>
+
+        {/* Event cards
+            列数は画面ではなく一覧の幅で決める。カードが細くなりすぎないようにするため。
+            一般的な PC の幅で 3 列、とても広い画面で 4 列になる値にしている */}
+        <div className="grid grid-cols-1 gap-5 @xl:grid-cols-2 @xl:gap-x-6 @xl:gap-y-7 @4xl:grid-cols-3 @min-[95rem]:grid-cols-4">
+          {!loading &&
+            events.map((event) => (
+              <EventThumbnailCard key={event.id} event={event} />
+            ))}
+          {!loading && events.length === 0 && (
+            <p className="col-span-full text-center text-sm text-slate-400 py-8">
+              表示するイベントがありません。
+            </p>
           )}
         </div>
+
+        {totalPages > 1 && (
+          <div className="mt-8">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          </div>
+        )}
       </div>
 
       {/* 地域選択モーダル。選択は「絞り込み」押下で適用済みへ反映される */}

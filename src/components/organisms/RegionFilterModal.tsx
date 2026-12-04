@@ -28,8 +28,8 @@ type RegionFilterModalProps = {
 };
 
 // イベント一覧の地域選択モーダル。
-// 中身は絞り込みエリアと同じ RegionFilter を使い、選択は「絞り込み」押下まで
-// ドラフトとして保持される(旧 FilterSidebar と同じ方式)。
+// 中身は RegionFilter を使い、選択は「絞り込み」押下までドラフトとして保持される
+// (「絞り込み」を押さずに閉じても未適用の選択はモーダル内に残る)。
 export function RegionFilterModal({
   isOpen,
   onOpenChange,
@@ -118,7 +118,7 @@ export function RegionFilterModal({
             />
           </section>
 
-          {/* フッターのボタン類は旧 FilterSidebar と同じデザインにする */}
+          {/* フッターのボタン類は「クリア」と「絞り込み」の2ボタン */}
           <div className="flex h-[77px] shrink-0 items-center gap-3 border-t border-[#F1F4EE] px-5">
             <button
               type="button"
