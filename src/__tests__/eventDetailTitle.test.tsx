@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -35,24 +35,26 @@ describe("EventDetailTitle", () => {
     vi.restoreAllMocks();
   });
 
-  it("3行に収まるときは省略せず、title 属性も付けない", () => {
+  it("3行に収まるときは省略せず、吹き出しも出さない", () => {
     mockTitleLines(3);
     render(<EventDetailTitle title="ヌートリア捕獲" />);
 
     const heading = screen.getByText("ヌートリア捕獲");
     expect(heading.tagName).toBe("H1");
     expect(heading).not.toHaveClass("line-clamp-2");
-    expect(heading).not.toHaveAttribute("title");
+    fireEvent.focus(heading);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
-  it("4行以上になるときは2行で省略し、title 属性で全文を出す", () => {
+  it("4行以上になるときは2行で省略し、吹き出しで全文を出す", () => {
     const longTitle = "とても長いイベントタイトル".repeat(10);
     mockTitleLines(4);
     render(<EventDetailTitle title={longTitle} />);
 
     const heading = screen.getByText(longTitle);
     expect(heading).toHaveClass("line-clamp-2");
-    expect(heading).toHaveAttribute("title", longTitle);
+    fireEvent.focus(heading);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(longTitle);
     // 見た目だけの省略のため、要素の文字は全文のまま
     expect(heading).toHaveTextContent(longTitle);
   });

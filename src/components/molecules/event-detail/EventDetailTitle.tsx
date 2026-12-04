@@ -1,5 +1,6 @@
 "use client";
 
+import { AppTooltip } from "@/components/atoms/AppTooltip";
 import { cn } from "@/lib/utils";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -24,8 +25,8 @@ type EventDetailTitleProps = {
 
 // イベント詳細の見出しカードのタイトル。
 // 3行に収まるときは全文を表示し、4行以上になるときは2行目の末尾を「…」にして、
-// マウスオーバーで全文を出す（title 属性）。見た目だけの省略のため、読み上げは常に全文になる。
-// title 属性はタッチ操作・キーボード操作では出ないため、スマホでは全文を見る手段が無い（意図的に許容している）。
+// マウスオーバーで全文を吹き出し（AppTooltip）に出す。見た目だけの省略のため、読み上げは常に全文になる。
+// 吹き出しはタッチ操作では出ないため、スマホでは全文を見る手段が無い（意図的に許容している）。
 export function EventDetailTitle({ title }: Readonly<EventDetailTitleProps>) {
   const [clamped, setClamped] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -55,15 +56,23 @@ export function EventDetailTitle({ title }: Readonly<EventDetailTitleProps>) {
   }, [title]);
 
   return (
-    <h1
-      ref={headingRef}
-      title={clamped ? title : undefined}
-      className={cn(
-        "text-2xl leading-8 font-extrabold text-slate-900 [overflow-wrap:anywhere] [word-break:auto-phrase] lg:text-[32px] lg:leading-10",
-        clamped && "line-clamp-2",
-      )}
+    // ブラウザ標準の title 属性の吹き出しは小さく見にくいため、アプリ共通の吹き出しを使う。
+    // 省略の有無で要素を作り直すと測定対象が入れ替わるため、常に包んで disabled で出し分ける
+    <AppTooltip
+      label={title}
+      side="bottom"
+      disabled={!clamped}
+      className="max-w-[min(40rem,calc(100vw-2rem))] text-[15px] leading-relaxed [overflow-wrap:anywhere]"
     >
-      {title}
-    </h1>
+      <h1
+        ref={headingRef}
+        className={cn(
+          "text-2xl leading-8 font-extrabold text-slate-900 [overflow-wrap:anywhere] [word-break:auto-phrase] lg:text-[32px] lg:leading-10",
+          clamped && "line-clamp-2",
+        )}
+      >
+        {title}
+      </h1>
+    </AppTooltip>
   );
 }
