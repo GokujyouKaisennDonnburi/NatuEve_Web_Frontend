@@ -77,6 +77,19 @@ describe("EventListControls", () => {
     expect(props.onSearch).toHaveBeenCalledWith("ホタル");
   });
 
+  it("検索確定後、入力欄は trim 済みの値に整形される", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "  干潟  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "検索" }));
+
+    // 入力欄が一覧に反映済みの検索クエリと一致する
+    expect(screen.getByRole("searchbox")).toHaveValue("干潟");
+  });
+
   it("ボタンは 入力欄→地域→検索→絞り込み→並び替え の順に並ぶ", () => {
     const props = createProps();
     render(<EventListControls {...props} />);

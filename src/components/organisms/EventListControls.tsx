@@ -50,9 +50,12 @@ export function EventListControls({
 }: Readonly<EventListControlsProps>) {
   // 検索ボタンが入力欄の外から入力値を参照できるよう、検索の下書き入力はここで保持する
   const [query, setQuery] = useState(searchInitialValue);
-  // 検索ボタン押下・Enter のいずれの確定経路もここで前後の空白を取り除いてページへ渡す
+  // 検索ボタン押下・Enter のいずれの確定経路もここを経由する。
+  // 前後の空白を取り除いた値で入力欄を整形し、一覧の検索クエリとしてページへ渡す
   const submitQuery = (raw: string) => {
-    onSearch(raw.trim());
+    const trimmed = raw.trim();
+    setQuery(trimmed);
+    onSearch(trimmed);
   };
 
   return (
