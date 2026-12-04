@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEventDetail } from "@/__tests__/fixtures/event";
+import { stubMatchMedia } from "@/__tests__/matchMediaStub";
 import type { ReportPostFormState } from "@/components/organisms/report-post/ReportPostForm";
 import { ReportPostPreview } from "@/components/organisms/report-post/ReportPostPreview";
 
@@ -13,24 +14,15 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-// jsdom には window.matchMedia が無いため、？ボタン・レポート画像のカルーセル用にスタブする（テスト後に戻す）。
-const originalMatchMedia = window.matchMedia;
+// ？ボタン・レポート画像のカルーセルが画面幅を見るため matchMedia を差し替える（テスト後に戻す）。
+let restoreMatchMedia: () => void;
 
 beforeEach(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: true,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia;
+  restoreMatchMedia = stubMatchMedia();
 });
 
 afterEach(() => {
-  if (originalMatchMedia) {
-    window.matchMedia = originalMatchMedia;
-  } else {
-    Reflect.deleteProperty(window, "matchMedia");
-  }
+  restoreMatchMedia();
 });
 
 const formState: ReportPostFormState = {

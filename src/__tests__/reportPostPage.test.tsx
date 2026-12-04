@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEventDetail } from "@/__tests__/fixtures/event";
+import { stubMatchMedia } from "@/__tests__/matchMediaStub";
 import ReportPostPage from "@/app/(main)/report-post/page";
 import { EventDetailError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
@@ -69,14 +70,8 @@ describe("ReportPostPage", () => {
   });
 
   it("プレビューに切り替えると、入力側の見出しカードを隠し、プレビュー側の1つだけを出す", async () => {
-    // jsdom には window.matchMedia が無いため、？ボタン用にスタブする（テスト後に戻す）
-    const originalMatchMedia = window.matchMedia;
-    window.matchMedia = ((query: string) => ({
-      matches: true,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    })) as unknown as typeof window.matchMedia;
+    // ？ボタンが画面幅を見るため matchMedia を差し替える（テスト後に戻す）
+    const restoreMatchMedia = stubMatchMedia();
     try {
       mockGetEventDetail.mockResolvedValue(
         buildEventDetail({ id: EVENT_ID, title: "テストイベント" }),
@@ -95,11 +90,7 @@ describe("ReportPostPage", () => {
         "true",
       );
     } finally {
-      if (originalMatchMedia) {
-        window.matchMedia = originalMatchMedia;
-      } else {
-        Reflect.deleteProperty(window, "matchMedia");
-      }
+      restoreMatchMedia();
     }
   });
 
