@@ -112,7 +112,8 @@ export function useEventListFilters({
 
   // 地域モーダルの「絞り込み」押下: 地域のドラフトを適用済みへ反映して閉じる。
   // 適用済み state の参照は useEventList の再取得の依存のため、
-  // 内容が変わらない適用では state を更新せず、同じクエリの再取得を防ぐ
+  // 内容が変わらない適用では state を更新せずページも戻さない
+  // (同じクエリでの再取得と、見ているページからのジャンプを防ぐ)
   const applyRegions = useCallback(() => {
     const unchanged =
       sameMembers(appliedRegions, selectedRegions) &&
@@ -122,9 +123,9 @@ export function useEventListFilters({
       setAppliedRegions(selectedRegions);
       setAppliedPrefectures(selectedPrefectures);
       setAppliedCities(selectedCities);
+      onResetPage?.();
     }
     setIsRegionModalOpen(false);
-    onResetPage?.();
   }, [
     appliedRegions,
     appliedPrefectures,
@@ -136,7 +137,7 @@ export function useEventListFilters({
   ]);
 
   // 地域モーダルの「クリア」押下: 地域の選択をドラフト・適用済みともにリセットする。
-  // 適用済みが既に空のときは state を更新せず、再取得を防ぐ
+  // 適用済みが既に空のときは state を更新せずページも戻さない
   const clearRegions = useCallback(() => {
     setSelectedRegions([]);
     setSelectedPrefectures([]);
@@ -151,13 +152,14 @@ export function useEventListFilters({
       setAppliedRegions([]);
       setAppliedPrefectures([]);
       setAppliedCities([]);
+      onResetPage?.();
     }
-    onResetPage?.();
   }, [appliedRegions, appliedPrefectures, appliedCities, onResetPage]);
 
   // 絞り込みモーダルの「絞り込み」押下: 条件のドラフトを適用済みへ反映して閉じる。
   // 適用済み state の参照は useEventList の再取得の依存のため、
-  // 内容が変わらない適用では state を更新せず、同じクエリの再取得を防ぐ
+  // 内容が変わらない適用では state を更新せずページも戻さない
+  // (同じクエリでの再取得と、見ているページからのジャンプを防ぐ)
   const applyConditions = useCallback(() => {
     const unchanged =
       sameMembers(appliedTagIds, selectedTagIds) &&
@@ -171,9 +173,9 @@ export function useEventListFilters({
       setAppliedFreeOnly(freeOnly);
       setAppliedMinPrice(minPrice);
       setAppliedMaxPrice(maxPrice);
+      onResetPage?.();
     }
     setIsFilterModalOpen(false);
-    onResetPage?.();
   }, [
     appliedTagIds,
     appliedStatuses,
@@ -189,7 +191,7 @@ export function useEventListFilters({
   ]);
 
   // 絞り込みモーダルの「クリア」押下: タグ・開催状態・価格の選択をドラフト・適用済みともにリセットする。
-  // 適用済みが既に空のときは state を更新せず、再取得を防ぐ
+  // 適用済みが既に空のときは state を更新せずページも戻さない
   const clearConditions = useCallback(() => {
     setSelectedTagIds([]);
     setSelectedStatuses([]);
@@ -208,9 +210,9 @@ export function useEventListFilters({
       setAppliedFreeOnly(false);
       setAppliedMinPrice(undefined);
       setAppliedMaxPrice(undefined);
+      onResetPage?.();
     }
     setTagFilterKey((prev) => prev + 1);
-    onResetPage?.();
   }, [
     appliedTagIds,
     appliedStatuses,

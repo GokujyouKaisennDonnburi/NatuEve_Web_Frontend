@@ -88,7 +88,10 @@ describe("useEventListFilters", () => {
   });
 
   it("同じ内容で再度適用しても適用済みの配列参照は変わらない(同じクエリでの再取得を防ぐ)", () => {
-    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
 
     act(() => {
       result.current.handleTagSelect("tag-1");
@@ -103,10 +106,15 @@ describe("useEventListFilters", () => {
     });
 
     expect(result.current.appliedTagIds).toBe(appliedOnce);
+    // 内容が変わらない適用ではページも戻さない
+    expect(onResetPage).toHaveBeenCalledTimes(1);
   });
 
   it("地域を何も変更せずに再度適用しても適用済みの配列参照は変わらない", () => {
-    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
 
     act(() => {
       result.current.setSelectedPrefectures(["兵庫県"]);
@@ -121,10 +129,14 @@ describe("useEventListFilters", () => {
     });
 
     expect(result.current.appliedPrefectures).toBe(appliedOnce);
+    expect(onResetPage).toHaveBeenCalledTimes(1);
   });
 
   it("適用済みが空のままクリアしても適用済みの配列参照は変わらない", () => {
-    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
     const beforeClear = result.current.appliedTagIds;
 
     act(() => {
@@ -132,6 +144,29 @@ describe("useEventListFilters", () => {
     });
 
     expect(result.current.appliedTagIds).toBe(beforeClear);
+    // 一覧が絞り込まれていないのでページも戻さない
+    expect(onResetPage).not.toHaveBeenCalled();
+  });
+
+  it("適用済みがある状態でクリアすると1ページ目へ戻る", () => {
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
+
+    act(() => {
+      result.current.handleTagSelect("tag-1");
+    });
+    act(() => {
+      result.current.applyConditions();
+    });
+    act(() => {
+      result.current.clearConditions();
+    });
+
+    // 適用とクリアで 2 回(条件が変わったときだけ呼ばれる)
+    expect(onResetPage).toHaveBeenCalledTimes(2);
+    expect(result.current.appliedTagIds).toEqual([]);
   });
 
   it("地域のクリアでは地域のみがリセットされ、条件のドラフトは残る", () => {
@@ -151,7 +186,8 @@ describe("useEventListFilters", () => {
     expect(result.current.selectedRegions).toEqual([]);
     expect(result.current.regionFilterLabel).toBe("地域");
     expect(result.current.selectedTagIds).toEqual(["tag-1"]);
-    expect(onResetPage).toHaveBeenCalledTimes(1);
+    // 適用済みの地域が無い(一覧が絞り込まれていない)のでページも戻さない
+    expect(onResetPage).not.toHaveBeenCalled();
   });
 
   it("条件のクリアでは条件のみがリセットされ、タグ表示のリセットキーが更新される", () => {
