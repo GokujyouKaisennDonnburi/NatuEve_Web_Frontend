@@ -4,7 +4,10 @@ import { BackLink } from "@/components/atoms/BackLink";
 import { useAuthContext } from "@/components/layouts/AuthProvider";
 import { ActivityReportHelp } from "@/components/molecules/event-detail/ActivityReportHelp";
 import { EventCancelModal } from "@/components/molecules/event-detail/EventCancelModal";
-import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
+import {
+  EventDetailHeader,
+  getEventHeaderImage,
+} from "@/components/molecules/event-detail/EventDetailHeader";
 import {
   type EventDetailTab,
   EventDetailTabs,
@@ -55,9 +58,6 @@ export function EventDetail({
   // SSR 時の描画時刻(epoch ms)。サーバー HTML とハイドレーション時の表示を揃える。
   initialNow: number;
 }) {
-  const images = event.imageUrls?.length
-    ? event.imageUrls
-    : (event.imageObjectKeys ?? []);
   // 主催者名は、イベント詳細の表（EventInfoTable）と同じく API の profile を先に見る。
   // organizerName はモックや投稿画面のプレビューが入れる補助の値のため後回しにする。
   const organizerName = event.profile?.displayName ?? event.organizerName;
@@ -193,7 +193,7 @@ export function EventDetail({
           <EventDetailHeader
             event={event}
             status={status}
-            imageUrl={images[0]}
+            imageUrl={getEventHeaderImage(event)}
           />
         </header>
 

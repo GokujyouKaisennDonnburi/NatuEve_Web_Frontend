@@ -6,7 +6,10 @@ import { toast } from "sonner";
 
 import { useAuthContext } from "@/components/layouts/AuthProvider";
 import { EditPreviewSwitch } from "@/components/molecules/EditPreviewSwitch";
-import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
+import {
+  EventDetailHeader,
+  getEventHeaderImage,
+} from "@/components/molecules/event-detail/EventDetailHeader";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
 import { EventGoneNotice } from "@/components/molecules/EventGoneNotice";
 import { PageHeader } from "@/components/molecules/PageHeader";
@@ -317,11 +320,7 @@ function ReportPostPageContent() {
                 endDate: event.endDate,
                 applicationDeadline: event.applicationDeadline,
               })}
-              imageUrl={
-                event.imageUrls?.length
-                  ? event.imageUrls[0]
-                  : event.imageObjectKeys?.[0]
-              }
+              imageUrl={getEventHeaderImage(event)}
               headingLevel="h2"
             />
           </div>

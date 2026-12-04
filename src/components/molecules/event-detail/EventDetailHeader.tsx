@@ -42,6 +42,12 @@ type EventDetailHeaderProps = {
   headingLevel?: EventDetailHeadingLevel;
 };
 
+// 見出しカードに出す画像（1枚目）。URL が無い場合は objectKey にフォールバックする。
+export const getEventHeaderImage = (
+  event: Pick<EventDetailType, "imageUrls" | "imageObjectKeys">,
+): string | undefined =>
+  event.imageUrls?.length ? event.imageUrls[0] : event.imageObjectKeys?.[0];
+
 // 定員を「100名（残り98名）」の形で表示する。
 // capacity は契約上 number だが、未設定（null/undefined）や 0 は定員なしとして扱う。
 // 残りは参加申し込みボタンと同じく capacity - participantCount（下限 0）で求める。

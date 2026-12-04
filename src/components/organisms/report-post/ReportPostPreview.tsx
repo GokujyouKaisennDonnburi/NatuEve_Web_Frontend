@@ -2,7 +2,10 @@
 
 import { PillButton } from "@/components/atoms/PillButton";
 import { ActivityReportHelp } from "@/components/molecules/event-detail/ActivityReportHelp";
-import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
+import {
+  EventDetailHeader,
+  getEventHeaderImage,
+} from "@/components/molecules/event-detail/EventDetailHeader";
 import {
   buildEventPdfItems,
   EventDetailInfoPanel,
@@ -113,11 +116,7 @@ export function ReportPostPreview({
               endDate: event.endDate,
               applicationDeadline: event.applicationDeadline,
             })}
-            imageUrl={
-              event.imageUrls?.length
-                ? event.imageUrls[0]
-                : event.imageObjectKeys?.[0]
-            }
+            imageUrl={getEventHeaderImage(event)}
             headingLevel="h2"
           />
         ) : (
