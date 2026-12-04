@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
@@ -47,6 +48,35 @@ describe("RegionFilterModal", () => {
     fireEvent.keyDown(window, { key: "Escape" });
 
     expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("閉じた後に開く前の要素へフォーカスが戻る", () => {
+    const props = createProps();
+    function Host() {
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setIsOpen(true)}>
+            地域を開く
+          </button>
+          <RegionFilterModal
+            {...props}
+            isOpen={isOpen}
+            onOpenChange={setIsOpen}
+          />
+        </>
+      );
+    }
+    render(<Host />);
+
+    const opener = screen.getByRole("button", { name: "地域を開く" });
+    opener.focus();
+    fireEvent.click(opener);
+    // 開いた直後は閉じるボタンへフォーカスが当たる
+    expect(screen.getByRole("button", { name: "地域を閉じる" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "地域を閉じる" }));
+    expect(opener).toHaveFocus();
   });
 
   it("クリアボタン押下で onClear が呼ばれる", () => {
