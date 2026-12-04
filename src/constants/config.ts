@@ -72,9 +72,6 @@ export const CURRENT_SECTION_BAND_BOTTOM_PERCENT = 30;
 // maxLimit=100）に合わせ、limit 未指定時の defaultLimit=20 による取りこぼしを避ける。
 export const EVENT_LIST_FETCH_PAGE_SIZE = 100;
 
-// イベント一覧の検索バー(SearchBar)の高さ。TSX のクラスと二重管理しないため、
-// 高さは必ずこの変数から参照する
-
 // Tailwind の sm ブレークポイント(640px)。
 // イベントカードのように sm で横並びレイアウトに切り替わる箇所の JS 判定に使う。
 export const SM_MEDIA_QUERY = "(min-width: 640px)";

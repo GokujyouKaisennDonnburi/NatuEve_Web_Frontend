@@ -70,7 +70,7 @@ describe("FilterModal", () => {
     const props = createProps();
     render(<FilterModal {...props} />);
 
-    // フッターの「絞り込み」ボタン。開閉ボタンはこのモーダル内に存在しないため一意
+    // タイトル直下の「絞り込み」ボタン。閉じるボタンは名前が「絞り込みを閉じる」のため一意
     fireEvent.click(screen.getByRole("button", { name: "絞り込み" }));
 
     expect(props.onApply).toHaveBeenCalledTimes(1);
