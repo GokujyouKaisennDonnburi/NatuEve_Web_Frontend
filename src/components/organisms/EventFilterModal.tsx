@@ -104,12 +104,11 @@ export function EventFilterModal({
             </button>
           </div>
 
-          <section
-            aria-label={title}
-            className="min-h-0 flex-1 overflow-y-auto px-[21px] py-5"
-          >
+          {/* 本文。ダイアログ自体に aria-labelledby があるため、ここでは名前を付けない
+              (同じ名前のランドマークを入れ子にするとスクリーンリーダーが同名を繰り返す) */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-[21px] py-5">
             {children}
-          </section>
+          </div>
         </Card>
       </div>
     </div>

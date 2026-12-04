@@ -72,10 +72,12 @@ describe("RegionFilterModal", () => {
     render(<RegionFilterModal {...props} />);
 
     const clearButton = screen.getByRole("button", { name: "クリア" });
-    const regionSection = screen.getByRole("region", { name: "地域" });
+    const firstRegionCheckbox = screen.getByRole("checkbox", {
+      name: "北海道（地方）",
+    });
 
     expect(
-      clearButton.compareDocumentPosition(regionSection) &
+      clearButton.compareDocumentPosition(firstRegionCheckbox) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
