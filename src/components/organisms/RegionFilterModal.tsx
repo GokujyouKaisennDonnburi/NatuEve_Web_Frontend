@@ -1,6 +1,6 @@
 "use client";
 
-import { EventFilterModal } from "@/components/organisms/EventFilterModal";
+import { FilterModalShell } from "@/components/organisms/FilterModalShell";
 import { RegionFilter } from "@/components/molecules/RegionFilter";
 
 type RegionFilterModalProps = {
@@ -41,7 +41,7 @@ export function RegionFilterModal({
   onApply,
 }: Readonly<RegionFilterModalProps>) {
   return (
-    <EventFilterModal
+    <FilterModalShell
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title="地域"
@@ -60,6 +60,6 @@ export function RegionFilterModal({
         onToggleRegion={onToggleRegion}
         onTogglePrefecture={onTogglePrefecture}
       />
-    </EventFilterModal>
+    </FilterModalShell>
   );
 }

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useModalDialog } from "@/hooks/useModalDialog";
 
-type EventFilterModalProps = {
+type FilterModalShellProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   title: string;
@@ -23,14 +23,14 @@ type EventFilterModalProps = {
 // その下にスクロールする本文(children)を持ち、
 // 中身の選択は「絞り込み」押下までドラフトとして保持される
 // (「絞り込み」を押さずに閉じても未適用の選択はモーダル内に残る)。
-export function EventFilterModal({
+export function FilterModalShell({
   isOpen,
   onOpenChange,
   title,
   onClear,
   onApply,
   children,
-}: Readonly<EventFilterModalProps>) {
+}: Readonly<FilterModalShellProps>) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);

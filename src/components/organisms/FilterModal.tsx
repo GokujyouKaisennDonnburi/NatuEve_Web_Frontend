@@ -1,6 +1,6 @@
 "use client";
 
-import { EventFilterModal } from "@/components/organisms/EventFilterModal";
+import { FilterModalShell } from "@/components/organisms/FilterModalShell";
 import { PriceFilter } from "@/components/molecules/PriceFilter";
 import { StatusFilter } from "@/components/molecules/StatusFilter";
 import { TagFilter } from "@/components/molecules/TagFilter";
@@ -52,7 +52,7 @@ export function FilterModal({
   onApply,
 }: Readonly<FilterModalProps>) {
   return (
-    <EventFilterModal
+    <FilterModalShell
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title="絞り込み"
@@ -82,6 +82,6 @@ export function FilterModal({
           onMaxPriceChange={onMaxPriceChange}
         />
       </div>
-    </EventFilterModal>
+    </FilterModalShell>
   );
 }
