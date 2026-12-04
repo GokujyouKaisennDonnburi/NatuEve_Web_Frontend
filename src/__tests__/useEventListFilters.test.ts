@@ -206,4 +206,19 @@ describe("useEventListFilters", () => {
     expect(result.current.selectedRegions).toEqual(["近畿"]);
     expect(result.current.tagFilterKey).toBe(1);
   });
+
+  it("タグを選択していない状態でクリアしてもタグのリセットキーは更新されない", () => {
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+
+    act(() => {
+      result.current.setSelectedStatuses(["upcoming"]);
+    });
+    act(() => {
+      result.current.clearConditions();
+    });
+
+    expect(result.current.selectedStatuses).toEqual([]);
+    // TagFilter の再マウント(入力途中のテキストや展開状態の初期化)が起きない
+    expect(result.current.tagFilterKey).toBe(0);
+  });
 });

@@ -212,13 +212,19 @@ export function useEventListFilters({
       setAppliedMaxPrice(undefined);
       onResetPage?.();
     }
-    setTagFilterKey((prev) => prev + 1);
+    // タグの選択(ドラフトまたは適用済み)があったときだけ TagFilter を再マウントする。
+    // 何も選択していない状態でのクリアで再マウントすると、
+    // タグ一覧の入力途中のテキストや展開状態が不要に初期化される
+    if (selectedTagIds.length > 0 || appliedTagIds.length > 0) {
+      setTagFilterKey((prev) => prev + 1);
+    }
   }, [
     appliedTagIds,
     appliedStatuses,
     appliedFreeOnly,
     appliedMinPrice,
     appliedMaxPrice,
+    selectedTagIds,
     onResetPage,
   ]);
 
