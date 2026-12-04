@@ -37,3 +37,27 @@ export function countRegionSelections(selection: RegionSelection): number {
 
   return count;
 }
+
+// 絞り込みモーダルの条件(タグ・開催状態・価格)の適用済み選択数を、
+// 絞り込みボタンに表示するために数える。価格は最小金額と最大金額を合わせて 1 件。
+// 価格の絞り込みは API 未接続のため一覧には反映されないが、
+// モーダルで適用した条件数としては数える。
+export type AppliedConditions = {
+  tagIds: readonly string[];
+  statuses: readonly string[];
+  freeOnly: boolean;
+  minPrice: number | undefined;
+  maxPrice: number | undefined;
+};
+
+export function countAppliedConditions(conditions: AppliedConditions): number {
+  const hasPriceRange =
+    conditions.minPrice !== undefined || conditions.maxPrice !== undefined;
+
+  return (
+    conditions.tagIds.length +
+    conditions.statuses.length +
+    (conditions.freeOnly ? 1 : 0) +
+    (hasPriceRange ? 1 : 0)
+  );
+}

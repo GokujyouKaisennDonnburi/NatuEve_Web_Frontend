@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { countRegionSelections } from "@/utils/eventFilterCount";
+import {
+  countAppliedConditions,
+  countRegionSelections,
+} from "@/utils/eventFilterCount";
 import {
   toggleCityInState,
   togglePrefectureInState,
@@ -61,5 +64,64 @@ describe("countRegionSelections", () => {
       "八王子市",
     );
     expect(countRegionSelections(selection)).toBe(2);
+  });
+});
+
+describe("countAppliedConditions", () => {
+  it("未適用なら 0 件", () => {
+    expect(
+      countAppliedConditions({
+        tagIds: [],
+        statuses: [],
+        freeOnly: false,
+        minPrice: undefined,
+        maxPrice: undefined,
+      }),
+    ).toBe(0);
+  });
+
+  it("タグと開催状態の選択数を合計する", () => {
+    expect(
+      countAppliedConditions({
+        tagIds: ["tag-1", "tag-2", "tag-3"],
+        statuses: ["upcoming"],
+        freeOnly: false,
+        minPrice: undefined,
+        maxPrice: undefined,
+      }),
+    ).toBe(4);
+  });
+
+  it("無料のみのチェックは 1 件として数える", () => {
+    expect(
+      countAppliedConditions({
+        tagIds: [],
+        statuses: [],
+        freeOnly: true,
+        minPrice: undefined,
+        maxPrice: undefined,
+      }),
+    ).toBe(1);
+  });
+
+  it("価格は下限と上限を合わせて 1 件として数える", () => {
+    expect(
+      countAppliedConditions({
+        tagIds: [],
+        statuses: [],
+        freeOnly: false,
+        minPrice: 100,
+        maxPrice: 500,
+      }),
+    ).toBe(1);
+    expect(
+      countAppliedConditions({
+        tagIds: [],
+        statuses: [],
+        freeOnly: false,
+        minPrice: undefined,
+        maxPrice: 500,
+      }),
+    ).toBe(1);
   });
 });

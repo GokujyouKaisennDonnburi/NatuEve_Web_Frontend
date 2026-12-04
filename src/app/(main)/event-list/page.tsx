@@ -6,12 +6,16 @@ import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterDrawer } from "@/components/organisms/FilterDrawer";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
+import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
 import { useEventList } from "@/hooks/useEventList";
 import { useStickyClip } from "@/hooks/useStickyClip";
 import { useTags } from "@/hooks/useTags";
 import type { TagItem } from "@/types/tag";
-import { countRegionSelections } from "@/utils/eventFilterCount";
+import {
+  countAppliedConditions,
+  countRegionSelections,
+} from "@/utils/eventFilterCount";
 import { useMemo, useRef, useState, useCallback } from "react";
 
 type SortBy = "created_at" | "event_date";
@@ -27,6 +31,7 @@ export default function EventListPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   // 適用済みの検索クエリ。SearchBar の onSearch（検索ボタン押下 / Enter）でのみ更新されるため、
   // 入力中の値では API は呼ばれない
   const [searchQuery, setSearchQuery] = useState("");
@@ -45,12 +50,20 @@ export default function EventListPage() {
   const [maxPrice, setMaxPrice] = useState<number | undefined>(undefined);
 
   // 絞り込みフィルターの状態（適用済み: 「絞り込み」押下で反映され、APIリクエストに使われる）
-  // appliedRegions は API リクエストには使わないが、地域ボタンの選択数表示のために保持する
+  // appliedRegions と価格系は API リクエストには使わないが、絞り込みボタンの
+  // 選択数表示のために保持する
   const [appliedTagIds, setAppliedTagIds] = useState<string[]>([]);
   const [appliedStatuses, setAppliedStatuses] = useState<string[]>([]);
   const [appliedRegions, setAppliedRegions] = useState<string[]>([]);
   const [appliedPrefectures, setAppliedPrefectures] = useState<string[]>([]);
   const [appliedCities, setAppliedCities] = useState<string[]>([]);
+  const [appliedFreeOnly, setAppliedFreeOnly] = useState(false);
+  const [appliedMinPrice, setAppliedMinPrice] = useState<number | undefined>(
+    undefined,
+  );
+  const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | undefined>(
+    undefined,
+  );
 
   const { tags: allTags } = useTags();
 
@@ -79,12 +92,23 @@ export default function EventListPage() {
     () => setIsRegionModalOpen(false),
     [],
   );
+  const handleCloseFilterModal = useCallback(
+    () => setIsFilterModalOpen(false),
+    [],
+  );
 
-  // 地域ボタンの表示に使う、適用済みの地域選択数
+  // 地域ボタンと絞り込みボタンの表示に使う、適用済みの選択数
   const regionFilterCount = countRegionSelections({
     regions: appliedRegions,
     prefectures: appliedPrefectures,
     cities: appliedCities,
+  });
+  const conditionFilterCount = countAppliedConditions({
+    tagIds: appliedTagIds,
+    statuses: appliedStatuses,
+    freeOnly: appliedFreeOnly,
+    minPrice: appliedMinPrice,
+    maxPrice: appliedMaxPrice,
   });
 
   // 現在表示中のイベントから使用頻度の高いタグ順に算出する
@@ -142,6 +166,9 @@ export default function EventListPage() {
     setAppliedRegions([]);
     setAppliedPrefectures([]);
     setAppliedCities([]);
+    setAppliedFreeOnly(false);
+    setAppliedMinPrice(undefined);
+    setAppliedMaxPrice(undefined);
     setFilterResetKey((prev) => prev + 1);
     setCurrentPage(1);
   };
@@ -185,15 +212,33 @@ export default function EventListPage() {
     setAppliedCities([]);
     setCurrentPage(1);
   };
-  const hasActiveFilters =
-    selectedTagIds.length > 0 ||
-    selectedRegions.length > 0 ||
-    selectedPrefectures.length > 0 ||
-    selectedCities.length > 0 ||
-    selectedStatuses.length > 0 ||
-    freeOnly ||
-    minPrice !== undefined ||
-    maxPrice !== undefined;
+
+  // 絞り込みモーダルの「絞り込み」押下: 条件のドラフトを適用済みへ反映して閉じる
+  const handleApplyFilters = () => {
+    setAppliedTagIds(selectedTagIds);
+    setAppliedStatuses(selectedStatuses);
+    setAppliedFreeOnly(freeOnly);
+    setAppliedMinPrice(minPrice);
+    setAppliedMaxPrice(maxPrice);
+    setCurrentPage(1);
+    setIsFilterModalOpen(false);
+  };
+
+  // 絞り込みモーダルの「クリア」押下: タグ・開催状態・価格の選択をドラフト・適用済みともにリセットする
+  const handleClearConditions = () => {
+    setSelectedTagIds([]);
+    setSelectedStatuses([]);
+    setFreeOnly(false);
+    setMinPrice(undefined);
+    setMaxPrice(undefined);
+    setAppliedTagIds([]);
+    setAppliedStatuses([]);
+    setAppliedFreeOnly(false);
+    setAppliedMinPrice(undefined);
+    setAppliedMaxPrice(undefined);
+    setFilterResetKey((prev) => prev + 1);
+    setCurrentPage(1);
+  };
 
   return (
     <div className="mx-auto max-w-[1728px] px-[max(16px,3%)] pt-8 sm:pt-[59px]">
@@ -203,9 +248,9 @@ export default function EventListPage() {
       </h1>
 
       {/* Controls (Search + Sort + Filter toggle)
-          検索バー・並び替え・絞り込みボタンをヘッダー直下に粘着(フローティング)表示させる。
-          縦長比率(絞り込みボタン表示時)では並び替えと絞り込みボタンを同じ高さに並べ、
-          横長比率(desktop バリアント)では検索バーと並び替えを1行に収める。
+          検索バー・絞り込みボタン・並び替えをヘッダー直下に粘着(フローティング)表示させる。
+          縦長比率では検索バーの行とボタンの行の2行にし、
+          横長比率(desktop バリアント)では1行に収める。
           デザインを変えないため帯には背景を付けず、スクロールで帯の範囲に入った
           カードは useStickyClip が帯の下端を基準に切り取って非表示にする */}
       <EventListControls
@@ -217,10 +262,8 @@ export default function EventListPage() {
         sortOptions={SORT_OPTIONS}
         sortValue={sortBy}
         onSortChange={handleSortChange}
-        onFilterToggle={() => setIsFilterOpen((prev) => !prev)}
-        isFilterActive={hasActiveFilters}
-        isFilterExpanded={isFilterOpen}
-        filterControlsId="event-list-filters"
+        onFilterClick={() => setIsFilterModalOpen(true)}
+        conditionFilterCount={conditionFilterCount}
       />
 
       {/* Two-column: Filter sidebar + Event list */}
@@ -357,6 +400,27 @@ export default function EventListPage() {
         }
         onClear={handleClearRegions}
         onApply={handleApplyRegion}
+      />
+
+      {/* 絞り込みモーダル(タグ・開催状態・価格)。選択は「絞り込み」押下で適用済みへ反映される */}
+      <FilterModal
+        isOpen={isFilterModalOpen}
+        onOpenChange={handleCloseFilterModal}
+        allTags={allTags}
+        frequentTags={frequentTags}
+        tagFilterKey={filterResetKey}
+        selectedTagIds={selectedTagIds}
+        onTagSelect={handleTagSelect}
+        selectedStatuses={selectedStatuses}
+        onStatusChange={setSelectedStatuses}
+        freeOnly={freeOnly}
+        onFreeOnlyChange={setFreeOnly}
+        minPrice={minPrice}
+        maxPrice={maxPrice}
+        onMinPriceChange={setMinPrice}
+        onMaxPriceChange={setMaxPrice}
+        onClear={handleClearConditions}
+        onApply={handleApplyFilters}
       />
     </div>
   );

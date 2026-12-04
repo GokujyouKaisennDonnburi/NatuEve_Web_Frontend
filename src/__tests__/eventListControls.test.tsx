@@ -15,13 +15,11 @@ const createProps = () => ({
   sortOptions,
   sortValue: "event_date",
   onSortChange: vi.fn(),
-  onFilterToggle: vi.fn(),
-  isFilterActive: false,
-  isFilterExpanded: false,
-  filterControlsId: "event-list-filters",
+  onFilterClick: vi.fn(),
+  conditionFilterCount: 0,
 });
 
-// 検索バー・並び替え・絞り込み開閉ボタンをまとめて扱うコンテナの挙動を検証する。
+// 検索バー・絞り込みボタン・並び替えをまとめて扱うコンテナの挙動を検証する。
 // それぞれの内部仕様は各コンポーネントのテストで確認済みのため、
 // ここではページから渡されたハンドラーへの委譲のみを確認する。
 describe("EventListControls", () => {
@@ -66,13 +64,31 @@ describe("EventListControls", () => {
     expect(props.onSortChange).toHaveBeenCalledWith("event_date");
   });
 
-  it("絞り込みボタン押下で onFilterToggle が呼ばれる", () => {
+  it("絞り込みボタン押下で onFilterClick が呼ばれる", () => {
     const props = createProps();
     render(<EventListControls {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "絞り込み" }));
 
-    expect(props.onFilterToggle).toHaveBeenCalledTimes(1);
+    expect(props.onFilterClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("適用済みの条件数が 0 のとき絞り込みボタンは件数を表示しない", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    expect(
+      screen.getByRole("button", { name: "絞り込み" }),
+    ).toBeInTheDocument();
+  });
+
+  it("適用済みの条件数が 1 以上のとき絞り込みボタンに件数を表示する", () => {
+    const props = createProps();
+    render(<EventListControls {...props} conditionFilterCount={2} />);
+
+    expect(
+      screen.getByRole("button", { name: "絞り込み（2）" }),
+    ).toBeInTheDocument();
   });
 
   it("地域ボタン押下で onRegionClick が呼ばれる", () => {
@@ -98,14 +114,5 @@ describe("EventListControls", () => {
     expect(
       screen.getByRole("button", { name: "地域（2）" }),
     ).toBeInTheDocument();
-  });
-
-  it("絞り込みボタンがドロワーと aria-controls で関連付けられる", () => {
-    const props = createProps();
-    render(<EventListControls {...props} isFilterExpanded />);
-
-    const filterButton = screen.getByRole("button", { name: "絞り込み" });
-    expect(filterButton).toHaveAttribute("aria-controls", "event-list-filters");
-    expect(filterButton).toHaveAttribute("aria-expanded", "true");
   });
 });

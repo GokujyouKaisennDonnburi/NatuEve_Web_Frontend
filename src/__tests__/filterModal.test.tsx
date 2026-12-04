@@ -1,0 +1,88 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { FilterModal } from "@/components/organisms/FilterModal";
+
+const allTags = [
+  { id: "tag-1", name: "ホタル" },
+  { id: "tag-2", name: "干潟" },
+];
+
+const createProps = () => ({
+  isOpen: true,
+  onOpenChange: vi.fn(),
+  allTags,
+  frequentTags: allTags,
+  tagFilterKey: 0,
+  selectedTagIds: [] as string[],
+  onTagSelect: vi.fn(),
+  selectedStatuses: [] as string[],
+  onStatusChange: vi.fn(),
+  freeOnly: false,
+  onFreeOnlyChange: vi.fn(),
+  minPrice: undefined,
+  maxPrice: undefined,
+  onMinPriceChange: vi.fn(),
+  onMaxPriceChange: vi.fn(),
+  onClear: vi.fn(),
+  onApply: vi.fn(),
+});
+
+// 絞り込みモーダルの容器としての挙動を検証する。
+// 中身の各フィルターの操作は TagFilter / StatusFilter / PriceFilter のテストに委ねるため、
+// ここではページから渡されたハンドラーへの委譲と開閉表示のみを確認する。
+describe("FilterModal", () => {
+  it("isOpen=false では何も表示しない", () => {
+    const props = createProps();
+    render(<FilterModal {...props} isOpen={false} />);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("閉じるボタン押下で onOpenChange に false が渡される", () => {
+    const props = createProps();
+    render(<FilterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "絞り込みを閉じる" }));
+
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("Escape 押下で onOpenChange に false が渡される", () => {
+    const props = createProps();
+    render(<FilterModal {...props} />);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("クリアボタン押下で onClear が呼ばれる", () => {
+    const props = createProps();
+    render(<FilterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "クリア" }));
+
+    expect(props.onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("絞り込みボタン押下で onApply が呼ばれる", () => {
+    const props = createProps();
+    render(<FilterModal {...props} />);
+
+    // フッターの「絞り込み」ボタン。開閉ボタンはこのモーダル内に存在しないため一意
+    fireEvent.click(screen.getByRole("button", { name: "絞り込み" }));
+
+    expect(props.onApply).toHaveBeenCalledTimes(1);
+  });
+
+  it("開催状態の選択で onStatusChange が呼ばれる", () => {
+    const props = createProps();
+    render(<FilterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "開催前" }));
+
+    expect(props.onStatusChange).toHaveBeenCalledTimes(1);
+    expect(props.onStatusChange).toHaveBeenCalledWith(["upcoming"]);
+  });
+});
