@@ -471,7 +471,7 @@ export function EventParticipationButton({
                 isAbsenceSubmitting
               }
               onClick={handleCancelClick}
-              className="h-11 w-[140px] shrink-0 rounded-full border-[#9ABD5A] px-2 text-center text-xs font-bold whitespace-nowrap text-[#173315] hover:bg-[#9ABD5A]/10 focus-visible:ring-[#9ABD5A] disabled:opacity-50 sm:h-11 sm:w-[160px] sm:text-sm"
+              className="h-11 w-[140px] shrink-0 rounded-full border-[#9ABD5A] px-2 text-center text-xs font-bold whitespace-nowrap text-[#173315] hover:bg-[#9ABD5A]/10 focus-visible:ring-[#9ABD5A] disabled:opacity-50 sm:w-[160px] sm:text-sm"
             >
               {isCancelSubmitting || isAbsenceSubmitting
                 ? "送信中…"
@@ -549,8 +549,9 @@ export function EventParticipationButton({
               </div>
             ) : (
               // 左の余白はピルの pl で取るため、ここでは足さない。
-              // 狭い幅でも「定員なし」「現在N名」が途中で折り返さないようにする。
-              <div className="flex min-w-0 items-center gap-3 whitespace-nowrap sm:gap-4">
+              // 「定員なし」「現在N名」はそれぞれ途中で折り返さず、幅が足りない狭い画面
+              // （320px で参加人数が3桁など）ではボタンに重ならないよう2行に積む。
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 whitespace-nowrap sm:gap-x-4">
                 <span className="text-xs font-bold text-[#838C7D] sm:text-sm">
                   定員なし
                 </span>
