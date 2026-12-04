@@ -4,11 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 type SearchBarProps = {
+  // 入力値。検索ボタンを容器の外に置けるよう、入力値は親が管理する
+  value: string;
+  onValueChange: (value: string) => void;
+  // 検索の確定(検索ボタン押下 / Enter)で呼ばれる。前後の空白の除去は呼び出し側が行う
   onSearch: (query: string) => void;
-  initialValue?: string;
   placeholder?: string;
   // 入力欄と検索ボタンの間に差し込む要素(イベント一覧では「地域」ボタン)。
   // 省略した場合は検索ボタンのみの従来の見た目になる
@@ -17,17 +20,17 @@ type SearchBarProps = {
 };
 
 export function SearchBar({
+  value,
+  onValueChange,
   onSearch,
-  initialValue = "",
   placeholder = "キーワード・主催者名・場所で探す（例: ホタル、干潟）",
   actions,
   className = "",
 }: Readonly<SearchBarProps>) {
   const inputId = useId();
-  const [value, setValue] = useState(initialValue);
 
   const submitSearch = () => {
-    onSearch(value.trim());
+    onSearch(value);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -58,7 +61,7 @@ export function SearchBar({
           id={inputId}
           type="search"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => onValueChange(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           // w-auto で ui/input の w-full を打ち消さないと absolute 時に

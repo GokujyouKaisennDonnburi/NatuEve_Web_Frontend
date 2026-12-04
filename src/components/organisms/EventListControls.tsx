@@ -1,7 +1,9 @@
+"use client";
+
 import { FilterPillButton } from "@/components/atoms/FilterPillButton";
 import { SortButton, type SortOption } from "@/components/atoms/SortButton";
 import { SearchBar } from "@/components/molecules/SearchBar";
-import type { Ref } from "react";
+import { useState, type Ref } from "react";
 
 type EventListControlsProps = {
   searchInitialValue: string;
@@ -44,6 +46,13 @@ export function EventListControls({
   conditionFilterCount,
   ref,
 }: Readonly<EventListControlsProps>) {
+  // 検索ボタンが入力欄の外から入力値を参照できるよう、検索の下書き入力はここで保持する
+  const [query, setQuery] = useState(searchInitialValue);
+  // 検索ボタン押下・Enter のいずれの確定経路もここで前後の空白を取り除いてページへ渡す
+  const submitQuery = (raw: string) => {
+    onSearch(raw.trim());
+  };
+
   return (
     <div
       ref={ref}
@@ -54,8 +63,9 @@ export function EventListControls({
       <div className="pointer-events-none flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:gap-4">
         <div className="pointer-events-auto w-full min-w-0 desktop:flex-1">
           <SearchBar
-            onSearch={onSearch}
-            initialValue={searchInitialValue}
+            value={query}
+            onValueChange={setQuery}
+            onSearch={submitQuery}
             className="w-full"
             // 地域ボタンは入力欄と検索ボタンの間に置く
             actions={
