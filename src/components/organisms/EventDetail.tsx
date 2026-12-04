@@ -320,13 +320,13 @@ export function EventDetail({
       </div>
 
       {/* 参加申し込みの帯。スクロール中も画面下部に固定で表示する（デザイン案③-2「影で浮かせる」）。
-          画面幅いっぱいに出すため本文の max-w-5xl の外に置き、main の左右の余白（px-4）を打ち消す。
-          最後までスクロールすると、main の下の余白（pb-16）を打ち消してサイトのフッターの真上で止まる。
+          画面幅いっぱいに出すため本文の max-w-5xl の外に置き、main の左右の余白（--main-inline-padding）を打ち消す。
+          最後までスクロールすると、main の下の余白（--main-bottom-padding）を打ち消してサイトのフッターの真上で止まる。
           背景はページと同じ模様を画面に固定して重ね、境目は上向きの影と細線で示す。
           iPhone ではホームバーにボタンが重ならないよう、下端に安全領域の余白を足す。 */}
       {/* 主催者にはイベントの削除をツールバーの削除ボタンに一本化しているため何も出さない。 */}
       {isOrganizer ? null : (
-        <div className="event-apply-band sticky bottom-0 z-40 -mx-4 mt-8 -mb-16 border-t border-[#dfe6d8] px-3 pt-2.5 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-12px_24px_-14px_rgba(39,46,36,0.35)] sm:px-4 sm:pt-3 sm:pb-[calc(12px+env(safe-area-inset-bottom))]">
+        <div className="event-apply-band sticky bottom-0 z-40 -mx-(--main-inline-padding) mt-8 -mb-(--main-bottom-padding) border-t border-[#dfe6d8] px-3 pt-2.5 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-12px_24px_-14px_rgba(39,46,36,0.35)] sm:px-4 sm:pt-3 sm:pb-[calc(12px+env(safe-area-inset-bottom))]">
           {participationError ? (
             <p className="mb-2 text-center text-sm text-slate-500">
               参加状態の取得に失敗しました。

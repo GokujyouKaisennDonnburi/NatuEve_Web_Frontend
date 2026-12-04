@@ -69,6 +69,12 @@
      ページのグリッド定義と FilterDrawer のパネル幅で共有する */
   --filter-sidebar-width: 342px;
 
+  /* (main) レイアウトの main の左右・下の余白(app/(main)/layout.tsx)。
+     イベント詳細の申し込みの帯(EventDetail)が、画面幅いっぱいに広げ、フッターの真上で止めるために
+     同じ値だけ打ち消すため、二重管理しないようここから参照する */
+  --main-inline-padding: 1rem;
+  --main-bottom-padding: 4rem;
+
   /* サイトヘッダーの高さ(SiteHeader)。モバイルは2段構成のため高い。
      絞り込みボタンの sticky 位置など、ヘッダー直下に揃えたい要素で使う */
   --site-header-height: 108px;

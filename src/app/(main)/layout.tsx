@@ -18,7 +18,9 @@ export default function MainLayout({
     <AuthProvider>
       <div className="flex min-h-screen flex-col bg-[url('/images/bg_common_01.png')] bg-repeat bg-size-[900px_auto] bg-slate-50/60 text-slate-900 has-[[data-fixed-bg]]:bg-fixed antialiased">
         <SiteHeader />
-        <main className="flex-1 px-4 pt-4 pb-16">{children}</main>
+        <main className="flex-1 px-(--main-inline-padding) pt-4 pb-(--main-bottom-padding)">
+          {children}
+        </main>
         <SiteFooter />
       </div>
     </AuthProvider>
