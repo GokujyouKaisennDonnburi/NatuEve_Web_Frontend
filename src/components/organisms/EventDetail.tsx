@@ -16,7 +16,6 @@ import {
   EVENT_DETAIL_OVERVIEW_SECTION_ID,
   EVENT_DETAIL_TOC_SECTIONS,
 } from "@/components/molecules/event-detail/eventDetailTocSections";
-import { EventImageCarousel } from "@/components/molecules/event-detail/EventImageCarousel";
 import { EventInfoTable } from "@/components/molecules/event-detail/EventInfoTable";
 import { EventMemberListModal } from "@/components/molecules/event-detail/EventMemberListModal";
 import { EventNotifyModal } from "@/components/molecules/event-detail/EventNotifyModal";
@@ -235,15 +234,6 @@ export function EventDetail({
             </aside>
 
             <div className="min-w-0 flex-1 space-y-6">
-              {/* イベント画像（固定アスペクト） */}
-              {images.length > 0 ? (
-                <SurfaceCard>
-                  <CardContent>
-                    <EventImageCarousel images={images} />
-                  </CardContent>
-                </SurfaceCard>
-              ) : null}
-
               {/* イベント概要 */}
               <section
                 id={EVENT_DETAIL_OVERVIEW_SECTION_ID}

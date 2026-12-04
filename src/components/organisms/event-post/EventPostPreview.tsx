@@ -13,7 +13,6 @@ import {
   EVENT_DETAIL_INFO_SECTION_ID,
   EVENT_DETAIL_OVERVIEW_SECTION_ID,
 } from "@/components/molecules/event-detail/eventDetailTocSections";
-import { EventImageCarousel } from "@/components/molecules/event-detail/EventImageCarousel";
 import { EventInfoTable } from "@/components/molecules/event-detail/EventInfoTable";
 import { EventPdfList } from "@/components/molecules/event-detail/EventPdfList";
 import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
@@ -25,8 +24,6 @@ import { buildLocation } from "@/utils/regionSearch";
 import { resolveEventStatus } from "@/utils/eventStatus";
 import { Eye } from "lucide-react";
 import { useMemo, useState } from "react";
-
-import { EVENT_PREVIEW_IMAGE_ID } from "./eventPostPreviewScroll";
 
 // datetime-local の入力値を RFC3339 へ変換する。空や不正な値は空文字のまま返す。
 const toRfc3339OrEmpty = (value: string): string => {
@@ -173,17 +170,6 @@ export function EventPostPreview({
           aria-labelledby={eventDetailTabId("detail")}
           className="min-w-0 flex-1 space-y-6"
         >
-          {/* イベント画像 */}
-          {imageUrls.length > 0 ? (
-            <div id={EVENT_PREVIEW_IMAGE_ID}>
-              <SurfaceCard>
-                <CardContent>
-                  <EventImageCarousel images={imageUrls} unoptimized />
-                </CardContent>
-              </SurfaceCard>
-            </div>
-          ) : null}
-
           {/* イベント概要 */}
           <section
             id={EVENT_DETAIL_OVERVIEW_SECTION_ID}

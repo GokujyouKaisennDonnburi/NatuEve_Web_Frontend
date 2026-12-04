@@ -26,7 +26,7 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-// jsdom には window.matchMedia が無いため、カルーセルと？ボタン用にスタブする（テスト後に戻す）。
+// jsdom には window.matchMedia が無いため、？ボタン（画面幅で吹き出しの向きを変える）用にスタブする（テスト後に戻す）。
 const originalMatchMedia = window.matchMedia;
 
 beforeEach(() => {
@@ -81,12 +81,11 @@ describe("EventPostPreview", () => {
       screen.getByRole("heading", { level: 1, name: "ヌートリア捕獲" }),
     ).toBeInTheDocument();
     expect(screen.getByText("100名（残り100名）")).toBeInTheDocument();
-    // 見出しカードの画像と、本文のカルーセルの両方に入力中の画像を出す
-    expect(
-      screen
-        .getAllByRole("img", { name: "イベント画像" })
-        .map((image) => image.getAttribute("src")),
-    ).toContain("blob:image-0");
+    // 入力中の画像は見出しカードの1か所だけに出す（本文に画像カードは置かない）
+    expect(screen.getByRole("img", { name: "イベント画像" })).toHaveAttribute(
+      "src",
+      "blob:image-0",
+    );
     expect(screen.queryByText(/投稿日/)).toBeNull();
   });
 

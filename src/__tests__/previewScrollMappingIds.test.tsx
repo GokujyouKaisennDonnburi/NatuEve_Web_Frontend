@@ -42,7 +42,7 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-// jsdom には window.matchMedia が無いため、カルーセル描画用にスタブする（テスト後に戻す）。
+// jsdom には window.matchMedia が無いため、画面幅を見る部品（？ボタン・レポート画像のカルーセル）用にスタブする（テスト後に戻す）。
 const originalMatchMedia = window.matchMedia;
 // FileDropZone が添付ファイルのプレビューに使う object URL も jsdom には無いためスタブする。
 const originalCreateObjectURL = URL.createObjectURL;
