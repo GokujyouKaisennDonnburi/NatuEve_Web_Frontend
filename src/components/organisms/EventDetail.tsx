@@ -24,7 +24,6 @@ import { EventOrganizerToolbar } from "@/components/molecules/event-detail/Event
 import { EventPdfList } from "@/components/molecules/event-detail/EventPdfList";
 import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
-import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import { PageToc } from "@/components/molecules/PageToc";
 import { SurfaceCard } from "@/components/molecules/SurfaceCard";
 import { EventParticipationButton } from "@/components/organisms/EventParticipationButton";
@@ -42,18 +41,8 @@ import {
   isReceptionClosed,
   resolveEventStatus,
 } from "@/utils/eventStatus";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-
-// 投稿日の表示用に日付だけを整形する
-const formatPostedDate = (value: string): string =>
-  new Date(value).toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "Asia/Tokyo",
-  });
 
 // イベント詳細コンポーネント
 export function EventDetail({
@@ -73,8 +62,6 @@ export function EventDetail({
     ? event.imageUrls
     : (event.imageObjectKeys ?? []);
   const organizerName = event.organizerName ?? event.profile?.displayName;
-  const organizerAvatarUrl =
-    event.organizerAvatarUrl ?? event.profile?.avatarUrl;
 
   // 主催者のIDを取得
   const organizerId = event.profile?.id;
@@ -147,6 +134,14 @@ export function EventDetail({
     session?.userId && organizerId && session.userId === organizerId,
   );
 
+  // イベント詳細の表の主催者欄（アイコンと名前）のリンク先。主催者本人はマイページへ。
+  // ID が無い（過去のデータ等で紐付いていない）場合はリンクにしない。
+  const organizerHref = organizerId
+    ? isOrganizer
+      ? ROUTES.MYPAGE
+      : `${ROUTES.USERS}/${organizerId}`
+    : undefined;
+
   // 参加者一覧の取得（主催者のみ）
   const memberState = useEventMembers(isOrganizer ? event.id : null);
   const hasMembers = memberState.data ? memberState.data.totalCount > 0 : true;
@@ -200,7 +195,7 @@ export function EventDetail({
           isOrganizer && "lg:pr-24 xl:pr-0",
         )}
       >
-        {/* 画面上部：もどるリンク・見出しカード・主催者 */}
+        {/* 画面上部：もどるリンク・見出しカード。主催者はイベント詳細の表に出す */}
         <header className="space-y-4">
           <BackLink href={ROUTES.EVENT_LIST}>
             {BACK_LINK_LABELS.EVENT_LIST}
@@ -213,47 +208,6 @@ export function EventDetail({
             status={status}
             imageUrl={images[0]}
           />
-
-          {/* 主催者と投稿日。アイコンと名前は主催者のプロフィールへのリンクにする */}
-          {organizerId ? (
-            <Link
-              href={
-                isOrganizer ? ROUTES.MYPAGE : `${ROUTES.USERS}/${organizerId}`
-              }
-              className="group flex w-fit items-center gap-2 transition-opacity hover:opacity-80"
-            >
-              <GlobalUserAvatar
-                name={organizerName}
-                iconUrl={organizerAvatarUrl}
-                className="h-9 w-9 border-slate-300 transition-all group-hover:ring-2 group-hover:ring-emerald-100"
-              />
-              <div>
-                <p className="text-sm font-bold text-slate-800 transition-colors group-hover:text-(--brand-green-text)">
-                  {organizerName ?? "未設定"}
-                </p>
-                <p className="text-xs text-slate-500">
-                  投稿日 {formatPostedDate(event.createdAt)}
-                </p>
-              </div>
-            </Link>
-          ) : (
-            // IDがない（過去のデータ等で紐付いていない）場合のフォールバック（リンクなし）
-            <div className="flex w-fit items-center gap-2">
-              <GlobalUserAvatar
-                name={organizerName}
-                iconUrl={organizerAvatarUrl}
-                className="h-9 w-9 border-slate-300"
-              />
-              <div>
-                <p className="text-sm font-bold text-slate-800">
-                  {organizerName ?? "未設定"}
-                </p>
-                <p className="text-xs text-slate-500">
-                  投稿日 {formatPostedDate(event.createdAt)}
-                </p>
-              </div>
-            </div>
-          )}
         </header>
 
         {/* 詳細 / 活動レポート の切り替えタブと「活動レポートとは」の？ボタン。
@@ -310,7 +264,7 @@ export function EventDetail({
                 id={EVENT_DETAIL_INFO_SECTION_ID}
                 className="scroll-mt-24"
               >
-                <EventInfoTable event={event} />
+                <EventInfoTable event={event} organizerHref={organizerHref} />
               </section>
 
               {/* 添付資料（PDF） */}

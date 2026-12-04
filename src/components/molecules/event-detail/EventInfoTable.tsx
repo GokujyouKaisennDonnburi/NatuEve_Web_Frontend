@@ -1,9 +1,11 @@
 import { EventItemBadge } from "@/components/molecules/EventItemBadge";
+import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import { SurfaceCard } from "@/components/molecules/SurfaceCard";
 import { EVENT_DETAIL_INFO_SECTION_LABEL } from "@/components/molecules/event-detail/eventDetailTocSections";
 import { CardContent } from "@/components/ui/card";
 import { formatFullDateTime } from "@/utils/date";
 import { formatEventCost } from "@/utils/format";
+import Link from "next/link";
 import type { EventDetailType } from "./types";
 
 // イベント情報表コンポーネントのプロパティ型定義
@@ -22,11 +24,19 @@ type EventInfoTableProps = {
     | "items"
     | "capacity"
   >;
+  // 主催者欄のアイコンと名前のリンク先（主催者のプロフィール、本人ならマイページ）。
+  // 未指定（主催者の ID が無い過去のデータや、投稿画面のプレビュー）のときはリンクにしない。
+  organizerHref?: string;
 };
 
 // イベント情報表コンポーネント
-export function EventInfoTable({ event }: Readonly<EventInfoTableProps>) {
+export function EventInfoTable({
+  event,
+  organizerHref,
+}: Readonly<EventInfoTableProps>) {
   const organizerName = event.profile?.displayName ?? event.organizerName;
+  const organizerAvatarUrl =
+    event.profile?.avatarUrl ?? event.organizerAvatarUrl;
 
   return (
     <SurfaceCard>
@@ -41,10 +51,33 @@ export function EventInfoTable({ event }: Readonly<EventInfoTableProps>) {
                   <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
                     主催者
                   </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
-                    <span className="text-sm font-medium text-slate-800">
-                      {organizerName ?? "未設定"}
-                    </span>
+                  <td className="border-l border-t border-slate-200 bg-white px-4 py-3 text-slate-800">
+                    {organizerHref ? (
+                      <Link
+                        href={organizerHref}
+                        className="group flex w-fit items-center gap-2 transition-opacity hover:opacity-80"
+                      >
+                        <GlobalUserAvatar
+                          name={organizerName}
+                          iconUrl={organizerAvatarUrl}
+                          className="h-8 w-8 border-slate-300 transition-all group-hover:ring-2 group-hover:ring-emerald-100"
+                        />
+                        <span className="text-sm font-bold text-slate-800 transition-colors group-hover:text-(--brand-green-text)">
+                          {organizerName ?? "未設定"}
+                        </span>
+                      </Link>
+                    ) : (
+                      <div className="flex w-fit items-center gap-2">
+                        <GlobalUserAvatar
+                          name={organizerName}
+                          iconUrl={organizerAvatarUrl}
+                          className="h-8 w-8 border-slate-300"
+                        />
+                        <span className="text-sm font-bold text-slate-800">
+                          {organizerName ?? "未設定"}
+                        </span>
+                      </div>
+                    )}
                   </td>
                 </tr>
 
