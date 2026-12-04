@@ -521,7 +521,8 @@ export function EventParticipationButton({
                     <span
                       className={cn(
                         "text-xs font-bold sm:text-sm",
-                        isFew ? "text-[#DE8F28]" : "text-(--brand-green-text)",
+                        // 白地で小さい太字でも読めるよう、コントラスト比 4.5:1 以上の濃い緑（約 7:1）にする
+                        isFew ? "text-[#DE8F28]" : "text-(--brand-green-icon)",
                       )}
                     >
                       残り{remaining}名
@@ -555,7 +556,7 @@ export function EventParticipationButton({
                 <span className="text-xs font-bold text-[#838C7D] sm:text-sm">
                   定員なし
                 </span>
-                <span className="text-xs font-bold text-(--brand-green-text) sm:text-sm">
+                <span className="text-xs font-bold text-(--brand-green-icon) sm:text-sm">
                   現在{effectiveCurrent}名
                 </span>
               </div>
