@@ -37,7 +37,7 @@ const buildEvent = (
 
 const defaultParams: Parameters<typeof useEventList>[0] = {
   currentPage: 1,
-  sortBy: "created_at",
+  sortBy: "event_date",
   searchQuery: "",
   selectedTagIds: [],
   selectedStatuses: [],
@@ -57,6 +57,16 @@ describe("useEventList", () => {
   beforeEach(() => {
     mockFetchEventList.mockReset();
     mockFetchEventList.mockResolvedValue(buildResponse());
+  });
+
+  it("デフォルトの開催日が近い順を order=asc でリクエストする", async () => {
+    renderHook(() => useEventList(defaultParams));
+
+    await waitFor(() => expect(mockFetchEventList).toHaveBeenCalledTimes(1));
+
+    const request = mockFetchEventList.mock.calls[0][0];
+    expect(request.sort).toBe("event_date");
+    expect(request.order).toBe("asc");
   });
 
   it("検索クエリが空の場合、keywords を含まないリクエストで一覧を取得する", async () => {
