@@ -29,6 +29,8 @@ export default function EventListPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const ITEMS_PER_PAGE = 15;
 
+  const { tags: allTags } = useTags();
+
   // 絞り込みフィルターの状態と、地域選択モーダル・絞り込みモーダルの開閉。
   // 適用・クリア時は一覧を1ページ目へ戻す
   const handleResetPage = useCallback(() => setCurrentPage(1), []);
@@ -64,15 +66,13 @@ export default function EventListPage() {
     clearRegions,
     applyConditions,
     clearConditions,
-    regionFilterCount,
-    conditionFilterCount,
+    regionFilterLabel,
+    conditionFilterLabel,
     appliedTagIds,
     appliedStatuses,
     appliedPrefectures,
     appliedCities,
-  } = useEventListFilters({ onResetPage: handleResetPage });
-
-  const { tags: allTags } = useTags();
+  } = useEventListFilters({ allTags, onResetPage: handleResetPage });
 
   const { events, totalCount, loading, error } = useEventList({
     currentPage,
@@ -141,12 +141,12 @@ export default function EventListPage() {
         searchInitialValue={searchQuery}
         onSearch={handleSearch}
         onRegionClick={openRegionModal}
-        regionFilterCount={regionFilterCount}
+        regionFilterLabel={regionFilterLabel}
         sortOptions={SORT_OPTIONS}
         sortValue={sortBy}
         onSortChange={handleSortChange}
         onFilterClick={openFilterModal}
-        conditionFilterCount={conditionFilterCount}
+        conditionFilterLabel={conditionFilterLabel}
       />
 
       {/* Event list */}

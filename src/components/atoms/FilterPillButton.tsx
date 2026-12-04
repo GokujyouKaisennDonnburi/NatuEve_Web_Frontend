@@ -1,9 +1,8 @@
 import { cn } from "@/lib/utils";
 
 type FilterPillButtonProps = {
+  // 表示する文字列。選択内容や件数を含むラベルは呼び出し側が組み立てる
   label: string;
-  // 適用済みの選択数。1以上のとき「絞り込み（2）」のように全角括弧で添えて表示する
-  count?: number;
   onClick: () => void;
   className?: string;
 };
@@ -12,7 +11,6 @@ type FilterPillButtonProps = {
 // 「地域」「絞り込み」で共用する。
 export function FilterPillButton({
   label,
-  count = 0,
   onClick,
   className,
 }: Readonly<FilterPillButtonProps>) {
@@ -26,7 +24,6 @@ export function FilterPillButton({
       )}
     >
       {label}
-      {count > 0 ? `（${count}）` : null}
     </button>
   );
 }

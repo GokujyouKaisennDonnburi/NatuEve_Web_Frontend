@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   countAppliedConditions,
   countRegionSelections,
+  getConditionFilterLabel,
+  getRegionFilterLabel,
 } from "@/utils/eventFilterCount";
 import {
   toggleCityInState,
@@ -64,6 +66,147 @@ describe("countRegionSelections", () => {
       "八王子市",
     );
     expect(countRegionSelections(selection)).toBe(2);
+  });
+});
+
+describe("getRegionFilterLabel", () => {
+  it("未選択なら「地域」", () => {
+    expect(getRegionFilterLabel(emptySelection)).toBe("地域");
+  });
+
+  it("市区町村1件なら都道府県名を付けず「地域：神戸市」", () => {
+    const selection = toggleCityInState(emptySelection, "兵庫県", "神戸市");
+    expect(getRegionFilterLabel(selection)).toBe("地域：神戸市");
+  });
+
+  it("都道府県1件なら「地域：兵庫県」", () => {
+    const selection = togglePrefectureInState(emptySelection, "兵庫県");
+    expect(getRegionFilterLabel(selection)).toBe("地域：兵庫県");
+  });
+
+  it("地方1件なら「地域：近畿」", () => {
+    const selection = toggleRegionInState(emptySelection, "近畿");
+    expect(getRegionFilterLabel(selection)).toBe("地域：近畿");
+  });
+
+  it("複数選択なら「地域（2）」", () => {
+    const selection = togglePrefectureInState(
+      togglePrefectureInState(emptySelection, "兵庫県"),
+      "大阪府",
+    );
+    expect(getRegionFilterLabel(selection)).toBe("地域（2）");
+  });
+});
+
+describe("getConditionFilterLabel", () => {
+  const allTags = [
+    { id: "tag-1", name: "ホタル" },
+    { id: "tag-2", name: "干潟" },
+  ];
+
+  it("未適用なら「絞り込み」", () => {
+    expect(
+      getConditionFilterLabel(
+        {
+          tagIds: [],
+          statuses: [],
+          freeOnly: false,
+          minPrice: undefined,
+          maxPrice: undefined,
+        },
+        allTags,
+      ),
+    ).toBe("絞り込み");
+  });
+
+  it("タグ1件なら「絞り込み：ホタル」", () => {
+    expect(
+      getConditionFilterLabel(
+        {
+          tagIds: ["tag-1"],
+          statuses: [],
+          freeOnly: false,
+          minPrice: undefined,
+          maxPrice: undefined,
+        },
+        allTags,
+      ),
+    ).toBe("絞り込み：ホタル");
+  });
+
+  it("適用済みのタグが一覧に見つからないなら「絞り込み（1）」", () => {
+    expect(
+      getConditionFilterLabel(
+        {
+          tagIds: ["deleted-tag"],
+          statuses: [],
+          freeOnly: false,
+          minPrice: undefined,
+          maxPrice: undefined,
+        },
+        allTags,
+      ),
+    ).toBe("絞り込み（1）");
+  });
+
+  it("開催状態1件なら「絞り込み：開催前」", () => {
+    expect(
+      getConditionFilterLabel(
+        {
+          tagIds: [],
+          statuses: ["upcoming"],
+          freeOnly: false,
+          minPrice: undefined,
+          maxPrice: undefined,
+        },
+        allTags,
+      ),
+    ).toBe("絞り込み：開催前");
+  });
+
+  it("無料のみなら「絞り込み：無料のみ」", () => {
+    expect(
+      getConditionFilterLabel(
+        {
+          tagIds: [],
+          statuses: [],
+          freeOnly: true,
+          minPrice: undefined,
+          maxPrice: undefined,
+        },
+        allTags,
+      ),
+    ).toBe("絞り込み：無料のみ");
+  });
+
+  it("価格指定なら「絞り込み：価格」", () => {
+    expect(
+      getConditionFilterLabel(
+        {
+          tagIds: [],
+          statuses: [],
+          freeOnly: false,
+          minPrice: 100,
+          maxPrice: 500,
+        },
+        allTags,
+      ),
+    ).toBe("絞り込み：価格");
+  });
+
+  it("複数適用なら「絞り込み（2）」", () => {
+    expect(
+      getConditionFilterLabel(
+        {
+          tagIds: ["tag-1"],
+          statuses: ["upcoming"],
+          freeOnly: false,
+          minPrice: undefined,
+          maxPrice: undefined,
+        },
+        allTags,
+      ),
+    ).toBe("絞り込み（2）");
   });
 });
 

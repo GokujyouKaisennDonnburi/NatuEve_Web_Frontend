@@ -1,12 +1,15 @@
 "use client";
 
+import type { TagItem } from "@/types/tag";
 import {
-  countAppliedConditions,
-  countRegionSelections,
+  getConditionFilterLabel,
+  getRegionFilterLabel,
 } from "@/utils/eventFilterCount";
 import { useCallback, useState } from "react";
 
 type UseEventListFiltersOptions = {
+  // 適用済みのタグ名を絞り込みボタンの表示へ反映するために使うタグ一覧
+  allTags: readonly TagItem[];
   // フィルターの適用・クリア時に一覧を1ページ目へ戻すためのコールバック。
   // ページ側で currentPage を管理しているため、更新を委譲してもらう
   onResetPage?: () => void;
@@ -17,10 +20,11 @@ type UseEventListFiltersOptions = {
 // 2段階で状態を持ち、ドラフトはモーダルを閉じても保持される。
 // 地域選択モーダル・絞り込みモーダルの開閉と、適用・クリアの操作も提供する。
 // 適用済みのうち appliedRegions と価格系は API リクエストには使わないが、
-// 地域ボタン・絞り込みボタンの選択数表示のために保持する。
+// 地域ボタン・絞り込みボタンの表示のために保持する。
 export function useEventListFilters({
+  allTags,
   onResetPage,
-}: Readonly<UseEventListFiltersOptions> = {}) {
+}: Readonly<UseEventListFiltersOptions>) {
   // 地域選択モーダル・絞り込みモーダルの開閉
   const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -54,19 +58,23 @@ export function useEventListFilters({
   // TagFilter の選択チップをリセットした状態へ戻すためのキー
   const [tagFilterKey, setTagFilterKey] = useState(0);
 
-  // 地域ボタンと絞り込みボタンの表示に使う、適用済みの選択数
-  const regionFilterCount = countRegionSelections({
+  // 地域ボタンと絞り込みボタンの表示ラベル。1件のときは選択内容を、
+  // 2件以上のときは件数を表示する
+  const regionFilterLabel = getRegionFilterLabel({
     regions: appliedRegions,
     prefectures: appliedPrefectures,
     cities: appliedCities,
   });
-  const conditionFilterCount = countAppliedConditions({
-    tagIds: appliedTagIds,
-    statuses: appliedStatuses,
-    freeOnly: appliedFreeOnly,
-    minPrice: appliedMinPrice,
-    maxPrice: appliedMaxPrice,
-  });
+  const conditionFilterLabel = getConditionFilterLabel(
+    {
+      tagIds: appliedTagIds,
+      statuses: appliedStatuses,
+      freeOnly: appliedFreeOnly,
+      minPrice: appliedMinPrice,
+      maxPrice: appliedMaxPrice,
+    },
+    allTags,
+  );
 
   // タグの選択/解除を処理する
   const handleTagSelect = useCallback((id: string) => {
@@ -173,9 +181,9 @@ export function useEventListFilters({
     clearRegions,
     applyConditions,
     clearConditions,
-    // ボタン表示用の適用済み選択数
-    regionFilterCount,
-    conditionFilterCount,
+    // ボタン表示用のラベル
+    regionFilterLabel,
+    conditionFilterLabel,
     // 一覧取得に使う適用済みの状態
     appliedTagIds,
     appliedStatuses,

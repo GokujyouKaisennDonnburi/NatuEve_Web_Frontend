@@ -8,7 +8,9 @@ import { useEventListFilters } from "@/hooks/useEventListFilters";
 describe("useEventListFilters", () => {
   it("地域の適用でドラフトが適用済みへ反映され、モーダルが閉じて1ページ目へ戻る", () => {
     const onResetPage = vi.fn();
-    const { result } = renderHook(() => useEventListFilters({ onResetPage }));
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
 
     act(() => {
       result.current.openRegionModal();
@@ -20,17 +22,19 @@ describe("useEventListFilters", () => {
       result.current.applyRegions();
     });
 
-    // 適用済みの地域(地方)は戻り値に含めないため、選択数(最上位の近畿のみ)で検証する
-    expect(result.current.regionFilterCount).toBe(1);
+    // 適用済みの地域(地方)は戻り値に含めないため、ボタンの表示ラベルで検証する
+    expect(result.current.regionFilterLabel).toBe("地域：近畿");
     expect(result.current.appliedPrefectures).toEqual(["大阪府"]);
     expect(result.current.appliedCities).toEqual(["大阪府大阪市"]);
     expect(result.current.isRegionModalOpen).toBe(false);
     expect(onResetPage).toHaveBeenCalledTimes(1);
   });
 
-  it("条件の適用でタグ・開催状態・価格のドラフトが適用済みへ反映され、件数に数えられる", () => {
+  it("条件の適用でタグ・開催状態・価格のドラフトが適用済みへ反映され、ラベルに数えられる", () => {
     const onResetPage = vi.fn();
-    const { result } = renderHook(() => useEventListFilters({ onResetPage }));
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
 
     act(() => {
       result.current.openFilterModal();
@@ -47,14 +51,14 @@ describe("useEventListFilters", () => {
     expect(result.current.appliedTagIds).toEqual(["tag-1", "tag-2"]);
     expect(result.current.appliedStatuses).toEqual(["upcoming"]);
     // 適用済みの価格系・無料のみは戻り値に含めないため、
-    // 条件数(タグ2+開催状態1+無料のみ1+価格1)で検証する
-    expect(result.current.conditionFilterCount).toBe(5);
+    // 条件数(タグ2+開催状態1+無料のみ1+価格1)を含むラベルで検証する
+    expect(result.current.conditionFilterLabel).toBe("絞り込み（5）");
     expect(result.current.isFilterModalOpen).toBe(false);
     expect(onResetPage).toHaveBeenCalledTimes(1);
   });
 
   it("モーダルを閉じてもドラフトは保持される", () => {
-    const { result } = renderHook(() => useEventListFilters());
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
 
     act(() => {
       result.current.openRegionModal();
@@ -67,7 +71,9 @@ describe("useEventListFilters", () => {
 
   it("地域のクリアでは地域のみがリセットされ、条件のドラフトは残る", () => {
     const onResetPage = vi.fn();
-    const { result } = renderHook(() => useEventListFilters({ onResetPage }));
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
 
     act(() => {
       result.current.setSelectedRegions(["近畿"]);
@@ -78,13 +84,13 @@ describe("useEventListFilters", () => {
     });
 
     expect(result.current.selectedRegions).toEqual([]);
-    expect(result.current.regionFilterCount).toBe(0);
+    expect(result.current.regionFilterLabel).toBe("地域");
     expect(result.current.selectedTagIds).toEqual(["tag-1"]);
     expect(onResetPage).toHaveBeenCalledTimes(1);
   });
 
   it("条件のクリアでは条件のみがリセットされ、タグ表示のリセットキーが更新される", () => {
-    const { result } = renderHook(() => useEventListFilters());
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
 
     act(() => {
       result.current.handleTagSelect("tag-1");

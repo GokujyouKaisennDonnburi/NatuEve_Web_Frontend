@@ -11,15 +11,15 @@ type EventListControlsProps = {
   onSearch: (query: string) => void;
   // 「地域」ボタンの押下で地域選択モーダルを開く
   onRegionClick: () => void;
-  // 地域の適用済み選択数。「地域（2）」のようにボタンに表示する
-  regionFilterCount: number;
+  // 地域ボタンの表示ラベル(未選択「地域」/ 1件「地域：北海道」/ 複数「地域（2）」)
+  regionFilterLabel: string;
   sortOptions: SortOption[];
   sortValue: SortOption["value"];
   onSortChange: (value: string) => void;
   // 「絞り込み」ボタンの押下で絞り込みモーダルを開く
   onFilterClick: () => void;
-  // 絞り込みの適用済み条件数。「絞り込み（2）」のようにボタンに表示する
-  conditionFilterCount: number;
+  // 絞り込みボタンの表示ラベル(未選択「絞り込み」/ 1件「絞り込み：ホタル」/ 複数「絞り込み（2）」)
+  conditionFilterLabel: string;
   // 粘着位置の計測用。ページ側で useStickyClip に渡す
   ref?: Ref<HTMLDivElement>;
 };
@@ -40,12 +40,12 @@ export function EventListControls({
   searchInitialValue,
   onSearch,
   onRegionClick,
-  regionFilterCount,
+  regionFilterLabel,
   sortOptions,
   sortValue,
   onSortChange,
   onFilterClick,
-  conditionFilterCount,
+  conditionFilterLabel,
   ref,
 }: Readonly<EventListControlsProps>) {
   // 検索ボタンが入力欄の外から入力値を参照できるよう、検索の下書き入力はここで保持する
@@ -74,11 +74,7 @@ export function EventListControls({
         {/* 地域・検索・絞り込み・並び替えを同じ行に並べる。
             縦長比率では幅が足りなければ折り返し、横長比率では1行で右寄せ */}
         <div className="pointer-events-auto flex w-full flex-wrap items-center gap-3 desktop:w-auto desktop:shrink-0 desktop:flex-nowrap desktop:justify-end">
-          <FilterPillButton
-            label="地域"
-            count={regionFilterCount}
-            onClick={onRegionClick}
-          />
+          <FilterPillButton label={regionFilterLabel} onClick={onRegionClick} />
           <Button
             type="button"
             onClick={() => submitQuery(query)}
@@ -87,8 +83,7 @@ export function EventListControls({
             検索
           </Button>
           <FilterPillButton
-            label="絞り込み"
-            count={conditionFilterCount}
+            label={conditionFilterLabel}
             onClick={onFilterClick}
           />
           <SortButton

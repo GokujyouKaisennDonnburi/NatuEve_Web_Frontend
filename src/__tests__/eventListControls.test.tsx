@@ -11,12 +11,12 @@ const createProps = () => ({
   searchInitialValue: "",
   onSearch: vi.fn(),
   onRegionClick: vi.fn(),
-  regionFilterCount: 0,
+  regionFilterLabel: "地域",
   sortOptions,
   sortValue: "event_date",
   onSortChange: vi.fn(),
   onFilterClick: vi.fn(),
-  conditionFilterCount: 0,
+  conditionFilterLabel: "絞り込み",
 });
 
 // 検索バー・地域/検索/絞り込みボタン・並び替えをまとめて扱うコンテナの挙動を検証する。
@@ -126,7 +126,7 @@ describe("EventListControls", () => {
     expect(props.onFilterClick).toHaveBeenCalledTimes(1);
   });
 
-  it("適用済みの条件数が 0 のとき絞り込みボタンは件数を表示しない", () => {
+  it("適用済みの条件がないとき絞り込みボタンは「絞り込み」と表示される", () => {
     const props = createProps();
     render(<EventListControls {...props} />);
 
@@ -135,9 +135,11 @@ describe("EventListControls", () => {
     ).toBeInTheDocument();
   });
 
-  it("適用済みの条件数が 1 以上のとき絞り込みボタンに件数を表示する", () => {
+  it("絞り込みボタンには渡されたラベルが表示される", () => {
     const props = createProps();
-    render(<EventListControls {...props} conditionFilterCount={2} />);
+    render(
+      <EventListControls {...props} conditionFilterLabel="絞り込み（2）" />,
+    );
 
     expect(
       screen.getByRole("button", { name: "絞り込み（2）" }),
@@ -153,19 +155,19 @@ describe("EventListControls", () => {
     expect(props.onRegionClick).toHaveBeenCalledTimes(1);
   });
 
-  it("地域の選択数が 0 のとき地域ボタンは件数を表示しない", () => {
+  it("適用済みの地域がないとき地域ボタンは「地域」と表示される", () => {
     const props = createProps();
     render(<EventListControls {...props} />);
 
     expect(screen.getByRole("button", { name: "地域" })).toBeInTheDocument();
   });
 
-  it("地域の選択数が 1 以上のとき地域ボタンに件数を表示する", () => {
+  it("地域ボタンには渡されたラベルが表示される", () => {
     const props = createProps();
-    render(<EventListControls {...props} regionFilterCount={2} />);
+    render(<EventListControls {...props} regionFilterLabel="地域：北海道" />);
 
     expect(
-      screen.getByRole("button", { name: "地域（2）" }),
+      screen.getByRole("button", { name: "地域：北海道" }),
     ).toBeInTheDocument();
   });
 });

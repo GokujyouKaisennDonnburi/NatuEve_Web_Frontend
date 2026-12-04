@@ -4,20 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { FilterPillButton } from "@/components/atoms/FilterPillButton";
 
 // 「地域」「絞り込み」で共用する文字のみのピル型ボタンを検証する。
+// 選択内容・件数を含むラベルの組み立ては eventFilterCount のテストで確認するため、
+// ここでは label の表示と押下の委譲のみを確認する。
 describe("FilterPillButton", () => {
-  it("count が 0 のとき label のみを表示する", () => {
-    render(<FilterPillButton label="絞り込み" onClick={vi.fn()} />);
+  it("label を表示する", () => {
+    render(<FilterPillButton label="絞り込み：ホタル" onClick={vi.fn()} />);
 
     expect(
-      screen.getByRole("button", { name: "絞り込み" }),
-    ).toBeInTheDocument();
-  });
-
-  it("count が 1 以上のとき全角括弧の件数を添えて表示する", () => {
-    render(<FilterPillButton label="絞り込み" count={2} onClick={vi.fn()} />);
-
-    expect(
-      screen.getByRole("button", { name: "絞り込み（2）" }),
+      screen.getByRole("button", { name: "絞り込み：ホタル" }),
     ).toBeInTheDocument();
   });
 
