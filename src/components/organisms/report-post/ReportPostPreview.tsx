@@ -1,27 +1,26 @@
 "use client";
 
-import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { PillButton } from "@/components/atoms/PillButton";
+import { ActivityReportHelp } from "@/components/molecules/event-detail/ActivityReportHelp";
+import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
+import {
+  buildEventPdfItems,
+  EventDetailInfoPanel,
+} from "@/components/molecules/event-detail/EventDetailInfoPanel";
+import {
+  type EventDetailTab,
+  EventDetailTabs,
+  eventDetailTabId,
+} from "@/components/molecules/event-detail/EventDetailTabs";
 import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
-import { EventTagList } from "@/components/molecules/event-detail/EventTagList";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
-import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import type { ReportDetail } from "@/types/report";
 import { resolveEventStatus } from "@/utils/eventStatus";
 import { preventImplicitSubmit } from "@/utils/form";
 import { Eye } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { REPORT_PREVIEW_REPORT_ID } from "./reportPostPreviewScroll";
-
-// 投稿日の表示用に日付だけを整形する
-const formatPostedDate = (value: string): string =>
-  new Date(value).toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "Asia/Tokyo",
-  });
 
 // レポート投稿フォームの入力状態（プレビューに必要な項目のみ）。
 // フォーム状態の管理は別issueのため、構造を重複させず必要分だけ受け取る。
@@ -35,7 +34,7 @@ type ReportPostPreviewFormState = {
 
 type ReportPostPreviewProps = {
   formState: ReportPostPreviewFormState;
-  // プレビューのヘッダー表示に使うイベント情報。未取得の間は null。
+  // プレビューの見出しカードと詳細タブに使うイベント情報。未取得の間は null。
   event: EventDetailType | null;
   // 添付画像・PDF の表示用 URL（formState の reportImages / reportPdfs と同じ並び）。
   // 切替直後の描画から表示できるよう、画面側で入力中から用意したものを受け取る。
@@ -47,7 +46,9 @@ type ReportPostPreviewProps = {
 };
 
 // レポート投稿フォームの入力値を、イベント詳細の活動レポートで表示される
-// 形式へ変換してプレビューする。
+// 形式へ変換してプレビューする。見た目はイベント詳細画面（EventDetail）にそろえ、
+// 見出しカード・詳細 / 活動レポートのタブ・本文を出す。参加申し込みの帯は、
+// 下の「レポートを投稿」などのボタンと紛らわしいため出さない（イベント投稿のプレビューと同じ）。
 export function ReportPostPreview({
   formState,
   event,
@@ -77,9 +78,9 @@ export function ReportPostPreview({
     };
   }, [formState, event, imageUrls, pdfUrls]);
 
-  const organizerName = event?.organizerName ?? event?.profile?.displayName;
-  const organizerAvatarUrl =
-    event?.organizerAvatarUrl ?? event?.profile?.avatarUrl;
+  // 表示中のタブ（詳細 / 活動レポート）。投稿するのは活動レポートのため、レポートのタブから始める。
+  // 入力に戻ると作り直されるため、プレビューを開くたびにレポートのタブから始まる。
+  const [activeTab, setActiveTab] = useState<EventDetailTab>("report");
 
   // 編集側の form と揃えて共通のガードを付けている（この画面に input はまだない）
   return (
@@ -92,6 +93,7 @@ export function ReportPostPreview({
       noValidate
       className="min-w-0 space-y-4"
     >
+      {/* イベント投稿のプレビューと同じ枠・余白 */}
       <div className="min-w-0 space-y-5 rounded-2xl border border-slate-300 p-4 shadow-sm sm:space-y-6 sm:p-6">
         {/* プレビュー注釈 */}
         <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5">
@@ -101,50 +103,61 @@ export function ReportPostPreview({
           </span>
         </div>
 
+        {/* 画面上部：見出しカード（イベント詳細と共通）。
+            この画面のページの見出し（h1）は「活動レポートを投稿」のため、イベント名は h2 にする */}
         {event ? (
-          <>
-            {/* 画面上部：イベントタイトル・ステータス/タグ・主催者 */}
-            <header className="space-y-3">
-              <h1 className="break-words text-xl leading-8 font-extrabold text-slate-900 sm:text-2xl md:text-3xl">
-                {event.title}
-              </h1>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <EventStatusLabel
-                  status={resolveEventStatus({
-                    eventDate: event.eventDate,
-                    endDate: event.endDate,
-                    applicationDeadline: event.applicationDeadline,
-                  })}
-                />
-                <EventTagList tags={event.tags} />
-              </div>
-
-              <div className="flex max-w-full items-center gap-2">
-                <GlobalUserAvatar
-                  name={organizerName}
-                  iconUrl={organizerAvatarUrl}
-                  className="h-9 w-9 border-slate-300"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-800">
-                    {organizerName ?? "未設定"}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    投稿日 {formatPostedDate(event.createdAt)}
-                  </p>
-                </div>
-              </div>
-            </header>
-          </>
+          <EventDetailHeader
+            event={event}
+            status={resolveEventStatus({
+              eventDate: event.eventDate,
+              endDate: event.endDate,
+              applicationDeadline: event.applicationDeadline,
+            })}
+            imageUrl={
+              event.imageUrls?.length
+                ? event.imageUrls[0]
+                : event.imageObjectKeys?.[0]
+            }
+            headingLevel="h2"
+          />
         ) : (
           <p className="text-sm text-slate-500">イベント情報を取得中…</p>
         )}
 
-        {/* 活動レポート（通常 / 外部URL のどちらかを表示） */}
-        <div id={REPORT_PREVIEW_REPORT_ID}>
-          <EventReportList report={previewReport} />
+        {/* 詳細 / 活動レポート の切り替えタブと「活動レポートとは」の？ボタン（イベント詳細と共通） */}
+        <div className="flex items-center gap-2">
+          <EventDetailTabs
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            className="flex-1 lg:flex-none"
+          />
+          {/* 同じタブで移動すると入力中の内容が消えるため、よくある質問は新しいタブで開く */}
+          <ActivityReportHelp openLinkInNewTab />
         </div>
+
+        {activeTab === "report" ? (
+          // 活動レポート（通常 / 外部URL のどちらかを表示）
+          <div
+            id={REPORT_PREVIEW_REPORT_ID}
+            role="tabpanel"
+            aria-labelledby={eventDetailTabId("report")}
+          >
+            <EventReportList report={previewReport} />
+          </div>
+        ) : (
+          // 対象イベントの詳細（イベント詳細と共通）。
+          // 主催者欄は、押すと入力中の内容が消えるためリンクにしない。
+          <div role="tabpanel" aria-labelledby={eventDetailTabId("detail")}>
+            {event ? (
+              <EventDetailInfoPanel
+                event={event}
+                pdfItems={buildEventPdfItems(event)}
+              />
+            ) : (
+              <p className="text-sm text-slate-500">イベント情報を取得中…</p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 投稿・キャンセルボタン */}

@@ -58,7 +58,13 @@ describe("ReportPostPage", () => {
 
     render(<ReportPostPage />);
 
-    expect(await screen.findByText("テストイベント")).toBeInTheDocument();
+    // イベント詳細と同じ見出しカード。ページの見出し（h1）の下に置くため h2 にする
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "テストイベント" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "活動レポートを投稿" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("このイベントは削除されました。")).toBeNull();
   });
 
