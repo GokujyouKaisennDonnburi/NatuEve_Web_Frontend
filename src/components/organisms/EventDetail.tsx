@@ -2,6 +2,7 @@
 
 import { BackLink } from "@/components/atoms/BackLink";
 import { useAuthContext } from "@/components/layouts/AuthProvider";
+import { ActivityReportHelp } from "@/components/molecules/event-detail/ActivityReportHelp";
 import { EventCancelModal } from "@/components/molecules/event-detail/EventCancelModal";
 import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
 import {
@@ -132,6 +133,15 @@ export function EventDetail({
   // 開催中はバッジが「開催中」、申し込みボタンは「受付終了」になる。
   const receptionClosed = isReceptionClosed(status);
 
+  // 活動レポートタブのバッジ。投稿済みなら「公開中」、未投稿なら開催終了の前後で
+  // 「開催後に公開」と「投稿待ち」を出し分ける（未投稿の予告パネルの文言と揃える）。
+  const eventEnded = status === "closed";
+  const reportBadge = report
+    ? "公開中"
+    : eventEnded
+      ? "投稿待ち"
+      : "開催後に公開";
+
   // サインイン中のユーザーが当該イベントの投稿者（主催者）かどうか
   const isOrganizer = Boolean(
     session?.userId && organizerId && session.userId === organizerId,
@@ -239,15 +249,18 @@ export function EventDetail({
         )}
       </header>
 
-      {/* 詳細 / 活動レポート の切り替えタブ。
-          主催者はレポート未投稿でも空状態（作成ボタン付き）を確認できるようにし、
-          非主催者はレポート未投稿のときタブを開けないようにする。 */}
-      <EventDetailTabs
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        showReportBadge={isOrganizer && !report}
-        reportTabDisabled={!isOrganizer && !report}
-      />
+      {/* 詳細 / 活動レポート の切り替えタブと「活動レポートとは」の？ボタン。
+          レポート未投稿でもタブは押せ、主催者には作成ボタン付きの空状態、
+          それ以外の人には活動レポートの予告を出す。 */}
+      <div className="flex items-center gap-2">
+        <EventDetailTabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          reportBadge={reportBadge}
+          className="flex-1 lg:flex-none"
+        />
+        <ActivityReportHelp />
+      </div>
 
       {activeTab === "detail" ? (
         <div
@@ -308,6 +321,7 @@ export function EventDetail({
             report={report}
             eventId={event.id}
             isOrganizer={isOrganizer}
+            eventEnded={eventEnded}
           />
         </div>
       )}
