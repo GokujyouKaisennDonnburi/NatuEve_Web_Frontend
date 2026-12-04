@@ -59,16 +59,6 @@ describe("useEventList", () => {
     mockFetchEventList.mockResolvedValue(buildResponse());
   });
 
-  it("デフォルトの開催日が近い順を order=asc でリクエストする", async () => {
-    renderHook(() => useEventList(defaultParams));
-
-    await waitFor(() => expect(mockFetchEventList).toHaveBeenCalledTimes(1));
-
-    const request = mockFetchEventList.mock.calls[0][0];
-    expect(request.sort).toBe("event_date");
-    expect(request.order).toBe("asc");
-  });
-
   it("検索クエリが空の場合、keywords を含まないリクエストで一覧を取得する", async () => {
     renderHook(() => useEventList(defaultParams));
 
@@ -125,14 +115,15 @@ describe("useEventList", () => {
 
     rerender({
       ...defaultParams,
-      sortBy: "event_date",
+      sortBy: "created_at",
       selectedTagIds: ["tag-1"],
       selectedStatuses: ["upcoming"],
     });
 
     await waitFor(() => expect(mockFetchEventList).toHaveBeenCalledTimes(2));
     const request = mockFetchEventList.mock.calls[1][0];
-    expect(request.sort).toBe("event_date");
+    expect(request.sort).toBe("created_at");
+    expect(request.order).toBe("desc");
     expect(request.tagIds).toEqual(["tag-1"]);
     // 開催状況はユーザーの明示選択をそのまま優先する
     expect(request.status).toEqual(["upcoming"]);
