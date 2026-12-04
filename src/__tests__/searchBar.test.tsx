@@ -2,54 +2,37 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SearchBar } from "@/components/molecules/SearchBar";
 
-// 検索は「検索」ボタン押下または Enter 押下時のみ実行される仕様を検証する。
-// 入力変更だけでは onSearch が呼ばれず、API リクエストが発生しないことを保証する。
+const createProps = () => ({
+  value: "",
+  onValueChange: vi.fn(),
+  onSearch: vi.fn(),
+});
+
+// 入力欄のみのピルとしての SearchBar を検証する。
+// 検索ボタン・地域ボタンは EventListControls が隣に並べて描画するため、
+// ここでは Enter での検索確定のみを扱う。
+// 入力値の前後空白の除去は呼び出し側(EventListControls)が行うため、
+// 入力値をそのまま onSearch へ渡すことも確認する。
 describe("SearchBar", () => {
-  it("入力変更だけでは onSearch が呼ばれない", () => {
-    const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
+  it("入力変更では onValueChange が呼ばれ、検索は実行されない", () => {
+    const props = createProps();
+    render(<SearchBar {...props} />);
 
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "ホタル" },
     });
 
-    expect(onSearch).not.toHaveBeenCalled();
+    expect(props.onValueChange).toHaveBeenCalledWith("ホタル");
+    expect(props.onSearch).not.toHaveBeenCalled();
   });
 
-  it("検索ボタン押下で入力値の前後空白を trim して onSearch が呼ばれる", () => {
-    const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
+  it("Enter 押下で現在の入力値をそのまま onSearch に渡す", () => {
+    const props = createProps();
+    render(<SearchBar {...props} value="  干潟  " />);
 
-    fireEvent.change(screen.getByRole("searchbox"), {
-      target: { value: "  ホタル  " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "検索" }));
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
 
-    expect(onSearch).toHaveBeenCalledTimes(1);
-    expect(onSearch).toHaveBeenCalledWith("ホタル");
-  });
-
-  it("Enter 押下でも onSearch が呼ばれる", () => {
-    const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
-
-    const input = screen.getByRole("searchbox");
-    fireEvent.change(input, { target: { value: "干潟" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-
-    expect(onSearch).toHaveBeenCalledTimes(1);
-    expect(onSearch).toHaveBeenCalledWith("干潟");
-  });
-
-  it("空白のみの入力で検索すると空文字が渡される", () => {
-    const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
-
-    fireEvent.change(screen.getByRole("searchbox"), {
-      target: { value: "  　 " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "検索" }));
-
-    expect(onSearch).toHaveBeenCalledWith("");
+    expect(props.onSearch).toHaveBeenCalledTimes(1);
+    expect(props.onSearch).toHaveBeenCalledWith("  干潟  ");
   });
 });

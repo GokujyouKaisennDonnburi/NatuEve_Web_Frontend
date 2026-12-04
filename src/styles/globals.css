@@ -2,9 +2,8 @@
 
 /* デスクトップ判定を幅ではなく画面比率で行うカスタムバリアント。
    16:9 やそれに近い横長比率(4:3 以上)かつ幅 640px 以上で desktop: が有効になる。
-   幅の下限を持たないと SiteHeader が2段構成になる狭幅でもサイドバー表示となり、
-   ヘッダーとサイドバーの粘着位置が重なるため下限を設けている。
-   ※ constants/config.ts の DESKTOP_MEDIA_QUERY と同一の値のため、変更時は必ず同期する */
+   幅の下限を持たないと SiteHeader が2段構成になる狭幅でもデスクトップ表示となり、
+   ヘッダーとコントロール帯の粘着位置が重なるため下限を設けている。 */
 @custom-variant desktop (
   @media (min-aspect-ratio: 4 / 3) and (min-width: 640px)
 );
@@ -65,10 +64,6 @@
   --toast-accent: #97c459;
   --toast-check: #1e2c10;
 
-  /* イベント一覧の絞り込みサイドバー幅。
-     ページのグリッド定義と FilterDrawer のパネル幅で共有する */
-  --filter-sidebar-width: 342px;
-
   /* サイトヘッダーの高さ(SiteHeader)。モバイルは2段構成のため高い。
      絞り込みボタンの sticky 位置など、ヘッダー直下に揃えたい要素で使う */
   --site-header-height: 108px;
@@ -80,33 +75,6 @@
   /* イベント一覧の固定コントロール帯(EventListControls)とヘッダー・
      コンテンツの間に設けるマージン。上下で同値を使う */
   --event-list-controls-gap: 8px;
-
-  /* イベント一覧の固定コントロール帯(検索バー・並び替え・絞り込みボタン)の
-     下端位置。帯はヘッダー直下から --event-list-controls-gap 空けて粘着し
-     (EventListControls の粘着位置と同値)、横長比率での高さは検索バーの高さ。
-     絞り込みサイドバー(FilterDrawer)の粘着位置を帯と重ならないよう
-     算出するために使う。縦長比率では帯が2行になり高さが変わるが、
-     サイドバーは横長比率でのみ粘着するため影響しない */
-  --event-list-controls-bottom: calc(
-    var(--site-header-height) +
-    var(--event-list-controls-gap) +
-    var(--search-bar-height)
-  );
-
-  /* イベント一覧の絞り込みサイドバー(FilterDrawer)の粘着位置と最大高さ。
-     粘着位置は固定コントロール帯の下端から --filter-sidebar-gap 空けた位置、
-     最大高さは粘着位置の下端から画面下端まで同量の余白を除いた高さ。
-     上下の余白を共有し、値の変更時も両者が追随する */
-  --filter-sidebar-gap: 16px;
-  --filter-sidebar-top: calc(
-    var(--event-list-controls-bottom) +
-    var(--filter-sidebar-gap)
-  );
-  --filter-sidebar-max-height: calc(
-    100dvh -
-    var(--filter-sidebar-top) -
-    var(--filter-sidebar-gap)
-  );
 
   /* 入力欄の枠線。青みのある slate ではなく、ブランドに合わせた緑寄りのグレー。
      色相は #cdd4c8 のまま、視認性のために暗さだけを上げている。

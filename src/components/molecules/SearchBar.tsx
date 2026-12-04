@@ -1,41 +1,41 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 type SearchBarProps = {
+  // 入力値。検索ボタンが容器の外にいるため、入力値は親が管理する
+  value: string;
+  onValueChange: (value: string) => void;
+  // 検索の確定(Enter 押下)で呼ばれる。前後の空白の除去は呼び出し側が行う
   onSearch: (query: string) => void;
-  initialValue?: string;
   placeholder?: string;
   className?: string;
 };
 
+// キーワード検索の入力欄のみのピル。検索ボタン・地域ボタンは
+// イベント一覧のコントロール帯(EventListControls)が隣に並べて描画する。
 export function SearchBar({
+  value,
+  onValueChange,
   onSearch,
-  initialValue = "",
   placeholder = "キーワード・主催者名・場所で探す（例: ホタル、干潟）",
   className = "",
 }: Readonly<SearchBarProps>) {
   const inputId = useId();
-  const [value, setValue] = useState(initialValue);
-
-  const submitSearch = () => {
-    onSearch(value.trim());
-  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      submitSearch();
+      onSearch(value);
     }
   };
 
   return (
     // 高さは globals.css の --search-bar-height が単一のソース。
-    // FilterDrawer の粘着位置計算も同変数に依存するため、直接の数値指定はしない
+    // TSX のクラスと二重管理しないため直接の数値指定はしない
     <div
       className={cn(
         "flex items-center h-(--search-bar-height) w-full bg-white border border-[#E3E8DF] shadow-[0px_1px_2px_rgba(39,46,36,0.05)] rounded-full",
@@ -54,25 +54,16 @@ export function SearchBar({
           id={inputId}
           type="search"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => onValueChange(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           // w-auto で ui/input の w-full を打ち消さないと absolute 時に
-          // right-[10px] が無視され、テキストボックスが検索ボタンの下まで
-          // 重なって検索ボタンを押せなくなる。
-          // right-[10px] はテキストボックス右端(= ネイティブのクリアボタン
-          // (×)の描画位置)を検索ボタンの左端に隣接させるための余白
+          // right-[10px] が無視され、テキストボックスがピルの右端まで
+          // 広がりすぎてネイティブのクリアボタン(×)が枠に食い込むための余白
           className="absolute left-[47px] right-[10px] w-auto top-1/2 -translate-y-1/2 h-[23px] border-0 bg-transparent p-0 text-[15px] leading-[22px] text-[#757575] placeholder:text-[#757575] shadow-none focus-visible:ring-0 [&::-webkit-search-decoration]:hidden"
           autoComplete="off"
         />
       </div>
-      <Button
-        type="button"
-        onClick={submitSearch}
-        className="shrink-0 mr-[17px] h-[38px] px-6 bg-[#97C459] hover:bg-[#97C459]/90 rounded-full text-[15px] font-bold leading-[22px] text-[#1E2C10]"
-      >
-        検索
-      </Button>
     </div>
   );
 }
