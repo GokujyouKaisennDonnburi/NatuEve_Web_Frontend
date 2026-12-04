@@ -112,9 +112,7 @@ describe("EventPostPreview", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("tab", { name: "活動レポート 開催後に公開" }),
-    );
+    fireEvent.click(screen.getByRole("tab", { name: "活動レポート" }));
 
     expect(
       screen.getByRole("heading", {

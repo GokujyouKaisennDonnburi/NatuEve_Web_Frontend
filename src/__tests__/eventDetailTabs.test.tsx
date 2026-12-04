@@ -45,28 +45,36 @@ afterEach(() => {
 });
 
 describe("EventDetailTabs", () => {
-  it("活動レポートのタブに公開状況のバッジを出し、押すとタブを切り替える", () => {
-    const onTabChange = vi.fn();
-    render(
-      <EventDetailTabs
-        activeTab="detail"
-        onTabChange={onTabChange}
-        reportBadge="開催後に公開"
-      />,
-    );
+  it("タブにはラベルだけを出し、レポート未投稿でも押せる", () => {
+    render(<EventDetailTabs activeTab="detail" onTabChange={vi.fn()} />);
 
     expect(screen.getByRole("tab", { name: "詳細" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    const reportTab = screen.getByRole("tab", {
-      name: "活動レポート 開催後に公開",
-    });
+    const reportTab = screen.getByRole("tab", { name: "活動レポート" });
     expect(reportTab).toHaveAttribute("aria-selected", "false");
     expect(reportTab).toBeEnabled();
+  });
 
-    fireEvent.click(reportTab);
+  // タブが2つだけのため、スイッチのようにどちらを押しても反対側へ切り替える
+  it.each([
+    "詳細",
+    "活動レポート",
+  ] as const)("詳細を表示中に「%s」を押しても、活動レポートへ切り替える", (pressed) => {
+    const onTabChange = vi.fn();
+    render(<EventDetailTabs activeTab="detail" onTabChange={onTabChange} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: pressed }));
     expect(onTabChange).toHaveBeenCalledWith("report");
+  });
+
+  it("活動レポートを表示中に選択中のタブを押すと、詳細へ切り替える", () => {
+    const onTabChange = vi.fn();
+    render(<EventDetailTabs activeTab="report" onTabChange={onTabChange} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "活動レポート" }));
+    expect(onTabChange).toHaveBeenCalledWith("detail");
   });
 });
 
