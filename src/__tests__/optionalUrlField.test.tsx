@@ -23,6 +23,9 @@ describe("OptionalUrlField", () => {
       name: "外部サイトのレポートを使う",
     });
     expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(toggle).toHaveAccessibleDescription(
+      "オンにすると、以下の記入欄は不要になります。",
+    );
     expect(toggle).toHaveTextContent("");
     expect(screen.queryByText("ON")).toBeNull();
     expect(screen.queryByText("OFF")).toBeNull();
@@ -39,5 +42,13 @@ describe("OptionalUrlField", () => {
 
     fireEvent.click(toggle);
     expect(onEnabledChange).toHaveBeenCalledWith(false);
+  });
+
+  it("見出しを押してもスイッチが切り替わる", () => {
+    const onEnabledChange = vi.fn();
+    renderField(false, onEnabledChange);
+
+    fireEvent.click(screen.getByText("外部サイトのレポートを使う"));
+    expect(onEnabledChange).toHaveBeenCalledWith(true);
   });
 });
