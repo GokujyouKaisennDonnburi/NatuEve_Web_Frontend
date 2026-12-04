@@ -25,11 +25,14 @@ const createProps = () => ({
 // 中身の地域ツリーの操作は RegionFilter、開閉の操作性は useModalDialog の確認に委ねるため、
 // ここではページから渡されたハンドラーへの委譲と開閉表示のみを確認する。
 describe("RegionFilterModal", () => {
-  it("isOpen=false では何も表示しない", () => {
+  it("isOpen=false ではダイアログが支援技術・操作の対象外になる", () => {
     const props = createProps();
     render(<RegionFilterModal {...props} isOpen={false} />);
 
+    // aria-hidden により支援技術の対象外になる
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // 閉じている間もアンマウントせず DOM に保持される(常時マウント方式)
+    expect(screen.getByRole("dialog", { hidden: true })).toBeInTheDocument();
   });
 
   it("閉じるボタン押下で onOpenChange に false が渡される", () => {
