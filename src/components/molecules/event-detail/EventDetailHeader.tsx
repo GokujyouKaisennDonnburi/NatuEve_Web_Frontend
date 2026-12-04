@@ -143,9 +143,9 @@ export function EventDetailHeader({
       </div>
 
       {image ? (
-        <div className="relative aspect-16/10 w-full shrink-0 bg-[#dfe8d4] lg:aspect-auto lg:min-h-80 lg:w-auto lg:flex-[1_1_360px]">
+        <div className="relative aspect-16/10 w-full shrink-0 bg-slate-100 lg:aspect-auto lg:min-h-80 lg:w-auto lg:flex-[1_1_360px]">
           {/* 画像は切り取らず全体を表示する。枠より横長なら横幅、縦長なら高さに合わせて拡大・縮小し、
-              余白は枠の背景色で埋める */}
+              余白は本文の画像カードと同じグレー（slate-100）で埋める */}
           <Image
             src={image}
             alt="イベント画像"
