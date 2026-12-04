@@ -3,6 +3,7 @@
 import { FilterPillButton } from "@/components/atoms/FilterPillButton";
 import { SortButton, type SortOption } from "@/components/atoms/SortButton";
 import { SearchBar } from "@/components/molecules/SearchBar";
+import { Button } from "@/components/ui/button";
 import { useState, type Ref } from "react";
 
 type EventListControlsProps = {
@@ -23,9 +24,10 @@ type EventListControlsProps = {
   ref?: Ref<HTMLDivElement>;
 };
 
-// イベント一覧のコントロール(検索バー・絞り込みボタン・並び替え)を
+// イベント一覧のコントロール(検索バー・地域/検索/絞り込み/並び替えの各ボタン)を
 // ヘッダー直下に粘着(フローティング)表示させる容器。
-// 縦長比率では検索バーの行とボタンの行の2行にし、
+// 地域ボタンと検索ボタンは検索エリアの外に置き、入力欄→地域→検索→絞り込み→並び替えの順に並べる。
+// 縦長比率では入力欄の行とボタンの行の2行にし、ボタンの行は幅が足りなければ折り返す。
 // 横長比率(desktop バリアント)では1行に収める。
 // 各コントロールが本来持つデザインを優先するため容器自体には背景を付けず、
 // スクロールで背後に潜ったカードはページ側の useStickyClip で
@@ -67,18 +69,23 @@ export function EventListControls({
             onValueChange={setQuery}
             onSearch={submitQuery}
             className="w-full"
-            // 地域ボタンは入力欄と検索ボタンの間に置く
-            actions={
-              <FilterPillButton
-                label="地域"
-                count={regionFilterCount}
-                onClick={onRegionClick}
-              />
-            }
           />
         </div>
-        <div className="pointer-events-auto flex w-full items-center justify-between gap-3 desktop:w-auto desktop:shrink-0 desktop:justify-end">
-          {/* 絞り込みボタンは検索バーと並び替えの間に置く */}
+        {/* 地域・検索・絞り込み・並び替えを同じ行に並べる。
+            縦長比率では幅が足りなければ折り返し、横長比率では1行で右寄せ */}
+        <div className="pointer-events-auto flex w-full flex-wrap items-center gap-3 desktop:w-auto desktop:shrink-0 desktop:flex-nowrap desktop:justify-end">
+          <FilterPillButton
+            label="地域"
+            count={regionFilterCount}
+            onClick={onRegionClick}
+          />
+          <Button
+            type="button"
+            onClick={() => submitQuery(query)}
+            className="h-[38px] px-6 bg-[#97C459] hover:bg-[#97C459]/90 rounded-full text-[15px] font-bold leading-[22px] text-[#1E2C10]"
+          >
+            検索
+          </Button>
           <FilterPillButton
             label="絞り込み"
             count={conditionFilterCount}

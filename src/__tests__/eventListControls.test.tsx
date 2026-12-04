@@ -19,9 +19,9 @@ const createProps = () => ({
   conditionFilterCount: 0,
 });
 
-// 検索バー・絞り込みボタン・並び替えをまとめて扱うコンテナの挙動を検証する。
+// 検索バー・地域/検索/絞り込みボタン・並び替えをまとめて扱うコンテナの挙動を検証する。
 // それぞれの内部仕様は各コンポーネントのテストで確認済みのため、
-// ここではページから渡されたハンドラーへの委譲のみを確認する。
+// ここではページから渡されたハンドラーへの委譲と、検索確定時の trim、並び順を確認する。
 describe("EventListControls", () => {
   it("開催日が近い順が選択状態で表示される", () => {
     const props = createProps();
@@ -50,6 +50,59 @@ describe("EventListControls", () => {
 
     expect(props.onSearch).toHaveBeenCalledTimes(1);
     expect(props.onSearch).toHaveBeenCalledWith("干潟");
+  });
+
+  it("検索ボタン押下で入力値の前後空白を trim して onSearch に渡される", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "  干潟  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "検索" }));
+
+    expect(props.onSearch).toHaveBeenCalledTimes(1);
+    expect(props.onSearch).toHaveBeenCalledWith("干潟");
+  });
+
+  it("Enter 押下でも入力値の前後空白を trim して onSearch に渡される", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "  ホタル  " } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(props.onSearch).toHaveBeenCalledTimes(1);
+    expect(props.onSearch).toHaveBeenCalledWith("ホタル");
+  });
+
+  it("ボタンは 入力欄→地域→検索→絞り込み→並び替え の順に並ぶ", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    const input = screen.getByRole("searchbox");
+    const regionButton = screen.getByRole("button", { name: "地域" });
+    const searchButton = screen.getByRole("button", { name: "検索" });
+    const filterButton = screen.getByRole("button", { name: "絞り込み" });
+    const sortSelect = screen.getByRole("combobox", { name: "並び替え" });
+
+    expect(
+      input.compareDocumentPosition(regionButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      regionButton.compareDocumentPosition(searchButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      searchButton.compareDocumentPosition(filterButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      filterButton.compareDocumentPosition(sortSelect) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("並び替えの変更で onSortChange に選択値が渡される", () => {
