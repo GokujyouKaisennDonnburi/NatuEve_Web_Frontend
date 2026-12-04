@@ -116,7 +116,7 @@ export function EventPostPreview({
     applicationDeadline: previewEvent.applicationDeadline,
   });
 
-  // 投稿前のイベントにレポートは無いため、詳細画面の未投稿時と同じく開催終了の前後でバッジを出し分ける。
+  // 投稿前のイベントにレポートは無いため、詳細画面の未投稿時と同じ予告を開催終了の前後で出し分ける。
   const eventEnded = status === "closed";
 
   const pdfItems = useMemo(() => {
@@ -158,7 +158,6 @@ export function EventPostPreview({
         <EventDetailTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          reportBadge={eventEnded ? "投稿待ち" : "開催後に公開"}
           className="flex-1 lg:flex-none"
         />
         <ActivityReportHelp />

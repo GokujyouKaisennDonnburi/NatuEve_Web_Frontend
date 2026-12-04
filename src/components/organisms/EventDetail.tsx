@@ -119,14 +119,8 @@ export function EventDetail({
   // 開催中はバッジが「開催中」、申し込みボタンは「受付終了」になる。
   const receptionClosed = isReceptionClosed(status);
 
-  // 活動レポートタブのバッジ。投稿済みなら「公開中」、未投稿なら開催終了の前後で
-  // 「開催後に公開」と「投稿待ち」を出し分ける（未投稿の予告パネルの文言と揃える）。
+  // 活動レポート未投稿の予告で、開催終了の前後の文言（開催後に公開 / 投稿待ち）を出し分けるのに使う。
   const eventEnded = status === "closed";
-  const reportBadge = report
-    ? "公開中"
-    : eventEnded
-      ? "投稿待ち"
-      : "開催後に公開";
 
   // サインイン中のユーザーが当該イベントの投稿者（主催者）かどうか
   const isOrganizer = Boolean(
@@ -216,7 +210,6 @@ export function EventDetail({
           <EventDetailTabs
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            reportBadge={reportBadge}
             className="flex-1 lg:flex-none"
           />
           <ActivityReportHelp />
