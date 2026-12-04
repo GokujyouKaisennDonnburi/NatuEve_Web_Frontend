@@ -53,6 +53,8 @@ describe("EventDetailTitle", () => {
 
     const heading = screen.getByText(longTitle);
     expect(heading).toHaveClass("line-clamp-2");
+    // jsdom ではマウスオーバーの判定が難しいため、吹き出しを開くきっかけとして focus を送る
+    // （h1 はフォーカスできないため、キーボードで開けることの確認ではない）
     fireEvent.focus(heading);
     expect(screen.getByRole("tooltip")).toHaveTextContent(longTitle);
     // 見た目だけの省略のため、要素の文字は全文のまま
