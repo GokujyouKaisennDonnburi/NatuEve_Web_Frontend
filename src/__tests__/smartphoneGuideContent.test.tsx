@@ -12,6 +12,10 @@ import {
 
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+const SAMSUNG_UA =
+  "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/122.0.0.0 Mobile Safari/537.36";
+const IOS_CHROME_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.0.0 Mobile/15E148 Safari/604.1";
 const PC_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
@@ -63,7 +67,12 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
   it("スタンドアロン表示では追加済み画面を出す", async () => {
     setMatchMedia(true);
 
-    render(<SmartphoneGuideContent initialView="android" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="android-chrome"
+      />,
+    );
 
     expect(await screen.findByText("追加済みです")).toBeInTheDocument();
     expect(
@@ -81,7 +90,12 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
   it("スタンドアロンでなければ従来の案内を出す", async () => {
     setUserAgent(PC_UA);
 
-    render(<SmartphoneGuideContent initialView="pc" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="pc"
+        initialBrowser="other-browser"
+      />,
+    );
 
     // プラットフォーム判定はマウント後に行われるため、確定するまで待ってから見る。
     expect(
@@ -96,7 +110,12 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
   });
 
   it("appinstalled を捕捉したら完了画面を出す", async () => {
-    render(<SmartphoneGuideContent initialView="android" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="android-chrome"
+      />,
+    );
 
     await act(async () => {
       window.dispatchEvent(new Event("appinstalled"));
@@ -117,7 +136,12 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
   it("PC では完了状態になっても完了画面を出さない", async () => {
     setUserAgent(PC_UA);
 
-    render(<SmartphoneGuideContent initialView="pc" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="pc"
+        initialBrowser="other-browser"
+      />,
+    );
 
     await act(async () => {
       window.dispatchEvent(new Event("appinstalled"));
@@ -136,7 +160,12 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
   });
 
   it("プロンプトで承諾したら完了画面を出す", async () => {
-    render(<SmartphoneGuideContent initialView="android" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="android-chrome"
+      />,
+    );
 
     // usePwaInstall が捕捉する beforeinstallprompt を後から流す。
     const event = new Event("beforeinstallprompt") as Event & {
@@ -159,7 +188,12 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
   });
 
   it("プロンプトで拒否した場合は従来の案内のままになる", async () => {
-    render(<SmartphoneGuideContent initialView="android" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="android-chrome"
+      />,
+    );
 
     const event = new Event("beforeinstallprompt") as Event & {
       prompt: () => Promise<void>;
@@ -194,7 +228,12 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
     });
     stubGetInstalledRelatedApps(() => Promise.resolve([]));
 
-    render(<SmartphoneGuideContent initialView="android" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="android-chrome"
+      />,
+    );
 
     // 検証完了まで完了画面が出たあと、案内へ戻る。
     expect(
@@ -215,10 +254,103 @@ describe("SmartphoneGuideContent の表示切替（#478）", () => {
       Promise.resolve([{ platform: "webapp", id: "/" }]),
     );
 
-    render(<SmartphoneGuideContent initialView="android" />);
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="android-chrome"
+      />,
+    );
 
     expect(
       await screen.findByText("ホーム画面に追加しました"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("SmartphoneGuideContent の対応ブラウザ判定による開き直し案内（#487）", () => {
+  it("Android で Chrome 以外のときは Android 用の開き直し案内を出す", async () => {
+    setUserAgent(SAMSUNG_UA);
+
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="other-browser"
+      />,
+    );
+
+    expect(
+      await screen.findByText("Chromeで開いてください"),
+    ).toBeInTheDocument();
+  });
+
+  it("iPhone / iPad で Safari 以外のときは iPhone・iPad 用の開き直し案内を出す", async () => {
+    setUserAgent(IOS_CHROME_UA);
+
+    render(
+      <SmartphoneGuideContent
+        initialView="ios"
+        initialBrowser="other-browser"
+      />,
+    );
+
+    expect(
+      await screen.findByText("Safariで開いてください"),
+    ).toBeInTheDocument();
+  });
+
+  it("対応ブラウザでは開き直し案内を出さない", async () => {
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="android-chrome"
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        "表示はChromeのバージョンや使用しているブラウザによって少し違うことがあります。",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Chromeで開いてください"),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("SmartphoneGuideContent の切替リンク（#487）", () => {
+  it("Android 用案内の切替リンクで iPhone・iPad 用案内に切り替わる", async () => {
+    setUserAgent(SAMSUNG_UA);
+
+    render(
+      <SmartphoneGuideContent
+        initialView="android"
+        initialBrowser="other-browser"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "iPhoneの方はこちら" }));
+
+    expect(
+      await screen.findByText("Safariで開いてください"),
+    ).toBeInTheDocument();
+  });
+
+  it("iPhone・iPad 用案内の切替リンクで Android 用案内に切り替わる", async () => {
+    setUserAgent(IOS_CHROME_UA);
+
+    render(
+      <SmartphoneGuideContent
+        initialView="ios"
+        initialBrowser="other-browser"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Androidの方はこちら" }),
+    );
+
+    expect(
+      await screen.findByText("Chromeで開いてください"),
     ).toBeInTheDocument();
   });
 });
