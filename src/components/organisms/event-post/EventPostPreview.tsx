@@ -133,7 +133,8 @@ export function EventPostPreview({
         </span>
       </div>
 
-      {/* 画面上部：見出しカード。主催者はイベント詳細の表に出す */}
+      {/* 画面上部：見出しカード。主催者はイベント詳細の表に出す。
+          この画面のページの見出し（h1）は「イベントを投稿」のため、イベント名は h2 にする */}
       <EventDetailHeader
         event={{
           ...previewEvent,
@@ -142,6 +143,7 @@ export function EventPostPreview({
         status={status}
         imageUrl={imageUrls[0]}
         unoptimized
+        headingLevel="h2"
       />
 
       {/* 詳細 / 活動レポート の切り替えタブと「活動レポートとは」の？ボタン */}
