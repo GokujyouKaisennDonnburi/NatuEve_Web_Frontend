@@ -10,6 +10,10 @@ type AppTooltipProps = {
   label: string;
   side?: "top" | "right" | "bottom" | "left";
   sideOffset?: number;
+  // true の間はツールチップを出さない（子要素は描画したまま）
+  disabled?: boolean;
+  // 吹き出しの見た目の追加（長い文の最大幅など）
+  className?: string;
 };
 
 // アプリ共通のツールチップコンポーネント(矢印なし用に調整)
@@ -18,10 +22,12 @@ export function AppTooltip({
   label,
   side = "left",
   sideOffset = 8,
+  disabled = false,
+  className,
 }: Readonly<AppTooltipProps>) {
   return (
     <TooltipPrimitive.Provider delayDuration={150}>
-      <TooltipPrimitive.Root>
+      <TooltipPrimitive.Root open={disabled ? false : undefined}>
         <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
 
         <TooltipPrimitive.Portal>
@@ -43,6 +49,7 @@ export function AppTooltip({
               "data-[side=left]:slide-in-from-right-2",
               "data-[side=right]:slide-in-from-left-2",
               "data-[side=top]:slide-in-from-bottom-2",
+              className,
             )}
           >
             {label}

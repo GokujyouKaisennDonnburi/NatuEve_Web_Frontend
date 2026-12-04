@@ -2,6 +2,8 @@ import { EventItemBadge } from "@/components/molecules/EventItemBadge";
 import { SurfaceCard } from "@/components/molecules/SurfaceCard";
 import { EVENT_DETAIL_INFO_SECTION_LABEL } from "@/components/molecules/event-detail/eventDetailTocSections";
 import { CardContent } from "@/components/ui/card";
+import { formatFullDateTime } from "@/utils/date";
+import { formatEventCost } from "@/utils/format";
 import type { EventDetailType } from "./types";
 
 // イベント情報表コンポーネントのプロパティ型定義
@@ -20,37 +22,6 @@ type EventInfoTableProps = {
     | "items"
     | "capacity"
   >;
-};
-
-// RFC3339 の日時文字列を日本時間の表示用文字列へ整形する。
-// 空文字や不正な日時の場合は「—」を返す（プレビュー表示時を想定）。
-const formatDateTime = (value: string): string => {
-  if (!value.trim()) {
-    return "—";
-  }
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return "—";
-  }
-  return parsed.toLocaleString("ja-JP", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Tokyo",
-  });
-};
-
-// 参加費1件分を表示用に整形する。
-// 金額が0円のときは「無料」と表示し、カテゴリが未入力のときは金額だけを表示する。
-const formatCost = ({
-  category,
-  cost,
-}: EventDetailType["costs"][number]): string => {
-  const amount = cost === 0 ? "無料" : `${cost.toLocaleString("ja-JP")}円`;
-  const label = category.trim();
-  return label ? `${label}：${amount}` : amount;
 };
 
 // イベント情報表コンポーネント
@@ -83,7 +54,7 @@ export function EventInfoTable({ event }: Readonly<EventInfoTableProps>) {
                     開催日時
                   </th>
                   <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
-                    {formatDateTime(event.eventDate)}
+                    {formatFullDateTime(event.eventDate)}
                   </td>
                 </tr>
 
@@ -93,7 +64,7 @@ export function EventInfoTable({ event }: Readonly<EventInfoTableProps>) {
                     終了日時
                   </th>
                   <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
-                    {formatDateTime(event.endDate)}
+                    {formatFullDateTime(event.endDate)}
                   </td>
                 </tr>
 
@@ -105,7 +76,7 @@ export function EventInfoTable({ event }: Readonly<EventInfoTableProps>) {
                   <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
                     {/* 締切なしのイベントは applicationDeadline が空のため「なし」を表示する */}
                     {event.applicationDeadline
-                      ? formatDateTime(event.applicationDeadline)
+                      ? formatFullDateTime(event.applicationDeadline)
                       : "なし"}
                   </td>
                 </tr>
@@ -131,7 +102,7 @@ export function EventInfoTable({ event }: Readonly<EventInfoTableProps>) {
                       <ul className="space-y-1">
                         {event.costs.map((cost) => (
                           <li key={`${cost.category}-${cost.cost}`}>
-                            {formatCost(cost)}
+                            {formatEventCost(cost)}
                           </li>
                         ))}
                       </ul>
