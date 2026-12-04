@@ -87,6 +87,53 @@ describe("useEventListFilters", () => {
     expect(result.current.expandedPrefectures).toEqual([]);
   });
 
+  it("同じ内容で再度適用しても適用済みの配列参照は変わらない(同じクエリでの再取得を防ぐ)", () => {
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+
+    act(() => {
+      result.current.handleTagSelect("tag-1");
+    });
+    act(() => {
+      result.current.applyConditions();
+    });
+    const appliedOnce = result.current.appliedTagIds;
+
+    act(() => {
+      result.current.applyConditions();
+    });
+
+    expect(result.current.appliedTagIds).toBe(appliedOnce);
+  });
+
+  it("地域を何も変更せずに再度適用しても適用済みの配列参照は変わらない", () => {
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+
+    act(() => {
+      result.current.setSelectedPrefectures(["兵庫県"]);
+    });
+    act(() => {
+      result.current.applyRegions();
+    });
+    const appliedOnce = result.current.appliedPrefectures;
+
+    act(() => {
+      result.current.applyRegions();
+    });
+
+    expect(result.current.appliedPrefectures).toBe(appliedOnce);
+  });
+
+  it("適用済みが空のままクリアしても適用済みの配列参照は変わらない", () => {
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+    const beforeClear = result.current.appliedTagIds;
+
+    act(() => {
+      result.current.clearConditions();
+    });
+
+    expect(result.current.appliedTagIds).toBe(beforeClear);
+  });
+
   it("地域のクリアでは地域のみがリセットされ、条件のドラフトは残る", () => {
     const onResetPage = vi.fn();
     const { result } = renderHook(() =>

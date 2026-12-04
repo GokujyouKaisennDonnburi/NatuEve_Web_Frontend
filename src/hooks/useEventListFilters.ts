@@ -15,6 +15,10 @@ type UseEventListFiltersOptions = {
   onResetPage?: () => void;
 };
 
+// 順序に関係なく配列の内容が一致するかを返す
+const sameMembers = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((value) => b.includes(value));
+
 // イベント一覧の絞り込みフィルターを管理するフック。
 // モーダルで選択するドラフトと、「絞り込み」押下で反映される適用済みの
 // 2段階で状態を持ち、ドラフトはモーダルを閉じても保持される。
@@ -106,38 +110,76 @@ export function useEventListFilters({
   const openFilterModal = useCallback(() => setIsFilterModalOpen(true), []);
   const closeFilterModal = useCallback(() => setIsFilterModalOpen(false), []);
 
-  // 地域モーダルの「絞り込み」押下: 地域のドラフトを適用済みへ反映して閉じる
+  // 地域モーダルの「絞り込み」押下: 地域のドラフトを適用済みへ反映して閉じる。
+  // 適用済み state の参照は useEventList の再取得の依存のため、
+  // 内容が変わらない適用では state を更新せず、同じクエリの再取得を防ぐ
   const applyRegions = useCallback(() => {
-    setAppliedRegions(selectedRegions);
-    setAppliedPrefectures(selectedPrefectures);
-    setAppliedCities(selectedCities);
+    const unchanged =
+      sameMembers(appliedRegions, selectedRegions) &&
+      sameMembers(appliedPrefectures, selectedPrefectures) &&
+      sameMembers(appliedCities, selectedCities);
+    if (!unchanged) {
+      setAppliedRegions(selectedRegions);
+      setAppliedPrefectures(selectedPrefectures);
+      setAppliedCities(selectedCities);
+    }
     setIsRegionModalOpen(false);
     onResetPage?.();
-  }, [selectedRegions, selectedPrefectures, selectedCities, onResetPage]);
+  }, [
+    appliedRegions,
+    appliedPrefectures,
+    appliedCities,
+    selectedRegions,
+    selectedPrefectures,
+    selectedCities,
+    onResetPage,
+  ]);
 
-  // 地域モーダルの「クリア」押下: 地域の選択をドラフト・適用済みともにリセットする
+  // 地域モーダルの「クリア」押下: 地域の選択をドラフト・適用済みともにリセットする。
+  // 適用済みが既に空のときは state を更新せず、再取得を防ぐ
   const clearRegions = useCallback(() => {
     setSelectedRegions([]);
     setSelectedPrefectures([]);
     setSelectedCities([]);
     setExpandedRegions([]);
     setExpandedPrefectures([]);
-    setAppliedRegions([]);
-    setAppliedPrefectures([]);
-    setAppliedCities([]);
+    if (
+      appliedRegions.length > 0 ||
+      appliedPrefectures.length > 0 ||
+      appliedCities.length > 0
+    ) {
+      setAppliedRegions([]);
+      setAppliedPrefectures([]);
+      setAppliedCities([]);
+    }
     onResetPage?.();
-  }, [onResetPage]);
+  }, [appliedRegions, appliedPrefectures, appliedCities, onResetPage]);
 
-  // 絞り込みモーダルの「絞り込み」押下: 条件のドラフトを適用済みへ反映して閉じる
+  // 絞り込みモーダルの「絞り込み」押下: 条件のドラフトを適用済みへ反映して閉じる。
+  // 適用済み state の参照は useEventList の再取得の依存のため、
+  // 内容が変わらない適用では state を更新せず、同じクエリの再取得を防ぐ
   const applyConditions = useCallback(() => {
-    setAppliedTagIds(selectedTagIds);
-    setAppliedStatuses(selectedStatuses);
-    setAppliedFreeOnly(freeOnly);
-    setAppliedMinPrice(minPrice);
-    setAppliedMaxPrice(maxPrice);
+    const unchanged =
+      sameMembers(appliedTagIds, selectedTagIds) &&
+      sameMembers(appliedStatuses, selectedStatuses) &&
+      appliedFreeOnly === freeOnly &&
+      appliedMinPrice === minPrice &&
+      appliedMaxPrice === maxPrice;
+    if (!unchanged) {
+      setAppliedTagIds(selectedTagIds);
+      setAppliedStatuses(selectedStatuses);
+      setAppliedFreeOnly(freeOnly);
+      setAppliedMinPrice(minPrice);
+      setAppliedMaxPrice(maxPrice);
+    }
     setIsFilterModalOpen(false);
     onResetPage?.();
   }, [
+    appliedTagIds,
+    appliedStatuses,
+    appliedFreeOnly,
+    appliedMinPrice,
+    appliedMaxPrice,
     selectedTagIds,
     selectedStatuses,
     freeOnly,
@@ -146,21 +188,37 @@ export function useEventListFilters({
     onResetPage,
   ]);
 
-  // 絞り込みモーダルの「クリア」押下: タグ・開催状態・価格の選択をドラフト・適用済みともにリセットする
+  // 絞り込みモーダルの「クリア」押下: タグ・開催状態・価格の選択をドラフト・適用済みともにリセットする。
+  // 適用済みが既に空のときは state を更新せず、再取得を防ぐ
   const clearConditions = useCallback(() => {
     setSelectedTagIds([]);
     setSelectedStatuses([]);
     setFreeOnly(false);
     setMinPrice(undefined);
     setMaxPrice(undefined);
-    setAppliedTagIds([]);
-    setAppliedStatuses([]);
-    setAppliedFreeOnly(false);
-    setAppliedMinPrice(undefined);
-    setAppliedMaxPrice(undefined);
+    if (
+      appliedTagIds.length > 0 ||
+      appliedStatuses.length > 0 ||
+      appliedFreeOnly ||
+      appliedMinPrice !== undefined ||
+      appliedMaxPrice !== undefined
+    ) {
+      setAppliedTagIds([]);
+      setAppliedStatuses([]);
+      setAppliedFreeOnly(false);
+      setAppliedMinPrice(undefined);
+      setAppliedMaxPrice(undefined);
+    }
     setTagFilterKey((prev) => prev + 1);
     onResetPage?.();
-  }, [onResetPage]);
+  }, [
+    appliedTagIds,
+    appliedStatuses,
+    appliedFreeOnly,
+    appliedMinPrice,
+    appliedMaxPrice,
+    onResetPage,
+  ]);
 
   return {
     // モーダルの開閉
