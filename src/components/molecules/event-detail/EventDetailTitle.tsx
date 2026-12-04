@@ -6,6 +6,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 // この行数までは省略せずに全文を表示する
 const MAX_FULL_LINES = 3;
+// 省略するときに見出しへ付けるクラス（2行で省略）
+const CLAMPED_CLASS = "line-clamp-2";
 
 // 文字の高さと行の高さから、折り返し後の行数を求める。
 // 小数の誤差で行数がずれないよう四捨五入する。行の高さが取れないときは 0 を返す。
@@ -50,8 +52,19 @@ export function EventDetailTitle({
 
     // line-clamp で隠れた行も scrollHeight には含まれるため、省略中でも全文の行数を測れる
     const update = () => {
+      // 隠されている間（hidden・display:none）は高さが 0 になり行数を測れないため、判定を変えない。
+      // 変えると、表示に戻ったときに省略していない高さで一度描画され、表示位置がずれる。
+      if (el.scrollHeight === 0) {
+        return;
+      }
       const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
-      setClamped(countTextLines(el.scrollHeight, lineHeight) > MAX_FULL_LINES);
+      const next = countTextLines(el.scrollHeight, lineHeight) > MAX_FULL_LINES;
+      // state の反映は、同じ描画の layout effect がすべて終わった後になる。
+      // 入力⇄プレビューの切替のように親の layout effect が高さを基に表示位置を合わせる画面で、
+      // 省略前の高さで計算されないよう、省略のクラスはここで DOM に直接付け外しする
+      // （再描画後の className も同じ値になる）。
+      el.classList.toggle(CLAMPED_CLASS, next);
+      setClamped(next);
     };
 
     update();
@@ -78,7 +91,7 @@ export function EventDetailTitle({
         ref={headingRef}
         className={cn(
           "text-2xl leading-8 font-extrabold text-slate-900 [overflow-wrap:anywhere] [word-break:auto-phrase] lg:text-[32px] lg:leading-10",
-          clamped && "line-clamp-2",
+          clamped && CLAMPED_CLASS,
         )}
       >
         {title}
