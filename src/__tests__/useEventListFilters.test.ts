@@ -1,0 +1,102 @@
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { useEventListFilters } from "@/hooks/useEventListFilters";
+
+// 絞り込みフィルターのドラフト→適用済みの2段階の状態遷移と、
+// 地域・条件の適用/クリアが互いの項目に影響しないことを検証する。
+describe("useEventListFilters", () => {
+  it("地域の適用でドラフトが適用済みへ反映され、モーダルが閉じて1ページ目へ戻る", () => {
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() => useEventListFilters({ onResetPage }));
+
+    act(() => {
+      result.current.openRegionModal();
+      result.current.setSelectedRegions(["近畿"]);
+      result.current.setSelectedPrefectures(["大阪府"]);
+      result.current.setSelectedCities(["大阪府大阪市"]);
+    });
+    act(() => {
+      result.current.applyRegions();
+    });
+
+    // 適用済みの地域(地方)は戻り値に含めないため、選択数(最上位の近畿のみ)で検証する
+    expect(result.current.regionFilterCount).toBe(1);
+    expect(result.current.appliedPrefectures).toEqual(["大阪府"]);
+    expect(result.current.appliedCities).toEqual(["大阪府大阪市"]);
+    expect(result.current.isRegionModalOpen).toBe(false);
+    expect(onResetPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("条件の適用でタグ・開催状態・価格のドラフトが適用済みへ反映され、件数に数えられる", () => {
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() => useEventListFilters({ onResetPage }));
+
+    act(() => {
+      result.current.openFilterModal();
+      result.current.handleTagSelect("tag-1");
+      result.current.handleTagSelect("tag-2");
+      result.current.setSelectedStatuses(["upcoming"]);
+      result.current.setFreeOnly(true);
+      result.current.setMinPrice(100);
+    });
+    act(() => {
+      result.current.applyConditions();
+    });
+
+    expect(result.current.appliedTagIds).toEqual(["tag-1", "tag-2"]);
+    expect(result.current.appliedStatuses).toEqual(["upcoming"]);
+    // 適用済みの価格系・無料のみは戻り値に含めないため、
+    // 条件数(タグ2+開催状態1+無料のみ1+価格1)で検証する
+    expect(result.current.conditionFilterCount).toBe(5);
+    expect(result.current.isFilterModalOpen).toBe(false);
+    expect(onResetPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("モーダルを閉じてもドラフトは保持される", () => {
+    const { result } = renderHook(() => useEventListFilters());
+
+    act(() => {
+      result.current.openRegionModal();
+      result.current.setSelectedRegions(["近畿"]);
+      result.current.closeRegionModal();
+    });
+
+    expect(result.current.selectedRegions).toEqual(["近畿"]);
+  });
+
+  it("地域のクリアでは地域のみがリセットされ、条件のドラフトは残る", () => {
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() => useEventListFilters({ onResetPage }));
+
+    act(() => {
+      result.current.setSelectedRegions(["近畿"]);
+      result.current.handleTagSelect("tag-1");
+    });
+    act(() => {
+      result.current.clearRegions();
+    });
+
+    expect(result.current.selectedRegions).toEqual([]);
+    expect(result.current.regionFilterCount).toBe(0);
+    expect(result.current.selectedTagIds).toEqual(["tag-1"]);
+    expect(onResetPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("条件のクリアでは条件のみがリセットされ、タグ表示のリセットキーが更新される", () => {
+    const { result } = renderHook(() => useEventListFilters());
+
+    act(() => {
+      result.current.handleTagSelect("tag-1");
+      result.current.setSelectedRegions(["近畿"]);
+    });
+    act(() => {
+      result.current.clearConditions();
+    });
+
+    expect(result.current.selectedTagIds).toEqual([]);
+    expect(result.current.appliedTagIds).toEqual([]);
+    expect(result.current.selectedRegions).toEqual(["近畿"]);
+    expect(result.current.tagFilterKey).toBe(1);
+  });
+});

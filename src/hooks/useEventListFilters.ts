@@ -1,0 +1,185 @@
+"use client";
+
+import {
+  countAppliedConditions,
+  countRegionSelections,
+} from "@/utils/eventFilterCount";
+import { useCallback, useState } from "react";
+
+type UseEventListFiltersOptions = {
+  // フィルターの適用・クリア時に一覧を1ページ目へ戻すためのコールバック。
+  // ページ側で currentPage を管理しているため、更新を委譲してもらう
+  onResetPage?: () => void;
+};
+
+// イベント一覧の絞り込みフィルターを管理するフック。
+// モーダルで選択するドラフトと、「絞り込み」押下で反映される適用済みの
+// 2段階で状態を持ち、ドラフトはモーダルを閉じても保持される。
+// 地域選択モーダル・絞り込みモーダルの開閉と、適用・クリアの操作も提供する。
+// 適用済みのうち appliedRegions と価格系は API リクエストには使わないが、
+// 地域ボタン・絞り込みボタンの選択数表示のために保持する。
+export function useEventListFilters({
+  onResetPage,
+}: Readonly<UseEventListFiltersOptions> = {}) {
+  // 地域選択モーダル・絞り込みモーダルの開閉
+  const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+
+  // 絞り込みフィルターの状態（ドラフト: モーダルでの選択状態。閉じても保持される）
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
+  const [selectedPrefectures, setSelectedPrefectures] = useState<string[]>([]);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [expandedRegions, setExpandedRegions] = useState<string[]>([]);
+  const [expandedPrefectures, setExpandedPrefectures] = useState<string[]>([]);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [freeOnly, setFreeOnly] = useState(false);
+  const [minPrice, setMinPrice] = useState<number | undefined>(undefined);
+  const [maxPrice, setMaxPrice] = useState<number | undefined>(undefined);
+
+  // 絞り込みフィルターの状態（適用済み: 「絞り込み」押下で反映され、APIリクエストに使われる）
+  const [appliedTagIds, setAppliedTagIds] = useState<string[]>([]);
+  const [appliedStatuses, setAppliedStatuses] = useState<string[]>([]);
+  const [appliedRegions, setAppliedRegions] = useState<string[]>([]);
+  const [appliedPrefectures, setAppliedPrefectures] = useState<string[]>([]);
+  const [appliedCities, setAppliedCities] = useState<string[]>([]);
+  const [appliedFreeOnly, setAppliedFreeOnly] = useState(false);
+  const [appliedMinPrice, setAppliedMinPrice] = useState<number | undefined>(
+    undefined,
+  );
+  const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | undefined>(
+    undefined,
+  );
+
+  // TagFilter の選択チップをリセットした状態へ戻すためのキー
+  const [tagFilterKey, setTagFilterKey] = useState(0);
+
+  // 地域ボタンと絞り込みボタンの表示に使う、適用済みの選択数
+  const regionFilterCount = countRegionSelections({
+    regions: appliedRegions,
+    prefectures: appliedPrefectures,
+    cities: appliedCities,
+  });
+  const conditionFilterCount = countAppliedConditions({
+    tagIds: appliedTagIds,
+    statuses: appliedStatuses,
+    freeOnly: appliedFreeOnly,
+    minPrice: appliedMinPrice,
+    maxPrice: appliedMaxPrice,
+  });
+
+  // タグの選択/解除を処理する
+  const handleTagSelect = useCallback((id: string) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id],
+    );
+  }, []);
+
+  // モーダルの effect 依存が毎レンダー変化しないよう、開閉処理は安定参照で渡す
+  const openRegionModal = useCallback(() => setIsRegionModalOpen(true), []);
+  const closeRegionModal = useCallback(() => setIsRegionModalOpen(false), []);
+  const openFilterModal = useCallback(() => setIsFilterModalOpen(true), []);
+  const closeFilterModal = useCallback(() => setIsFilterModalOpen(false), []);
+
+  // 地域モーダルの「絞り込み」押下: 地域のドラフトを適用済みへ反映して閉じる
+  const applyRegions = useCallback(() => {
+    setAppliedRegions(selectedRegions);
+    setAppliedPrefectures(selectedPrefectures);
+    setAppliedCities(selectedCities);
+    setIsRegionModalOpen(false);
+    onResetPage?.();
+  }, [selectedRegions, selectedPrefectures, selectedCities, onResetPage]);
+
+  // 地域モーダルの「クリア」押下: 地域の選択をドラフト・適用済みともにリセットする
+  const clearRegions = useCallback(() => {
+    setSelectedRegions([]);
+    setSelectedPrefectures([]);
+    setSelectedCities([]);
+    setExpandedRegions([]);
+    setExpandedPrefectures([]);
+    setAppliedRegions([]);
+    setAppliedPrefectures([]);
+    setAppliedCities([]);
+    onResetPage?.();
+  }, [onResetPage]);
+
+  // 絞り込みモーダルの「絞り込み」押下: 条件のドラフトを適用済みへ反映して閉じる
+  const applyConditions = useCallback(() => {
+    setAppliedTagIds(selectedTagIds);
+    setAppliedStatuses(selectedStatuses);
+    setAppliedFreeOnly(freeOnly);
+    setAppliedMinPrice(minPrice);
+    setAppliedMaxPrice(maxPrice);
+    setIsFilterModalOpen(false);
+    onResetPage?.();
+  }, [
+    selectedTagIds,
+    selectedStatuses,
+    freeOnly,
+    minPrice,
+    maxPrice,
+    onResetPage,
+  ]);
+
+  // 絞り込みモーダルの「クリア」押下: タグ・開催状態・価格の選択をドラフト・適用済みともにリセットする
+  const clearConditions = useCallback(() => {
+    setSelectedTagIds([]);
+    setSelectedStatuses([]);
+    setFreeOnly(false);
+    setMinPrice(undefined);
+    setMaxPrice(undefined);
+    setAppliedTagIds([]);
+    setAppliedStatuses([]);
+    setAppliedFreeOnly(false);
+    setAppliedMinPrice(undefined);
+    setAppliedMaxPrice(undefined);
+    setTagFilterKey((prev) => prev + 1);
+    onResetPage?.();
+  }, [onResetPage]);
+
+  return {
+    // モーダルの開閉
+    isRegionModalOpen,
+    openRegionModal,
+    closeRegionModal,
+    isFilterModalOpen,
+    openFilterModal,
+    closeFilterModal,
+    // 地域のドラフト
+    selectedRegions,
+    setSelectedRegions,
+    selectedPrefectures,
+    setSelectedPrefectures,
+    selectedCities,
+    setSelectedCities,
+    expandedRegions,
+    setExpandedRegions,
+    expandedPrefectures,
+    setExpandedPrefectures,
+    // 条件のドラフト
+    selectedTagIds,
+    handleTagSelect,
+    selectedStatuses,
+    setSelectedStatuses,
+    freeOnly,
+    setFreeOnly,
+    minPrice,
+    setMinPrice,
+    maxPrice,
+    setMaxPrice,
+    tagFilterKey,
+    // 適用・クリア
+    applyRegions,
+    clearRegions,
+    applyConditions,
+    clearConditions,
+    // ボタン表示用の適用済み選択数
+    regionFilterCount,
+    conditionFilterCount,
+    // 一覧取得に使う適用済みの状態
+    appliedTagIds,
+    appliedStatuses,
+    appliedPrefectures,
+    appliedCities,
+  };
+}
