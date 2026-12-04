@@ -8,17 +8,9 @@ import {
   EventDetailTabs,
   eventDetailTabId,
 } from "@/components/molecules/event-detail/EventDetailTabs";
-import {
-  EVENT_DETAIL_ATTACHMENTS_SECTION_ID,
-  EVENT_DETAIL_INFO_SECTION_ID,
-  EVENT_DETAIL_OVERVIEW_SECTION_ID,
-} from "@/components/molecules/event-detail/eventDetailTocSections";
-import { EventInfoTable } from "@/components/molecules/event-detail/EventInfoTable";
-import { EventPdfList } from "@/components/molecules/event-detail/EventPdfList";
+import { EventDetailInfoPanel } from "@/components/molecules/event-detail/EventDetailInfoPanel";
 import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
-import { SurfaceCard } from "@/components/molecules/SurfaceCard";
-import { CardContent } from "@/components/ui/card";
 import type { EventPostFormState } from "@/hooks/useEventPostForm";
 import { buildLocation } from "@/utils/regionSearch";
 import { resolveEventStatus } from "@/utils/eventStatus";
@@ -129,7 +121,6 @@ export function EventPostPreview({
       filename: file.name,
     }));
   }, [formState.eventDocuments, pdfUrls]);
-  const hasPdf = pdfItems.length > 0;
 
   return (
     // スマホは枠の余白を詰め、見出しカードと表の幅を確保する（レポート投稿のプレビューと同じ余白）
@@ -165,40 +156,14 @@ export function EventPostPreview({
       </div>
 
       {activeTab === "detail" ? (
-        <div
-          role="tabpanel"
-          aria-labelledby={eventDetailTabId("detail")}
-          className="min-w-0 flex-1 space-y-6"
-        >
-          {/* イベント概要 */}
-          <section
-            id={EVENT_DETAIL_OVERVIEW_SECTION_ID}
-            className="scroll-mt-24"
-          >
-            <SurfaceCard>
-              <CardContent>
-                <h2 className="section-title">イベント概要</h2>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-                  {previewEvent.description || "（概要未入力）"}
-                </p>
-              </CardContent>
-            </SurfaceCard>
-          </section>
-
-          {/* イベント詳細 */}
-          <section id={EVENT_DETAIL_INFO_SECTION_ID} className="scroll-mt-24">
-            <EventInfoTable event={previewEvent} />
-          </section>
-
-          {/* 添付資料 */}
-          {hasPdf ? (
-            <section
-              id={EVENT_DETAIL_ATTACHMENTS_SECTION_ID}
-              className="scroll-mt-24"
-            >
-              <EventPdfList pdfItems={pdfItems} />
-            </section>
-          ) : null}
+        // イベント概要・イベント詳細の表・添付資料（イベント詳細と共通）。
+        // 主催者欄は、押すと入力中の内容が消えるためリンクにしない。
+        <div role="tabpanel" aria-labelledby={eventDetailTabId("detail")}>
+          <EventDetailInfoPanel
+            event={previewEvent}
+            pdfItems={pdfItems}
+            emptyDescription="（概要未入力）"
+          />
         </div>
       ) : (
         // 活動レポート（投稿前のため、参加者に表示されるのと同じ予告を出す）
