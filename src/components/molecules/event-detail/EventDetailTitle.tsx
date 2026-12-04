@@ -25,6 +25,7 @@ type EventDetailTitleProps = {
 // イベント詳細の見出しカードのタイトル。
 // 3行に収まるときは全文を表示し、4行以上になるときは2行目の末尾を「…」にして、
 // マウスオーバーで全文を出す（title 属性）。見た目だけの省略のため、読み上げは常に全文になる。
+// title 属性はタッチ操作・キーボード操作では出ないため、スマホでは全文を見る手段が無い（意図的に許容している）。
 export function EventDetailTitle({ title }: Readonly<EventDetailTitleProps>) {
   const [clamped, setClamped] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
