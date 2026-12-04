@@ -1,4 +1,5 @@
 import { FilterIconButton } from "@/components/atoms/FilterIconButton";
+import { FilterPillButton } from "@/components/atoms/FilterPillButton";
 import { SortButton, type SortOption } from "@/components/atoms/SortButton";
 import { SearchBar } from "@/components/molecules/SearchBar";
 import type { Ref } from "react";
@@ -6,6 +7,10 @@ import type { Ref } from "react";
 type EventListControlsProps = {
   searchInitialValue: string;
   onSearch: (query: string) => void;
+  // 「地域」ボタンの押下で地域選択モーダルを開く
+  onRegionClick: () => void;
+  // 地域の適用済み選択数。「地域（2）」のようにボタンに表示する
+  regionFilterCount: number;
   sortOptions: SortOption[];
   sortValue: SortOption["value"];
   onSortChange: (value: string) => void;
@@ -32,6 +37,8 @@ type EventListControlsProps = {
 export function EventListControls({
   searchInitialValue,
   onSearch,
+  onRegionClick,
+  regionFilterCount,
   sortOptions,
   sortValue,
   onSortChange,
@@ -54,6 +61,14 @@ export function EventListControls({
             onSearch={onSearch}
             initialValue={searchInitialValue}
             className="w-full"
+            // 地域ボタンは入力欄と検索ボタンの間に置く
+            actions={
+              <FilterPillButton
+                label="地域"
+                count={regionFilterCount}
+                onClick={onRegionClick}
+              />
+            }
           />
         </div>
         <div className="pointer-events-auto flex w-full items-center justify-between gap-3 desktop:w-auto desktop:shrink-0 desktop:justify-end">

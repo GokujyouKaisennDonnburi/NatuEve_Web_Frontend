@@ -4,12 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 type SearchBarProps = {
   onSearch: (query: string) => void;
   initialValue?: string;
   placeholder?: string;
+  // 入力欄と検索ボタンの間に差し込む要素(イベント一覧では「地域」ボタン)。
+  // 省略した場合は検索ボタンのみの従来の見た目になる
+  actions?: ReactNode;
   className?: string;
 };
 
@@ -17,6 +20,7 @@ export function SearchBar({
   onSearch,
   initialValue = "",
   placeholder = "キーワード・主催者名・場所で探す（例: ホタル、干潟）",
+  actions,
   className = "",
 }: Readonly<SearchBarProps>) {
   const inputId = useId();
@@ -66,6 +70,10 @@ export function SearchBar({
           autoComplete="off"
         />
       </div>
+      {/* actions は検索ボタンと同じく幅を固定するため、入力欄はflex-1の範囲で縮む */}
+      {actions && (
+        <div className="mr-[10px] flex shrink-0 items-center">{actions}</div>
+      )}
       <Button
         type="button"
         onClick={submitSearch}

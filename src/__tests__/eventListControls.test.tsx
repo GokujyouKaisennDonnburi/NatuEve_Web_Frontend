@@ -10,6 +10,8 @@ const sortOptions = [
 const createProps = () => ({
   searchInitialValue: "",
   onSearch: vi.fn(),
+  onRegionClick: vi.fn(),
+  regionFilterCount: 0,
   sortOptions,
   sortValue: "event_date",
   onSortChange: vi.fn(),
@@ -71,6 +73,31 @@ describe("EventListControls", () => {
     fireEvent.click(screen.getByRole("button", { name: "絞り込み" }));
 
     expect(props.onFilterToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("地域ボタン押下で onRegionClick が呼ばれる", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "地域" }));
+
+    expect(props.onRegionClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("地域の選択数が 0 のとき地域ボタンは件数を表示しない", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    expect(screen.getByRole("button", { name: "地域" })).toBeInTheDocument();
+  });
+
+  it("地域の選択数が 1 以上のとき地域ボタンに件数を表示する", () => {
+    const props = createProps();
+    render(<EventListControls {...props} regionFilterCount={2} />);
+
+    expect(
+      screen.getByRole("button", { name: "地域（2）" }),
+    ).toBeInTheDocument();
   });
 
   it("絞り込みボタンがドロワーと aria-controls で関連付けられる", () => {

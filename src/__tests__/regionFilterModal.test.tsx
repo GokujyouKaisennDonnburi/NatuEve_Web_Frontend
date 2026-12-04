@@ -1,0 +1,84 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
+
+const createProps = () => ({
+  isOpen: true,
+  onOpenChange: vi.fn(),
+  selectedRegions: [] as string[],
+  selectedPrefectures: [] as string[],
+  selectedCities: [] as string[],
+  onRegionsChange: vi.fn(),
+  onPrefecturesChange: vi.fn(),
+  onCitiesChange: vi.fn(),
+  expandedRegions: [] as string[],
+  expandedPrefectures: [] as string[],
+  onToggleRegion: vi.fn(),
+  onTogglePrefecture: vi.fn(),
+  onClear: vi.fn(),
+  onApply: vi.fn(),
+});
+
+// 地域選択モーダルの容器としての挙動を検証する。
+// 中身の地域ツリーの操作は RegionFilter、開閉の操作性は useModalDialog の確認に委ねるため、
+// ここではページから渡されたハンドラーへの委譲と開閉表示のみを確認する。
+describe("RegionFilterModal", () => {
+  it("isOpen=false では何も表示しない", () => {
+    const props = createProps();
+    render(<RegionFilterModal {...props} isOpen={false} />);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("閉じるボタン押下で onOpenChange に false が渡される", () => {
+    const props = createProps();
+    render(<RegionFilterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "地域を閉じる" }));
+
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("Escape 押下で onOpenChange に false が渡される", () => {
+    const props = createProps();
+    render(<RegionFilterModal {...props} />);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("クリアボタン押下で onClear が呼ばれる", () => {
+    const props = createProps();
+    render(<RegionFilterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "クリア" }));
+
+    expect(props.onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("絞り込みボタン押下で onApply が呼ばれる", () => {
+    const props = createProps();
+    render(<RegionFilterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "絞り込み" }));
+
+    expect(props.onApply).toHaveBeenCalledTimes(1);
+  });
+
+  it("地域ツリーの選択状態が RegionFilter に渡る", () => {
+    const props = createProps();
+    render(
+      <RegionFilterModal
+        {...props}
+        expandedRegions={["近畿"]}
+        selectedPrefectures={["大阪府"]}
+      />,
+    );
+
+    // 展開された地方に含まれる都道府県のチェック状態が反映される
+    const osakaCheckbox = screen.getByRole("checkbox", { name: "大阪府" });
+    expect(osakaCheckbox).toHaveAttribute("data-state", "checked");
+  });
+});

@@ -6,10 +6,12 @@ import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterDrawer } from "@/components/organisms/FilterDrawer";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
+import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
 import { useEventList } from "@/hooks/useEventList";
 import { useStickyClip } from "@/hooks/useStickyClip";
 import { useTags } from "@/hooks/useTags";
 import type { TagItem } from "@/types/tag";
+import { countRegionSelections } from "@/utils/eventFilterCount";
 import { useMemo, useRef, useState, useCallback } from "react";
 
 type SortBy = "created_at" | "event_date";
@@ -24,6 +26,7 @@ export default function EventListPage() {
   const [sortBy, setSortBy] = useState<SortBy>("event_date");
   const [currentPage, setCurrentPage] = useState(1);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
   // 適用済みの検索クエリ。SearchBar の onSearch（検索ボタン押下 / Enter）でのみ更新されるため、
   // 入力中の値では API は呼ばれない
   const [searchQuery, setSearchQuery] = useState("");
@@ -42,8 +45,10 @@ export default function EventListPage() {
   const [maxPrice, setMaxPrice] = useState<number | undefined>(undefined);
 
   // 絞り込みフィルターの状態（適用済み: 「絞り込み」押下で反映され、APIリクエストに使われる）
+  // appliedRegions は API リクエストには使わないが、地域ボタンの選択数表示のために保持する
   const [appliedTagIds, setAppliedTagIds] = useState<string[]>([]);
   const [appliedStatuses, setAppliedStatuses] = useState<string[]>([]);
+  const [appliedRegions, setAppliedRegions] = useState<string[]>([]);
   const [appliedPrefectures, setAppliedPrefectures] = useState<string[]>([]);
   const [appliedCities, setAppliedCities] = useState<string[]>([]);
 
@@ -70,6 +75,17 @@ export default function EventListPage() {
 
   // FilterDrawer の effect 依存が毎レンダー変化しないよう、クローズ処理は安定参照で渡す
   const handleCloseFilter = useCallback(() => setIsFilterOpen(false), []);
+  const handleCloseRegionModal = useCallback(
+    () => setIsRegionModalOpen(false),
+    [],
+  );
+
+  // 地域ボタンの表示に使う、適用済みの地域選択数
+  const regionFilterCount = countRegionSelections({
+    regions: appliedRegions,
+    prefectures: appliedPrefectures,
+    cities: appliedCities,
+  });
 
   // 現在表示中のイベントから使用頻度の高いタグ順に算出する
   const frequentTags = useMemo(() => {
@@ -123,6 +139,7 @@ export default function EventListPage() {
     setMaxPrice(undefined);
     setAppliedTagIds([]);
     setAppliedStatuses([]);
+    setAppliedRegions([]);
     setAppliedPrefectures([]);
     setAppliedCities([]);
     setFilterResetKey((prev) => prev + 1);
@@ -145,6 +162,28 @@ export default function EventListPage() {
     setAppliedCities(selectedCities);
     setCurrentPage(1);
     setIsFilterOpen(false);
+  };
+
+  // 地域モーダルの「絞り込み」押下: 地域のドラフトを適用済みへ反映して閉じる
+  const handleApplyRegion = () => {
+    setAppliedRegions(selectedRegions);
+    setAppliedPrefectures(selectedPrefectures);
+    setAppliedCities(selectedCities);
+    setCurrentPage(1);
+    setIsRegionModalOpen(false);
+  };
+
+  // 地域モーダルの「クリア」押下: 地域の選択をドラフト・適用済みともにリセットする
+  const handleClearRegions = () => {
+    setSelectedRegions([]);
+    setSelectedPrefectures([]);
+    setSelectedCities([]);
+    setExpandedRegions([]);
+    setExpandedPrefectures([]);
+    setAppliedRegions([]);
+    setAppliedPrefectures([]);
+    setAppliedCities([]);
+    setCurrentPage(1);
   };
   const hasActiveFilters =
     selectedTagIds.length > 0 ||
@@ -173,6 +212,8 @@ export default function EventListPage() {
         ref={controlsRef}
         searchInitialValue={searchQuery}
         onSearch={handleSearch}
+        onRegionClick={() => setIsRegionModalOpen(true)}
+        regionFilterCount={regionFilterCount}
         sortOptions={SORT_OPTIONS}
         sortValue={sortBy}
         onSortChange={handleSortChange}
@@ -287,6 +328,36 @@ export default function EventListPage() {
           )}
         </div>
       </div>
+
+      {/* 地域選択モーダル。選択は「絞り込み」押下で適用済みへ反映される */}
+      <RegionFilterModal
+        isOpen={isRegionModalOpen}
+        onOpenChange={handleCloseRegionModal}
+        selectedRegions={selectedRegions}
+        selectedPrefectures={selectedPrefectures}
+        selectedCities={selectedCities}
+        onRegionsChange={setSelectedRegions}
+        onPrefecturesChange={setSelectedPrefectures}
+        onCitiesChange={setSelectedCities}
+        expandedRegions={expandedRegions}
+        expandedPrefectures={expandedPrefectures}
+        onToggleRegion={(region) =>
+          setExpandedRegions((prev) =>
+            prev.includes(region)
+              ? prev.filter((r) => r !== region)
+              : [...prev, region],
+          )
+        }
+        onTogglePrefecture={(prefecture) =>
+          setExpandedPrefectures((prev) =>
+            prev.includes(prefecture)
+              ? prev.filter((p) => p !== prefecture)
+              : [...prev, prefecture],
+          )
+        }
+        onClear={handleClearRegions}
+        onApply={handleApplyRegion}
+      />
     </div>
   );
 }
