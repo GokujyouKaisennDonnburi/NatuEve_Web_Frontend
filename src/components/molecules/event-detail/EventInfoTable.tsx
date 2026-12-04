@@ -52,6 +52,21 @@ export function EventInfoTable({
   const organizerAvatarUrl =
     event.profile?.avatarUrl ?? event.organizerAvatarUrl;
 
+  // 主催者欄のアイコンと名前。リンクにするかどうかで包む要素だけを変え、中身は共有する。
+  // group-hover の指定は、リンク（group）の中に置いたときだけ効く。
+  const organizerContent = (
+    <>
+      <GlobalUserAvatar
+        name={organizerName}
+        iconUrl={organizerAvatarUrl}
+        className="h-8 w-8 border-slate-300 transition-all group-hover:ring-2 group-hover:ring-emerald-100"
+      />
+      <span className="text-sm font-bold text-slate-800 transition-colors group-hover:text-(--brand-green-text)">
+        {organizerName ?? "未設定"}
+      </span>
+    </>
+  );
+
   return (
     <SurfaceCard>
       <CardContent>
@@ -76,25 +91,11 @@ export function EventInfoTable({
                         href={organizerHref}
                         className="group flex w-fit items-center gap-2 transition-opacity hover:opacity-80"
                       >
-                        <GlobalUserAvatar
-                          name={organizerName}
-                          iconUrl={organizerAvatarUrl}
-                          className="h-8 w-8 border-slate-300 transition-all group-hover:ring-2 group-hover:ring-emerald-100"
-                        />
-                        <span className="text-sm font-bold text-slate-800 transition-colors group-hover:text-(--brand-green-text)">
-                          {organizerName ?? "未設定"}
-                        </span>
+                        {organizerContent}
                       </Link>
                     ) : (
                       <div className="flex w-fit items-center gap-2">
-                        <GlobalUserAvatar
-                          name={organizerName}
-                          iconUrl={organizerAvatarUrl}
-                          className="h-8 w-8 border-slate-300"
-                        />
-                        <span className="text-sm font-bold text-slate-800">
-                          {organizerName ?? "未設定"}
-                        </span>
+                        {organizerContent}
                       </div>
                     )}
                   </td>
