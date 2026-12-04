@@ -434,10 +434,12 @@ export function EventParticipationButton({
               "w-fit px-4 sm:px-5"
             : // 右のボタンはピルの縁に寄せ、左の文字側だけ余白を広く取る
               "w-full justify-between gap-3 pr-2 pl-5 sm:gap-4 sm:pr-2.5 sm:pl-6",
+          // 定員なしは文字が短いため狭くするが、ボタン（最大160px）と
+          // 「定員なし」「現在N名」が1行に収まる幅は確保する
           !isButtonOnly &&
             (hasCapacityDisplay || participating
               ? "max-w-[520px]"
-              : "max-w-[340px]"),
+              : "max-w-[400px]"),
           isControlVisuallyDisabled && !participating && "opacity-70",
         )}
       >
@@ -546,7 +548,9 @@ export function EventParticipationButton({
                 </div>
               </div>
             ) : (
-              <div className="ml-5 flex items-center gap-4">
+              // 左の余白はピルの pl で取るため、ここでは足さない。
+              // 狭い幅でも「定員なし」「現在N名」が途中で折り返さないようにする。
+              <div className="flex min-w-0 items-center gap-3 whitespace-nowrap sm:gap-4">
                 <span className="text-xs font-bold text-[#838C7D] sm:text-sm">
                   定員なし
                 </span>
