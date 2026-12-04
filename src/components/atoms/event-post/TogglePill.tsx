@@ -4,12 +4,15 @@ type TogglePillProps = {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   id: string;
+  // スイッチの名前になる要素の id。スイッチ自体に文字が無いため、横の説明の見出しを名前にする。
+  labelledBy: string;
 };
 
 export function TogglePill({
   checked,
   onCheckedChange,
   id,
+  labelledBy,
 }: Readonly<TogglePillProps>) {
   return (
     <button
@@ -17,36 +20,25 @@ export function TogglePill({
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-labelledby={labelledBy}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex h-8 w-20 shrink-0 items-center rounded-full border px-1 transition-all duration-200",
+        // 一般的なスイッチの大きさ（幅48px・高さ28px）。
+        // つまみ（20px）の移動量は、内側の幅 48 - 枠線 2 - 左右の余白 8 = 38px からつまみの幅を引いた 18px
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border px-1 transition-all duration-200",
         checked
           ? "border-teal-600 bg-teal-600"
           : "border-slate-300 bg-slate-200 hover:border-slate-400",
       )}
     >
+      {/* オン/オフは色とつまみの位置で示す。ON/OFF の文字は出さない
+          （押すと切り替わる先を出していたため、今の状態と逆の文字になり紛らわしかった） */}
       <span
         className={cn(
-          "absolute left-2 text-[10px] font-semibold tracking-wide transition-opacity duration-200 text-white",
-          checked ? "opacity-100" : "opacity-0",
-        )}
-      >
-        OFF
-      </span>
-      <span
-        className={cn(
-          "pointer-events-none h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200",
-          checked ? "translate-x-11" : "translate-x-0",
+          "pointer-events-none size-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+          checked ? "translate-x-[18px]" : "translate-x-0",
         )}
       />
-      <span
-        className={cn(
-          "absolute right-2 text-[10px] font-semibold tracking-wide transition-opacity duration-200 text-slate-800",
-          checked ? "opacity-0" : "opacity-100",
-        )}
-      >
-        ON
-      </span>
     </button>
   );
 }
