@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { EVENT_STATUS_FILTER_OPTIONS } from "@/constants/eventFilter";
 
 type StatusFilterProps = {
   selectedStatuses?: string[];
@@ -8,11 +9,7 @@ type StatusFilterProps = {
   className?: string;
 };
 
-const STATUS_OPTIONS = [
-  { id: "upcoming", label: "開催前" },
-  { id: "ongoing", label: "開催中" },
-  { id: "ended", label: "開催終了" },
-] as const;
+// 選択肢の定義は絞り込みボタンの表示と共有する(constants/eventFilter.ts)
 
 // TODO: 「レポートあり」絞り込みは未完成のため一時的に無効化
 // const CHILD_OPTIONS = [
@@ -79,7 +76,7 @@ export function StatusFilter({
       </span>
 
       <div className="space-y-[2px]">
-        {STATUS_OPTIONS.map((option) => (
+        {EVENT_STATUS_FILTER_OPTIONS.map((option) => (
           <div key={option.id}>
             <button
               type="button"
