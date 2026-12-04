@@ -73,6 +73,9 @@ export function SmartphoneGuideContent({
   // 動かないため、それ以外のブラウザでは開き直しの案内へ差し替える（#487）。
   // アプリ内ブラウザ（inapp）は専用の案内が既にあるため、こちらを優先する。
   // PC は対象外で、従来どおり PC 向けの案内が出る。
+  // Samsung Internet / Edge(Android) は beforeinstallprompt を出すため、申し込み
+  // 完了のボトムシートからはその場でインストールできる。案内ページでは issue の
+  // 表示条件（Samsung は開き直し案内）に従うため、導線ごとに案内が分かるのは意図した挙動。
   const detectedBrowser = detectedBrowserFromHooks ?? initialBrowser;
   const unsupportedView =
     detectedView === "android" && detectedBrowser !== "android-chrome"

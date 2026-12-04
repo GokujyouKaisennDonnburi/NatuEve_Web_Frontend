@@ -96,6 +96,30 @@ describe("detectGuideBrowser", () => {
     expect(detectGuideBrowser(ANDROID_WEBVIEW_UA)).toBe("other-browser");
   });
 
+  it("Android の DuckDuckGo ブラウザを other-browser と判定する", () => {
+    expect(
+      detectGuideBrowser(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 DuckDuckGo/5",
+      ),
+    ).toBe("other-browser");
+  });
+
+  it("Android の Yandex ブラウザを other-browser と判定する", () => {
+    expect(
+      detectGuideBrowser(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 YaBrowser/24.0.0.0",
+      ),
+    ).toBe("other-browser");
+  });
+
+  it("iOS の DuckDuckGo ブラウザを other-browser と判定する", () => {
+    expect(
+      detectGuideBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 Ddg/17.0",
+      ),
+    ).toBe("other-browser");
+  });
+
   it("iPhone の Safari を ios-safari と判定する", () => {
     expect(detectGuideBrowser(IOS_SAFARI_UA)).toBe("ios-safari");
   });

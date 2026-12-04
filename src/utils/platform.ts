@@ -63,8 +63,10 @@ export function detectGuideView(
   return isIos ? "ios" : "android";
 }
 
-// ブラウザの種類判定（#487）。ホーム画面追加の導線は Android では Chrome、
-// iPhone/iPad では Safari でしか動かないため、それ以外では開き直しの案内を出す。
+// ブラウザの種類判定（#487）。#487 の表示条件に従い、Android では Chrome 以外、
+// iPhone/iPad では Safari 以外で開き直しの案内を出す。
+// ※ iOS 16.4 以降は Chrome iOS なども独自メニューからホーム画面に追加できるため、
+//   実機では開き直しが不要になる可能性がある（issue の備考どおり実機確認を別途行う）。
 // detectGuideView と独立した純関数とし、既存の判定は壊さない。
 export type GuideBrowser = "android-chrome" | "ios-safari" | "other-browser";
 
@@ -75,11 +77,15 @@ export function detectGuideBrowser(
   const { isIos, isAndroid } = matchPlatform(userAgent, options);
 
   if (isIos) {
-    // iOS の Chrome・Firefox なども実体は WebKit だが、Safari の共有メニューは
-    // 使えないため、Safari 以外は Safari で開き直す案内の対象にする。
+    // ガイドの手順は Safari の共有メニュー前提で書かれているため（#487 の表示条件）、
+    // Safari 以外は Safari で開き直す案内の対象にする。
+    // iOS 16.4 以降は他社ブラウザでも追加できる場合があるため、案内は
+    // 「確実にできるのは Safari」という扱いにする（実機確認は別途）。
+    // 除外リストは主要なもののみ。DuckDuckGo(Ddg) など漏れたものは
+    // Safari 向け案内になり、従来の挙動と同じになる。
     const isIosSafari =
       /Safari\//.test(userAgent) &&
-      !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(userAgent);
+      !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|Ddg\//.test(userAgent);
 
     return isIosSafari ? "ios-safari" : "other-browser";
   }
@@ -87,11 +93,15 @@ export function detectGuideBrowser(
   if (isAndroid) {
     // Samsung Internet や Edge・Opera などは Chrome の UA を引き継いで出すため、
     // 目印の有無で Chrome 本家かどうかを見分ける。
+    // 除外リストは主要なもののみ。Brave・Vivaldi など UA が Chrome と同じものは
+    // 判別できず Chrome 向け案内になり、従来の挙動と同じになる。
     // WebView（"; wv)"）も Chrome の UA を持つがブラウザではないため除外する。
     // WebView は detectGuideView で inapp 扱いになるため、実際の表示ではそちらが優先される。
     const isAndroidChrome =
       /Chrome\//.test(userAgent) &&
-      !/SamsungBrowser|EdgA\/|OPR\/|Firefox\//.test(userAgent) &&
+      !/SamsungBrowser|EdgA\/|OPR\/|DuckDuckGo\/|YaBrowser\/|UCBrowser\/|MiuiBrowser\/|HuaweiBrowser\//.test(
+        userAgent,
+      ) &&
       !/;\s*wv\)/.test(userAgent);
 
     return isAndroidChrome ? "android-chrome" : "other-browser";
