@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +66,41 @@ describe("ReportPostPage", () => {
       screen.getByRole("heading", { level: 1, name: "活動レポートを投稿" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("このイベントは削除されました。")).toBeNull();
+  });
+
+  it("プレビューに切り替えると、入力側の見出しカードを隠し、プレビュー側の1つだけを出す", async () => {
+    // jsdom には window.matchMedia が無いため、？ボタン用にスタブする（テスト後に戻す）
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      mockGetEventDetail.mockResolvedValue(
+        buildEventDetail({ id: EVENT_ID, title: "テストイベント" }),
+      );
+
+      render(<ReportPostPage />);
+      await screen.findByRole("heading", { level: 2, name: "テストイベント" });
+
+      fireEvent.click(screen.getByRole("radio", { name: "プレビュー" }));
+
+      expect(
+        screen.getAllByRole("heading", { level: 2, name: "テストイベント" }),
+      ).toHaveLength(1);
+      expect(screen.getByRole("tab", { name: "活動レポート" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    } finally {
+      if (originalMatchMedia) {
+        window.matchMedia = originalMatchMedia;
+      } else {
+        Reflect.deleteProperty(window, "matchMedia");
+      }
+    }
   });
 
   // 取りやめ済みのイベントはエラー扱いにせず、削除されたことを表示する（ADR-0008）。
