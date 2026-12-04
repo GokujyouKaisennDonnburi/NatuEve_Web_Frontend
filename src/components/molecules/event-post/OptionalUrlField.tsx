@@ -24,6 +24,9 @@ export function OptionalUrlField({
   onEnabledChange,
   onUrlChange,
 }: Readonly<OptionalUrlFieldProps>) {
+  const toggleLabelId = `${toggleId}-label`;
+  const toggleNoteId = `${toggleId}-note`;
+
   return (
     <div className="space-y-4 rounded-2xl border border-slate-200 bg-[#F8FAF6] p-3 shadow-sm shadow-slate-100 sm:p-4">
       <div className="flex items-start gap-3 sm:items-center sm:gap-4">
@@ -31,12 +34,21 @@ export function OptionalUrlField({
           id={toggleId}
           checked={enabled}
           onCheckedChange={onEnabledChange}
+          labelledBy={toggleLabelId}
+          describedBy={toggleNoteId}
         />
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-semibold text-slate-900">
+          {/* 見出しを押してもスイッチが切り替わるよう label にする */}
+          <label
+            id={toggleLabelId}
+            htmlFor={toggleId}
+            className="block cursor-pointer text-sm font-semibold text-slate-900"
+          >
             外部サイトのレポートを使う
-          </p>
-          <FieldNote>オンにすると、以下の記入欄は不要になります。</FieldNote>
+          </label>
+          <FieldNote id={toggleNoteId}>
+            オンにすると、以下の記入欄は不要になります。
+          </FieldNote>
         </div>
       </div>
 
