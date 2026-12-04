@@ -3,6 +3,7 @@ import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
 import { SurfaceCard } from "@/components/molecules/SurfaceCard";
 import { EVENT_DETAIL_INFO_SECTION_LABEL } from "@/components/molecules/event-detail/eventDetailTocSections";
 import { CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { formatFullDateTime } from "@/utils/date";
 import { formatEventCost } from "@/utils/format";
 import Link from "next/link";
@@ -29,6 +30,13 @@ type EventInfoTableProps = {
   organizerHref?: string;
 };
 
+// 見出しセルと値のセルの見た目。
+// スマホ幅は値の列が狭くなりすぎないよう、見出し列を 96px に絞り余白も詰める（デザイン案③-2 のスマホ版）。
+const TH_CLASS =
+  "w-24 border-t border-slate-200 bg-(--surface-muted) px-3 py-3.5 text-left align-top text-sm font-semibold text-slate-700 sm:w-44 sm:p-4";
+const TD_CLASS =
+  "border-t border-l border-slate-200 bg-white px-3 py-3.5 text-slate-800 sm:p-4";
+
 // イベント情報表コンポーネント
 export function EventInfoTable({
   event,
@@ -48,10 +56,8 @@ export function EventInfoTable({
               <tbody>
                 {/* 主催者 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    主催者
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-3 text-slate-800">
+                  <th className={TH_CLASS}>主催者</th>
+                  <td className={cn(TD_CLASS, "py-2.5 sm:py-3")}>
                     {organizerHref ? (
                       <Link
                         href={organizerHref}
@@ -83,30 +89,24 @@ export function EventInfoTable({
 
                 {/* 開催日時 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    開催日時
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
+                  <th className={TH_CLASS}>開催日時</th>
+                  <td className={TD_CLASS}>
                     {formatFullDateTime(event.eventDate)}
                   </td>
                 </tr>
 
                 {/* 終了日時 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    終了日時
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
+                  <th className={TH_CLASS}>終了日時</th>
+                  <td className={TD_CLASS}>
                     {formatFullDateTime(event.endDate)}
                   </td>
                 </tr>
 
                 {/* 申込期限 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    申込期限
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
+                  <th className={TH_CLASS}>申込期限</th>
+                  <td className={TD_CLASS}>
                     {/* 締切なしのイベントは applicationDeadline が空のため「なし」を表示する */}
                     {event.applicationDeadline
                       ? formatFullDateTime(event.applicationDeadline)
@@ -116,20 +116,14 @@ export function EventInfoTable({
 
                 {/* 開催場所 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    開催場所
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
-                    {event.location}
-                  </td>
+                  <th className={TH_CLASS}>開催場所</th>
+                  <td className={TD_CLASS}>{event.location}</td>
                 </tr>
 
                 {/* 参加費 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    参加費
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
+                  <th className={TH_CLASS}>参加費</th>
+                  <td className={TD_CLASS}>
                     {event.costs.length > 0 ? (
                       // 複数の参加費は1行ずつ縦に並べる
                       <ul className="space-y-1">
@@ -147,10 +141,8 @@ export function EventInfoTable({
 
                 {/* 持ち物 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    持ち物
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
+                  <th className={TH_CLASS}>持ち物</th>
+                  <td className={TD_CLASS}>
                     {event.items && event.items.length > 0 ? (
                       <ul className="space-y-2">
                         {event.items.map((item) => (
@@ -170,10 +162,8 @@ export function EventInfoTable({
 
                 {/* 定員 */}
                 <tr>
-                  <th className="w-44 border-t border-slate-200 py-4 px-4 text-left align-top bg-(--surface-muted) text-sm font-semibold text-slate-700">
-                    定員
-                  </th>
-                  <td className="border-l border-t border-slate-200 bg-white px-4 py-4 text-slate-800">
+                  <th className={TH_CLASS}>定員</th>
+                  <td className={TD_CLASS}>
                     {/* capacity は契約上 number だが、未設定（null/undefined）のデータが届いても
                         「undefined名」と表示しないよう、0 と合わせて定員なしとして扱う */}
                     {event.capacity == null || event.capacity === 0
