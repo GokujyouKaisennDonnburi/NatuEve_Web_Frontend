@@ -25,6 +25,8 @@ export type MockEvent = {
   applicationDeadline?: string | null;
   // イベントが取りやめになった日時(RFC3339)。未設定(undefined)の場合は開催予定。
   cancelledAt?: string | null;
+  // 1 枚目の画像の URL（API #319 で追加予定）。画像がない場合は null。
+  thumbnailUrl?: string | null;
 };
 
 // MockEventListResponse型は、イベントリストのレスポンスを表す型です。
@@ -95,7 +97,19 @@ const SAMPLE_TAG_POOL: Array<Array<{ id: string; name: string }>> = [
     { id: toUuid(1007), name: "野鳥" },
     { id: toUuid(1008), name: "双眼鏡推奨" },
   ],
+  // カードで 1 行に収まるだけ表示し、残りを「+N」にまとめる挙動の確認用（幅により全件表示や「+N」のみにもなる）。
+  [
+    { id: toUuid(1009), name: "写真撮影" },
+    { id: toUuid(1010), name: "雨天決行" },
+    { id: toUuid(1011), name: "環境保全" },
+    { id: toUuid(1012), name: "子ども同伴可" },
+  ],
 ];
+
+// ダミーイベントのタグの組を選ぶ。index % 5 === 0 はタグなしにするため、組の数も 5 だと
+// index % 5 で選ぶと 1 組が選ばれなくなる。5 件ごとに選び始めをずらし、すべての組を使う。
+const pickSampleTags = (index: number) =>
+  SAMPLE_TAG_POOL[(index + Math.floor(index / 5)) % SAMPLE_TAG_POOL.length];
 
 // モックデータの location に付与する都道府県＋市区町村のプレフィックス。
 // イベント作成時の保存形式（都道府県＋市区町村＋施設名）に合わせて、
@@ -173,9 +187,13 @@ const createInitialDummyEvents = (): MockEvent[] => {
             : "https://i.pravatar.cc/150?img=2",
       },
       createdAt: `${pYyyy}-${pMm}-${pDd}T${pHh}:${pMin}:00+09:00`,
-      ...(index % 5 === 0
-        ? {}
-        : { tags: SAMPLE_TAG_POOL[index % SAMPLE_TAG_POOL.length] }),
+      ...(index % 5 === 0 ? {} : { tags: pickSampleTags(index) }),
+      // カードの写真あり・なしを確認できるよう、偶数番目だけ詳細の 1 枚目と同じ画像を持たせる。
+      // 終了済み（index % 3 === 0）にも写真あり・なしの両方が含まれる。
+      thumbnailUrl:
+        index % 2 === 0
+          ? `https://picsum.photos/1200/600?random=${index * 3 + 1}`
+          : null,
       // 4件に1件は締切なしにして、申込期限未設定時のUI挙動を検証できるようにしている。
       ...(index % 4 === 3
         ? {}
@@ -294,9 +312,7 @@ const createDefaultMockEventDetail = (
   ],
   // tags フィールドは index % 5 === 0 のとき JSON に含めない(undefined として返却)。
   // EventTagList のオプショナル props フォールバック動作を end-to-end で検証できるようにしている。
-  ...(index % 5 === 0
-    ? {}
-    : { tags: SAMPLE_TAG_POOL[index % SAMPLE_TAG_POOL.length] }),
+  ...(index % 5 === 0 ? {} : { tags: pickSampleTags(index) }),
   imageObjectKeys: [
     `https://picsum.photos/1200/600?random=${index * 3 + 1}`,
     `https://picsum.photos/1200/600?random=${index * 3 + 2}`,

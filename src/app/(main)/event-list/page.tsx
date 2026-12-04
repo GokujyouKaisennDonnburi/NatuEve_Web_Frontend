@@ -2,8 +2,8 @@
 
 import { Loading } from "@/components/atoms/Loading";
 import { Pagination } from "@/components/molecules/Pagination";
-import { EventCard } from "@/components/organisms/EventCard";
 import { EventListControls } from "@/components/organisms/EventListControls";
+import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterDrawer } from "@/components/organisms/FilterDrawer";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
 import { useEventList } from "@/hooks/useEventList";
@@ -236,7 +236,7 @@ export default function EventListPage() {
         </FilterDrawer>
 
         {/* Main content */}
-        <div ref={contentRef} className="min-w-0">
+        <div ref={contentRef} className="@container min-w-0">
           {/* Loading indicator */}
           {loading && (
             <div className="mb-4">
@@ -258,12 +258,19 @@ export default function EventListPage() {
             </span>
           </div>
 
-          {/* Event cards */}
-          <div className="space-y-[30px]">
+          {/* Event cards
+              列数は画面ではなく一覧の幅で決める。絞り込みサイドバーの有無で一覧の幅が変わっても、
+              カードが細くなりすぎないようにするため。
+              サイドバーをなくす前提で、一般的な PC の幅で 3 列、とても広い画面で 4 列になる値にしている。
+              横長の画面ではサイドバーが出る今は、1366px 幅以下の PC は 2 列、それより広い PC は 3 列で、
+              4 列にはならない */}
+          <div className="grid grid-cols-1 gap-5 @xl:grid-cols-2 @xl:gap-x-6 @xl:gap-y-7 @4xl:grid-cols-3 @min-[95rem]:grid-cols-4">
             {!loading &&
-              events.map((event) => <EventCard key={event.id} event={event} />)}
+              events.map((event) => (
+                <EventThumbnailCard key={event.id} event={event} />
+              ))}
             {!loading && events.length === 0 && (
-              <p className="text-center text-sm text-slate-400 py-8">
+              <p className="col-span-full text-center text-sm text-slate-400 py-8">
                 表示するイベントがありません。
               </p>
             )}

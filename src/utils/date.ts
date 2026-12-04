@@ -52,3 +52,20 @@ export function formatFullDateTime(value: string, locale = "ja-JP") {
     timeZone: "Asia/Tokyo",
   }).format(parsed);
 }
+
+// RFC3339 の日時文字列から、イベントカードの「12/6」と曜日「日」を日本時間で作る。
+// 閲覧者の端末の時刻帯によらず、開催地の日付で表示するため Asia/Tokyo を指定する。
+// 新旧のイベントカードで表示がずれないよう、両方からこの関数を使う。
+export function formatEventCardDate(value: string) {
+  const date = new Date(value);
+  const monthDay = date.toLocaleDateString("ja-JP", {
+    month: "numeric",
+    day: "numeric",
+    timeZone: "Asia/Tokyo",
+  });
+  const weekday = date.toLocaleDateString("ja-JP", {
+    weekday: "short",
+    timeZone: "Asia/Tokyo",
+  });
+  return { monthDay, weekday };
+}

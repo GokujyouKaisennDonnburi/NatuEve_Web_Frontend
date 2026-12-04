@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchProfileEvents } from "@/services/event";
-import type { EventItem } from "@/components/organisms/EventCard";
+import type { EventItem } from "@/types/event";
 import { EVENT_LIST_FETCH_PAGE_SIZE } from "@/constants/config";
 import type { ProfileEventCounts, ProfileEventType } from "@/types/event";
 import { fetchAllEventPages } from "@/utils/eventListPagination";
