@@ -190,7 +190,7 @@ export default function EventListPage() {
             <span className="text-lg font-bold leading-6">{totalCount}</span>
             <span className="text-sm leading-5">件のイベント</span>
           </p>
-          <p className="text-sm leading-5 text-[#838C7D] desktop:hidden">
+          <p className="text-sm leading-5 text-[#5F6A58] desktop:hidden">
             <span className="sr-only">並び替え：</span>
             {selectedSortLabel}
           </p>
