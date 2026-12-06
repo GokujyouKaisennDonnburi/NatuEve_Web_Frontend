@@ -89,8 +89,8 @@ export function EventListControls({
             label={conditionFilterLabel}
             onClick={onFilterClick}
           />
+          {/* 見出しの「並び替え」は表示しない。読み上げ名は SortButton 側の既定値「並び替え」が使われる */}
           <SortButton
-            label="並び替え"
             options={sortOptions}
             value={sortValue}
             onChange={onSortChange}
