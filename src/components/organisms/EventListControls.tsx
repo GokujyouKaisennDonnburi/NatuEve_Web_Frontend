@@ -27,8 +27,8 @@ type EventListControlsProps = {
 // イベント一覧のコントロール(検索バー・地域/検索/絞り込み/並び替えの各ボタン)を
 // ヘッダー直下に粘着(フローティング)表示させる容器。
 // 地域ボタンと検索ボタンは検索エリアの外に置き、入力欄→地域→検索→絞り込み→並び替えの順に並べる。
-// 縦長比率では入力欄の行とボタンの行の2行にし、ボタンの行は幅が足りなければ折り返す。
-// 横長比率(desktop バリアント)では1行に収める。
+// 縦長比率では入力欄の行とボタンの行の2行にし、ボタンの行は幅が足りなければ折り返して中央に揃える。
+// 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
 // 各コントロールが本来持つデザインを優先するため容器自体には背景を付けず、
 // スクロールで背後に潜ったカードはページ側の useStickyClip で
 // この容器の下端を基準に切り取る。
@@ -65,8 +65,8 @@ export function EventListControls({
       // 数値は globals.css の --event-list-controls-gap が単一のソース
       className="sticky top-[calc(var(--site-header-height)_+_var(--event-list-controls-gap))] z-30 mb-[47px] desktop:mb-[68px]"
     >
-      <div className="pointer-events-none flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:gap-4">
-        <div className="pointer-events-auto w-full min-w-0 desktop:flex-1">
+      <div className="pointer-events-none flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-center desktop:gap-4">
+        <div className="pointer-events-auto w-full min-w-0 desktop:max-w-[560px] desktop:flex-1">
           <SearchBar
             value={query}
             onValueChange={setQuery}
@@ -75,8 +75,8 @@ export function EventListControls({
           />
         </div>
         {/* 地域・検索・絞り込み・並び替えを同じ行に並べる。
-            縦長比率では幅が足りなければ折り返し、横長比率では1行で右寄せ */}
-        <div className="pointer-events-auto flex w-full flex-wrap items-center gap-3 desktop:w-auto desktop:shrink-0 desktop:flex-nowrap desktop:justify-end">
+            縦長比率では幅が足りなければ折り返して中央揃え、横長比率では入力欄に続けて1行で並べる */}
+        <div className="pointer-events-auto flex w-full flex-wrap items-center justify-center gap-3 desktop:w-auto desktop:shrink-0 desktop:flex-nowrap">
           <FilterPillButton label={regionFilterLabel} onClick={onRegionClick} />
           <Button
             type="button"

@@ -126,7 +126,7 @@ export default function EventListPage() {
   return (
     <div className="mx-auto max-w-[1728px] px-[max(16px,3%)] pt-8 sm:pt-[59px]">
       {/* Title */}
-      <h1 className="mb-10 text-[32px] font-normal leading-[46px] text-black sm:mb-[60px] sm:text-[40px] sm:leading-[58px]">
+      <h1 className="mb-10 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-[60px] sm:text-[40px] sm:leading-[58px]">
         イベントを探す
       </h1>
 
