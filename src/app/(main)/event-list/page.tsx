@@ -165,12 +165,12 @@ export default function EventListPage() {
           </div>
         )}
 
-        {/* Event count */}
-        <div className="mb-4">
-          <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
-            {totalCount} 件のイベント
-          </span>
-        </div>
+        {/* Event count
+            件数がひと目でわかるよう、数字だけを大きく太くする */}
+        <p className="mb-4 flex items-baseline gap-1 text-[#3A4237]">
+          <span className="text-lg font-bold leading-6">{totalCount}</span>
+          <span className="text-sm leading-5">件のイベント</span>
+        </p>
 
         {/* Event cards
             列数は画面ではなく一覧の幅で決める。カードが細くなりすぎないようにするため。
