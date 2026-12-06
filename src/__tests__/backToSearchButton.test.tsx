@@ -75,7 +75,7 @@ describe("BackToSearchButton", () => {
 
     expect(window.scrollTo).toHaveBeenCalledWith({
       top: 428,
-      behavior: "auto",
+      behavior: "instant",
     });
   });
 
