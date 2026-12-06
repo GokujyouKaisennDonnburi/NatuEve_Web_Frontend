@@ -92,7 +92,16 @@ export default function EventListPage() {
   // 検索欄のすぐ上へ戻れるようにするため
   const headingRef = useRef<HTMLHeadingElement>(null);
   const listStartRef = useRef<HTMLDivElement>(null);
-  const isBackToSearchVisible = useBackToSearchVisibility(listStartRef);
+  const {
+    visible: isBackToSearchVisible,
+    hideUntilAboveList: hideBackToSearch,
+  } = useBackToSearchVisibility(listStartRef);
+
+  // ページ送りは Pagination が上へスクロールさせるため、その間は「検索に戻る」を出さない
+  const handlePageChange = (page: number) => {
+    hideBackToSearch();
+    setCurrentPage(page);
+  };
 
   // 現在表示中のイベントから使用頻度の高いタグ順に算出する
   const frequentTags = useMemo(() => {
@@ -182,6 +191,7 @@ export default function EventListPage() {
             <span className="text-sm leading-5">件のイベント</span>
           </p>
           <p className="text-sm leading-5 text-[#838C7D] desktop:hidden">
+            <span className="sr-only">並び替え：</span>
             {selectedSortLabel}
           </p>
         </div>
@@ -206,7 +216,7 @@ export default function EventListPage() {
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
-              onPageChange={setCurrentPage}
+              onPageChange={handlePageChange}
             />
           </div>
         )}

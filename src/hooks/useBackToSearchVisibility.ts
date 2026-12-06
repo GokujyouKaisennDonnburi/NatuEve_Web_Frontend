@@ -1,7 +1,13 @@
 "use client";
 
 import { getSiteHeaderHeight } from "@/utils/scroll";
-import { type RefObject, useEffect, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 // 同じ向きへ続けてこの量(px)以上スクロールしたら、出す・隠すを切り替える。
 // 指の小さな揺れで出たり消えたりしないための遊び
@@ -13,16 +19,35 @@ export const BACK_TO_SEARCH_SCROLL_THRESHOLD = 24;
 // 一覧の中にいないとき(件数表示が見えている、またはそれより上)と、ページを開いた直後は隠す。
 // scroll は passive で受け、処理は requestAnimationFrame で1フレームにまとめる。
 // state は表示が変わるときだけ更新し、スクロールのたびに描画し直さないようにする。
+//
+// hideUntilAboveList は、ページ送りのように画面側が上へスクロールさせるときに呼ぶ。
+// 呼んでから一覧より上に戻るまでは、上へのスクロールでも出さない。
+// 呼ばないと、件数表示が見えるまでの上への移動を人の操作と区別できず、ボタンが一瞬出てすぐ消える。
 export function useBackToSearchVisibility(
   listStartRef: RefObject<HTMLElement | null>,
-): boolean {
+): { visible: boolean; hideUntilAboveList: () => void } {
   const [visible, setVisible] = useState(false);
+  // scroll の処理と hideUntilAboveList の両方から読み書きするため ref で持つ
+  const isVisibleRef = useRef(false);
+  const isSuppressedRef = useRef(false);
+
+  const applyVisible = useCallback((next: boolean) => {
+    if (next === isVisibleRef.current) {
+      return;
+    }
+    isVisibleRef.current = next;
+    setVisible(next);
+  }, []);
+
+  const hideUntilAboveList = useCallback(() => {
+    isSuppressedRef.current = true;
+    applyVisible(false);
+  }, [applyVisible]);
 
   useEffect(() => {
     let lastScrollY = window.scrollY;
     // 同じ向きへ続けて動いた量。下向きを正、上向きを負で数え、向きが変わったら 0 から数え直す
     let accumulated = 0;
-    let isVisible = false;
     // 1フレーム分の処理を予約済みか。予約中の scroll はまとめて1回の update で扱う
     let ticking = false;
     let frameId = 0;
@@ -38,25 +63,23 @@ export function useBackToSearchVisibility(
         listStart !== null &&
         listStart.getBoundingClientRect().top < getSiteHeaderHeight();
 
-      let next = isVisible;
       if (!isInList) {
         accumulated = 0;
-        next = false;
-      } else if (delta !== 0) {
-        if (accumulated !== 0 && Math.sign(delta) !== Math.sign(accumulated)) {
-          accumulated = 0;
-        }
-        accumulated += delta;
-        if (accumulated <= -BACK_TO_SEARCH_SCROLL_THRESHOLD) {
-          next = true;
-        } else if (accumulated >= BACK_TO_SEARCH_SCROLL_THRESHOLD) {
-          next = false;
-        }
+        isSuppressedRef.current = false;
+        applyVisible(false);
+        return;
       }
-
-      if (next !== isVisible) {
-        isVisible = next;
-        setVisible(next);
+      if (isSuppressedRef.current || delta === 0) {
+        return;
+      }
+      if (accumulated !== 0 && Math.sign(delta) !== Math.sign(accumulated)) {
+        accumulated = 0;
+      }
+      accumulated += delta;
+      if (accumulated <= -BACK_TO_SEARCH_SCROLL_THRESHOLD) {
+        applyVisible(true);
+      } else if (accumulated >= BACK_TO_SEARCH_SCROLL_THRESHOLD) {
+        applyVisible(false);
       }
     };
 
@@ -75,7 +98,7 @@ export function useBackToSearchVisibility(
         cancelAnimationFrame(frameId);
       }
     };
-  }, [listStartRef]);
+  }, [listStartRef, applyVisible]);
 
-  return visible;
+  return { visible, hideUntilAboveList };
 }
