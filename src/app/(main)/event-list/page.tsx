@@ -1,16 +1,18 @@
 "use client";
 
 import { Loading } from "@/components/atoms/Loading";
+import { BackToSearchButton } from "@/components/molecules/BackToSearchButton";
 import { Pagination } from "@/components/molecules/Pagination";
 import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
+import { useBackToSearchVisibility } from "@/hooks/useBackToSearchVisibility";
 import { useEventList } from "@/hooks/useEventList";
 import { useEventListFilters } from "@/hooks/useEventListFilters";
 import { useTags } from "@/hooks/useTags";
 import type { TagItem } from "@/types/tag";
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useRef, useState, useCallback } from "react";
 
 type SortBy = "created_at" | "event_date";
 
@@ -85,6 +87,13 @@ export default function EventListPage() {
   });
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
+  // 「検索に戻る」ボタンの戻り先(見出し)と、出し始める目印(件数表示の行)。
+  // 戻り先をページの一番上ではなく見出しにしているのは、見出しの上にヒーローが入っても
+  // 検索欄のすぐ上へ戻れるようにするため
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const listStartRef = useRef<HTMLDivElement>(null);
+  const isBackToSearchVisible = useBackToSearchVisibility(listStartRef);
+
   // 現在表示中のイベントから使用頻度の高いタグ順に算出する
   const frequentTags = useMemo(() => {
     const countMap = new Map<string, number>();
@@ -122,7 +131,13 @@ export default function EventListPage() {
   return (
     <div className="mx-auto max-w-[1728px] px-[max(16px,3%)] pt-8 sm:pt-[59px]">
       {/* Title */}
-      <h1 className="mb-6 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-8 sm:text-[40px] sm:leading-[58px]">
+      {/* 「検索に戻る」でフォーカスを受け取るため tabIndex={-1} を付ける。
+          操作できる要素ではないため、フォーカス枠は出さない */}
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="mb-6 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-8 sm:text-[40px] sm:leading-[58px] outline-none"
+      >
         イベントを探す
       </h1>
 
@@ -161,7 +176,7 @@ export default function EventListPage() {
         {/* Event count
             件数がひと目でわかるよう、数字だけを大きく太くする。
             縦長比率では並び替えボタンがアイコンだけになるため、選択中の並び順を横に添える */}
-        <div className="mb-4 flex items-baseline gap-4">
+        <div ref={listStartRef} className="mb-4 flex items-baseline gap-4">
           <p className="flex items-baseline gap-1 text-[#3A4237]">
             <span className="text-lg font-bold leading-6">{totalCount}</span>
             <span className="text-sm leading-5">件のイベント</span>
@@ -196,6 +211,13 @@ export default function EventListPage() {
           </div>
         )}
       </div>
+
+      {/* 一覧を下まで見た人が見出しへ戻るためのボタン。画面右下に固定し、
+          一覧の中で上へスクロールしたときだけ出す */}
+      <BackToSearchButton
+        targetRef={headingRef}
+        visible={isBackToSearchVisible}
+      />
 
       {/* 地域選択モーダル。選択は「絞り込み」押下で適用済みへ反映される */}
       <RegionFilterModal
