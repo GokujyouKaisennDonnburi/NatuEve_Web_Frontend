@@ -90,7 +90,7 @@ describe("EventListControls", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("干潟");
   });
 
-  it("ボタンは 入力欄→地域→検索→絞り込み→並び替え の順に並ぶ", () => {
+  it("入力欄と検索ボタンを隣り合わせ、入力欄→検索→地域→絞り込み→並び替え の順に並ぶ", () => {
     const props = createProps();
     render(<EventListControls {...props} />);
 
@@ -101,15 +101,15 @@ describe("EventListControls", () => {
     const sortSelect = screen.getByRole("combobox", { name: "並び替え" });
 
     expect(
-      input.compareDocumentPosition(regionButton) &
+      input.compareDocumentPosition(searchButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      regionButton.compareDocumentPosition(searchButton) &
+      searchButton.compareDocumentPosition(regionButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      searchButton.compareDocumentPosition(filterButton) &
+      regionButton.compareDocumentPosition(filterButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
