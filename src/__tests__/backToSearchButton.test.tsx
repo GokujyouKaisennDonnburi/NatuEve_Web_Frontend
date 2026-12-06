@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BackToSearchButton } from "@/components/molecules/BackToSearchButton";
+import { BackToSearchButton } from "@/components/atoms/BackToSearchButton";
 
 // 戻り先の見出し。jsdom はレイアウト計算を持たないため、上端の位置をスタブで作る
 const createHeading = (top: number) => {

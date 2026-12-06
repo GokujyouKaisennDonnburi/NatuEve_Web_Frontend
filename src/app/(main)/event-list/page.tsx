@@ -1,7 +1,7 @@
 "use client";
 
 import { Loading } from "@/components/atoms/Loading";
-import { BackToSearchButton } from "@/components/molecules/BackToSearchButton";
+import { BackToSearchButton } from "@/components/atoms/BackToSearchButton";
 import { Pagination } from "@/components/molecules/Pagination";
 import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
