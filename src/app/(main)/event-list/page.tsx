@@ -101,6 +101,10 @@ export default function EventListPage() {
       .filter((t): t is TagItem => t != null);
   }, [events]);
 
+  // 件数の横に出す選択中の並び順。縦長比率では並び替えボタンがアイコンだけになるため、ここで補う
+  const selectedSortLabel =
+    SORT_OPTIONS.find((option) => option.value === sortBy)?.label ?? "";
+
   // ソートオプションの変更を処理する関数
   const handleSortChange = (value: string) => {
     const validSortOptions = SORT_OPTIONS.map((option) => option.value);
@@ -155,11 +159,17 @@ export default function EventListPage() {
         )}
 
         {/* Event count
-            件数がひと目でわかるよう、数字だけを大きく太くする */}
-        <p className="mb-4 flex items-baseline gap-1 text-[#3A4237]">
-          <span className="text-lg font-bold leading-6">{totalCount}</span>
-          <span className="text-sm leading-5">件のイベント</span>
-        </p>
+            件数がひと目でわかるよう、数字だけを大きく太くする。
+            縦長比率では並び替えボタンがアイコンだけになるため、選択中の並び順を横に添える */}
+        <div className="mb-4 flex items-baseline gap-4">
+          <p className="flex items-baseline gap-1 text-[#3A4237]">
+            <span className="text-lg font-bold leading-6">{totalCount}</span>
+            <span className="text-sm leading-5">件のイベント</span>
+          </p>
+          <p className="text-sm leading-5 text-[#838C7D] desktop:hidden">
+            {selectedSortLabel}
+          </p>
+        </div>
 
         {/* Event cards
             列数は画面ではなく一覧の幅で決める。カードが細くなりすぎないようにするため。

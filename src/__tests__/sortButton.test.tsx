@@ -11,6 +11,24 @@ const options = [
 // 挙動を検証する。表示テキストは選択中オプションのラベルで、onChange は
 // ネイティブ select の変更時にのみ呼ばれる。
 describe("SortButton", () => {
+  it("iconOnlyBelowDesktop のときも、選択中のラベルは横長比率用に残し、読み上げ名は「並び替え」のまま", () => {
+    render(
+      <SortButton
+        options={options}
+        value="event_date"
+        onChange={() => {}}
+        iconOnlyBelowDesktop
+      />,
+    );
+
+    // 縦長比率では CSS で隠し、横長比率でだけ表示する
+    const label = screen.getByText("開催日が近い順", { selector: "span" });
+    expect(label).toHaveClass("hidden", "desktop:inline");
+    expect(
+      screen.getByRole("combobox", { name: "並び替え" }),
+    ).toBeInTheDocument();
+  });
+
   it("選択中の値のラベルを表示する", () => {
     render(
       <SortButton options={options} value="created_at" onChange={() => {}} />,

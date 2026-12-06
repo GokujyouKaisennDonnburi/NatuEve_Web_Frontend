@@ -91,8 +91,11 @@ export function EventListControls({
             onClick={onFilterClick}
             className={STRETCH_PILL_CLASS}
           />
-          {/* 見出しの「並び替え」は表示しない。読み上げ名は SortButton 側の既定値「並び替え」が使われる */}
+          {/* 見出しの「並び替え」は表示しない。読み上げ名は SortButton 側の既定値「並び替え」が使われる。
+              縦長比率ではアイコンだけにし、選択中の並び順はページ側で件数の横に表示する */}
           <SortButton
+            iconOnlyBelowDesktop
+            className="shrink-0"
             options={sortOptions}
             value={sortValue}
             onChange={onSortChange}
