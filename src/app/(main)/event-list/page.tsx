@@ -8,10 +8,9 @@ import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
 import { useEventList } from "@/hooks/useEventList";
 import { useEventListFilters } from "@/hooks/useEventListFilters";
-import { useStickyClip } from "@/hooks/useStickyClip";
 import { useTags } from "@/hooks/useTags";
 import type { TagItem } from "@/types/tag";
-import { useMemo, useRef, useState, useCallback } from "react";
+import { useMemo, useState, useCallback } from "react";
 
 type SortBy = "created_at" | "event_date";
 
@@ -86,13 +85,6 @@ export default function EventListPage() {
   });
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
-  // コントロール帯の下に回り込んだカードを隠すための計測用参照。
-  // コントロール帯は背景を持たないため、帯の範囲に入ったカードは
-  // useStickyClip が帯の下端+8px(上部マージンと対になる余白)を基準に切り取る
-  const controlsRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  useStickyClip({ barRef: controlsRef, contentRef, bottomMargin: 8 });
-
   // 現在表示中のイベントから使用頻度の高いタグ順に算出する
   const frequentTags = useMemo(() => {
     const countMap = new Map<string, number>();
@@ -126,18 +118,15 @@ export default function EventListPage() {
   return (
     <div className="mx-auto max-w-[1728px] px-[max(16px,3%)] pt-8 sm:pt-[59px]">
       {/* Title */}
-      <h1 className="mb-10 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-[60px] sm:text-[40px] sm:leading-[58px]">
+      <h1 className="mb-6 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-8 sm:text-[40px] sm:leading-[58px]">
         イベントを探す
       </h1>
 
       {/* Controls (Search + Sort + Filter toggle)
-          検索バー・絞り込みボタン・並び替えをヘッダー直下に粘着(フローティング)表示させる。
+          検索バー・絞り込みボタン・並び替えを見出しの下に置く。スクロールには追従させない。
           縦長比率では検索バーの行とボタンの行の2行にし、
-          横長比率(desktop バリアント)では1行に収める。
-          デザインを変えないため帯には背景を付けず、スクロールで帯の範囲に入った
-          カードは useStickyClip が帯の下端を基準に切り取って非表示にする */}
+          横長比率(desktop バリアント)では1行に収める */}
       <EventListControls
-        ref={controlsRef}
         searchInitialValue={searchQuery}
         onSearch={handleSearch}
         onRegionClick={openRegionModal}
@@ -150,7 +139,7 @@ export default function EventListPage() {
       />
 
       {/* Event list */}
-      <div ref={contentRef} className="@container min-w-0">
+      <div className="@container min-w-0">
         {/* Loading indicator */}
         {loading && (
           <div className="mb-4">
