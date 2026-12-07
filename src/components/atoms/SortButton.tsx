@@ -13,6 +13,9 @@ type SortButtonProps = {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  // true のとき、縦長比率(desktop バリアント以外)では選択中のラベルを隠し、アイコンだけの丸いボタンにする。
+  // 選択中の並び順は呼び出し側で別の場所に表示する想定
+  iconOnlyBelowDesktop?: boolean;
   className?: string;
 };
 
@@ -21,6 +24,7 @@ export function SortButton({
   value,
   onChange,
   label,
+  iconOnlyBelowDesktop = false,
   className,
 }: Readonly<SortButtonProps>) {
   const selectedLabel =
@@ -36,10 +40,27 @@ export function SortButton({
       {/* select 自体は透過でフォーカス位置が視認できないため、
           選択中の select にフォーカスが当たった際は :has() 経由で
           コンテナ側にフォーカスリングを表示する */}
-      <div className="relative inline-flex items-center h-[52px] bg-white border border-[#CDD4C8] rounded-full px-[17px] gap-2 transition-shadow hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--brand-green)/30">
-        <ArrowUpDown className="h-[14px] w-[14px] text-[#3A4237] shrink-0" />
+      <div
+        className={cn(
+          "relative inline-flex items-center h-[52px] bg-white border border-[#CDD4C8] rounded-full px-[17px] gap-2 transition-shadow hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--brand-green)/30",
+          iconOnlyBelowDesktop &&
+            "w-[52px] justify-center px-0 desktop:w-auto desktop:justify-start desktop:px-[17px]",
+        )}
+      >
+        <ArrowUpDown
+          className={cn(
+            "h-[14px] w-[14px] text-[#3A4237] shrink-0",
+            // アイコンだけのときは押せる場所だとわかるよう少し大きくする
+            iconOnlyBelowDesktop && "h-5 w-5 desktop:h-[14px] desktop:w-[14px]",
+          )}
+        />
         {/* 選択中の値は透過 select の下に表示テキストとして描画する */}
-        <span className="text-sm font-bold leading-5 text-[#3A4237]">
+        <span
+          className={cn(
+            "text-sm font-bold leading-5 text-[#3A4237]",
+            iconOnlyBelowDesktop && "hidden desktop:inline",
+          )}
+        >
           {selectedLabel}
         </span>
         {/* ネイティブ select はクリック判定がセレクト要素自体にしかないため、
