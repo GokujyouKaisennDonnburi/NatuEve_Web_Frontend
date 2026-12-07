@@ -2,6 +2,7 @@
 
 import { Loading } from "@/components/atoms/Loading";
 import { Pagination } from "@/components/molecules/Pagination";
+import { EventListHero } from "@/components/organisms/event-list/EventListHero";
 import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterModal } from "@/components/organisms/FilterModal";
@@ -11,7 +12,7 @@ import { useEventListFilters } from "@/hooks/useEventListFilters";
 import { useStickyClip } from "@/hooks/useStickyClip";
 import { useTags } from "@/hooks/useTags";
 import type { TagItem } from "@/types/tag";
-import { useMemo, useRef, useState, useCallback } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 type SortBy = "created_at" | "event_date";
 
@@ -125,6 +126,9 @@ export default function EventListPage() {
 
   return (
     <div className="mx-auto max-w-[1728px] px-[max(16px,3%)] pt-8 sm:pt-[59px]">
+      {/* Hero */}
+      <EventListHero />
+
       {/* Title */}
       <h1 className="mb-10 text-[32px] font-normal leading-[46px] text-black sm:mb-[60px] sm:text-[40px] sm:leading-[58px]">
         イベントを探す
@@ -137,6 +141,7 @@ export default function EventListPage() {
           デザインを変えないため帯には背景を付けず、スクロールで帯の範囲に入った
           カードは useStickyClip が帯の下端を基準に切り取って非表示にする */}
       <EventListControls
+        id="event-list"
         ref={controlsRef}
         searchInitialValue={searchQuery}
         onSearch={handleSearch}

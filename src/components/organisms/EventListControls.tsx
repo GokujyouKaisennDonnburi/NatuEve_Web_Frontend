@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useState, type Ref } from "react";
 
 type EventListControlsProps = {
+  id?: string;
   searchInitialValue: string;
   onSearch: (query: string) => void;
   // 「地域」ボタンの押下で地域選択モーダルを開く
@@ -37,6 +38,7 @@ type EventListControlsProps = {
 // 下余白は旧構成(検索行 mb-[23px] + 絞り込み行 mb-6/desktop:mb-[45px])と
 // 同じ合計値(モバイル 47px / デスクトップ 68px)を維持する。
 export function EventListControls({
+  id,
   searchInitialValue,
   onSearch,
   onRegionClick,
@@ -60,6 +62,7 @@ export function EventListControls({
 
   return (
     <div
+      id={id}
       ref={ref}
       // 粘着位置はヘッダー直下からマージン(gap)を空けてフローティング感を出す。
       // 数値は globals.css の --event-list-controls-gap が単一のソース

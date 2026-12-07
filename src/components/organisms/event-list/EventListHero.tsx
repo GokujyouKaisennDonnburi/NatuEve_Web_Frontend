@@ -1,0 +1,250 @@
+"use client";
+
+import {
+  EVENT_LIST_HERO_AUTOPLAY_INTERVAL,
+  EVENT_LIST_HERO_SLIDES,
+} from "@/constants/eventListHero";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+
+export function EventListHero() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  const activeSlide = EVENT_LIST_HERO_SLIDES[activeIndex];
+
+  const showPrevious = useCallback(() => {
+    setActiveIndex(
+      (current) =>
+        (current - 1 + EVENT_LIST_HERO_SLIDES.length) %
+        EVENT_LIST_HERO_SLIDES.length,
+    );
+  }, []);
+
+  const showNext = useCallback(() => {
+    setActiveIndex((current) => (current + 1) % EVENT_LIST_HERO_SLIDES.length);
+  }, []);
+
+  // OS の「視差効果を減らす」設定を監視する。
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const updatePreference = () => {
+      setPrefersReducedMotion(mediaQuery.matches);
+    };
+
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+
+    return () => {
+      mediaQuery.removeEventListener("change", updatePreference);
+    };
+  }, []);
+
+  // ホバー・フォーカス・手動停止・OS設定に応じて自動切り替えを制御する。
+  useEffect(() => {
+    if (isPaused || isHovered || isFocused || prefersReducedMotion) {
+      return;
+    }
+
+    const timer = window.setInterval(
+      showNext,
+      EVENT_LIST_HERO_AUTOPLAY_INTERVAL,
+    );
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [isPaused, isHovered, isFocused, prefersReducedMotion, showNext]);
+
+  return (
+    <section
+      aria-label="参加者・主催者向けのご案内"
+      aria-roledescription="カルーセル"
+      className="relative mb-8"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocusCapture={() => setIsFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsFocused(false);
+        }
+      }}
+    >
+      <div
+        className="relative h-[480px] overflow-hidden rounded-[20px] border shadow-[0_4px_20px_rgba(120,140,100,0.08)] desktop:h-[400px]"
+        style={{
+          backgroundColor: activeSlide.backgroundColor,
+          borderColor: activeSlide.borderColor,
+        }}
+      >
+        {/* スライド全体のリンク。個別ボタンや操作ボタンとは重ねない。 */}
+        {activeSlide.id === "participant" ? (
+          <a
+            href="#event-list"
+            aria-label="イベント一覧を見る"
+            className="absolute inset-0 z-10 rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#5F8530]"
+          >
+            <span className="sr-only">イベント一覧を見る</span>
+          </a>
+        ) : (
+          <Link
+            href={activeSlide.primaryHref}
+            aria-label="イベントを投稿する"
+            className="absolute inset-0 z-10 rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#5F8530]"
+          />
+        )}
+
+        {/* biome-ignore lint/a11y/useSemanticElements: カルーセルのスライドを表すグループであり、fieldset は適切ではない */}
+        <div
+          role="group"
+          aria-roledescription="スライド"
+          aria-label={`${activeSlide.eyebrow} ${activeIndex + 1} / ${EVENT_LIST_HERO_SLIDES.length}`}
+          className="pointer-events-none relative z-20 flex h-full flex-col items-start px-6 pb-24 pt-9 desktop:items-center desktop:px-32 desktop:pb-[60px] desktop:pt-9"
+        >
+          <p
+            className="mb-3 text-[13px] font-bold"
+            style={{ color: activeSlide.eyebrowColor }}
+          >
+            {activeSlide.eyebrow}
+          </p>
+
+          <h2 className="mb-3 text-left text-[24px] font-bold leading-[1.5] text-[#272E24] desktop:whitespace-nowrap desktop:text-center desktop:text-[38px] desktop:leading-[54px]">
+            {activeSlide.title}
+          </h2>
+
+          <p className="mb-5 max-w-[640px] text-left text-[14px] leading-[1.8] text-[#4F584B] desktop:mb-[14px] desktop:text-center desktop:text-[15px]">
+            {activeSlide.description}
+          </p>
+
+          {/* 黄色のCTAはスライド全体のリンクを示す装飾。独立したリンクではない。 */}
+          <span className="mb-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-full border border-[#F0B447] bg-[#F8C568] px-7 text-[16px] font-bold text-[#5A3714] desktop:mb-[14px] desktop:w-auto">
+            {activeSlide.primaryLabel}
+          </span>
+
+          <div className="pointer-events-auto flex w-full flex-col gap-3 desktop:w-auto desktop:flex-row desktop:justify-center">
+            {activeSlide.secondaryLinks.map((link) =>
+              "external" in link && link.external ? (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#CDD4C8] bg-white px-[18px] text-[14px] font-bold text-[#272E24] transition-colors hover:bg-[#F8FAF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5F8530]"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#CDD4C8] bg-white px-[18px] text-[14px] font-bold text-[#272E24] transition-colors hover:bg-[#F8FAF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5F8530]"
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
+          </div>
+        </div>
+
+        {/* PC用の左右矢印 */}
+        <button
+          type="button"
+          aria-label="前の案内"
+          onClick={showPrevious}
+          className="absolute left-6 top-1/2 z-30 hidden size-16 -translate-y-1/2 items-center justify-center rounded-full border border-[#CDD4C8] bg-white shadow-sm desktop:flex"
+        >
+          <ChevronLeft size={28} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          aria-label="次の案内"
+          onClick={showNext}
+          className="absolute right-6 top-1/2 z-30 hidden size-16 -translate-y-1/2 items-center justify-center rounded-full border border-[#CDD4C8] bg-white shadow-sm desktop:flex"
+        >
+          <ChevronRight size={28} aria-hidden="true" />
+        </button>
+
+        {/* ドットと一時停止ボタン */}
+        <div className="absolute bottom-3 left-3 right-3 z-30 flex items-center justify-center gap-1 desktop:bottom-[14px] desktop:left-1/2 desktop:right-auto desktop:-translate-x-1/2 desktop:gap-3">
+          <button
+            type="button"
+            aria-label="前の案内"
+            onClick={showPrevious}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#CDD4C8] bg-white desktop:hidden"
+          >
+            <ChevronLeft size={24} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            aria-label="参加者向けを表示"
+            aria-current={activeIndex === 0 ? "true" : undefined}
+            onClick={() => setActiveIndex(0)}
+            className="flex min-h-8 min-w-8 items-center justify-center"
+          >
+            <span
+              className={`block h-2 rounded-full ${
+                activeIndex === 0 ? "w-6 bg-[#5F8530]" : "w-2 bg-[#A9B2A2]"
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            aria-label="主催者向けを表示"
+            aria-current={activeIndex === 1 ? "true" : undefined}
+            onClick={() => setActiveIndex(1)}
+            className="flex min-h-8 min-w-8 items-center justify-center"
+          >
+            <span
+              className={`block h-2 rounded-full ${
+                activeIndex === 1 ? "w-6 bg-[#5F8530]" : "w-2 bg-[#A9B2A2]"
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            aria-label={isPaused ? "自動切り替えを再開" : "自動切り替えを停止"}
+            aria-pressed={isPaused}
+            onClick={() => setIsPaused((current) => !current)}
+            className="flex size-8 items-center justify-center rounded-full text-[#4F584B] hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-[#5F8530]"
+          >
+            {isPaused ? (
+              <Play size={16} aria-hidden="true" />
+            ) : (
+              <Pause size={16} aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label="次の案内"
+            onClick={showNext}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#CDD4C8] bg-white desktop:hidden"
+          >
+            <ChevronRight size={24} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* 自動切り替え中は読み上げを抑制し、停止中は変更を通知する。 */}
+      <span
+        className="sr-only"
+        aria-live={
+          isPaused || isHovered || isFocused || prefersReducedMotion
+            ? "polite"
+            : "off"
+        }
+      >
+        {activeSlide.eyebrow}
+      </span>
+    </section>
+  );
+}
