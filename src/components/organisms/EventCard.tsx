@@ -8,8 +8,10 @@ import { ROUTES } from "@/constants/routes";
 import { SM_MEDIA_QUERY } from "@/constants/config";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTagOverflowCount } from "@/hooks/useTagOverflowCount";
+import { cn } from "@/lib/utils";
 import type { EventItem } from "@/types/event";
 import { formatEventCardDate } from "@/utils/date";
+import { shouldShowReportLabel } from "@/utils/eventStatus";
 import { MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -47,7 +49,7 @@ export function EventCard({ event }: Readonly<EventCardProps>) {
 
   // 開催終了かつレポートがあるときは「開催終了」の代わりに「活動レポートあり」を出す（#502）。
   // ラベルは状態ラベル(78px)より幅を取るため、置き換えるときだけスロットの幅を内容に合わせる。
-  const showReportLabel = event.status === "closed" && event.hasReport;
+  const showReportLabel = shouldShowReportLabel(event.status, event.hasReport);
 
   const MAX_LOCATION_LENGTH = 12;
   const displayLocation =
@@ -77,11 +79,12 @@ export function EventCard({ event }: Readonly<EventCardProps>) {
 
         {/* Status with equal gap */}
         <div
-          className={
-            showReportLabel
-              ? "flex justify-center sm:mt-[9px]"
-              : "flex w-[78px] justify-center sm:mt-[9px]"
-          }
+          className={cn(
+            "flex justify-center sm:mt-[9px]",
+            // 状態ラベルのときは日付ボックスと幅をそろえる。「活動レポートあり」は
+            // 状態ラベルより幅を取るため、そのままの自然幅にして日付の下に置く
+            !showReportLabel && "w-[78px]",
+          )}
         >
           {showReportLabel ? (
             <EventReportLabel />

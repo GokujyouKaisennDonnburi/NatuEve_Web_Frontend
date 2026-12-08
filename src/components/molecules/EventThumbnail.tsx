@@ -6,7 +6,10 @@ import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { FilterTag } from "@/components/atoms/FilterTag";
 import { useTagOverflowCount } from "@/hooks/useTagOverflowCount";
 import type { TagItem } from "@/types/tag";
-import type { ResolvedEventStatus } from "@/utils/eventStatus";
+import {
+  shouldShowReportLabel,
+  type ResolvedEventStatus,
+} from "@/utils/eventStatus";
 import { normalizeAssetUrl } from "@/utils/media";
 import Image from "next/image";
 import { useState } from "react";
@@ -38,7 +41,7 @@ export function EventThumbnail({
   tags = [],
 }: Readonly<EventThumbnailProps>) {
   // 開催終了かつレポートがあるときは「開催終了」の代わりに「活動レポートあり」を出す（#502）。
-  const showReportLabel = status === "closed" && hasReport;
+  const showReportLabel = shouldShowReportLabel(status, hasReport);
   const src = normalizeAssetUrl(thumbnailUrl ?? "");
   // 読み込みに失敗した写真は、壊れた画像のマークではなく写真なしの表示にする。
   // 失敗は URL ごとに覚え、同じカードで URL が変わったときは新しい写真を表示する。

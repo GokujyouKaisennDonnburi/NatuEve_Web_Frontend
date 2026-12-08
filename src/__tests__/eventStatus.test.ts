@@ -3,6 +3,7 @@ import {
   getFewLeftStartAt,
   isReceptionClosed,
   resolveEventStatus,
+  shouldShowReportLabel,
 } from "@/utils/eventStatus";
 
 // 判定はすべて現在時刻との比較のため、境界を確実に踏むよう現在時刻を固定する。
@@ -280,5 +281,25 @@ describe("isReceptionClosed", () => {
     expect(isReceptionClosed("ended_registration")).toBe(true);
     expect(isReceptionClosed("ongoing")).toBe(true);
     expect(isReceptionClosed("closed")).toBe(true);
+  });
+});
+
+// 新旧どちらのイベントカードもこの判定で「活動レポートあり」ラベルを出し分ける (#502)。
+describe("shouldShowReportLabel", () => {
+  it("開催終了かつレポートがあるときだけ true になる", () => {
+    expect(shouldShowReportLabel("closed", true)).toBe(true);
+  });
+
+  it.each([
+    "open",
+    "few_left",
+    "ended_registration",
+    "ongoing",
+  ] as const)("開催終了でなければ %s でもレポートがあっても false になる", (status) => {
+    expect(shouldShowReportLabel(status, true)).toBe(false);
+  });
+
+  it("開催終了でもレポートがなければ false になる", () => {
+    expect(shouldShowReportLabel("closed", false)).toBe(false);
   });
 });
