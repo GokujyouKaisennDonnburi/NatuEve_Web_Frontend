@@ -80,6 +80,7 @@ export function useMyEvents(type: MyEventType): UseMyEventsReturn {
               hostAvatarUrl: apiEvent.profile?.avatarUrl ?? "",
               tags: apiEvent.tags,
               status,
+              hasReport: apiEvent.hasReport,
             };
           });
 

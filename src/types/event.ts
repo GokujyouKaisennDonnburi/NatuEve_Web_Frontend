@@ -120,6 +120,8 @@ export type EventListItem = {
   // 型エラーにならず全カードが写真なしになる。縮小画像を別のパスや形式で作る場合は、
   // src/lib/imageOrigins.ts の許可するパスも合わせて直す（外れると画像が表示されない）。
   thumbnailUrl?: string | null;
+  // レポートが投稿されているかどうか。API は false のときも省略しない（API の ADR-0057）。
+  hasReport: boolean;
 };
 
 // イベントカードに渡す、一覧系 API のイベントを画面用に変換した型。
@@ -138,6 +140,9 @@ export type EventItem = {
   // 1 枚目の画像の URL。一覧 API が返すまで（API #319）は届かず、写真なしの表示になる。
   // TODO(#479): API の項目名と、一覧用の縮小画像を作るかは未決（API #319 で決める）。
   thumbnailUrl?: string | null;
+  // 開催終了したイベントに活動レポートがあるかどうか。true のときカードに
+  // 「活動レポートあり」ラベルを出すため、hooks で必ず引き回す。
+  hasReport: boolean;
 };
 
 // イベント一覧取得 API のレスポンス DTO。

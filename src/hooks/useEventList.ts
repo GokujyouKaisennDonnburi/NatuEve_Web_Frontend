@@ -115,6 +115,7 @@ export function useEventList({
               tags: apiEvent.tags,
               status,
               thumbnailUrl: apiEvent.thumbnailUrl ?? null,
+              hasReport: apiEvent.hasReport,
             };
           });
 

@@ -97,6 +97,9 @@ const myMockEvents: EventListItem[] = [
       avatarUrl: MOCK_AUTH_SESSION.iconUrl ?? "",
     },
     tags: [{ id: "tag-1", name: "クリーン活動" }],
+    // 実 API（ADR-0057）と同じく false のときも省略しない。
+    // レポートあり・なしの両方を確認できるように値を分けている。
+    hasReport: true,
   },
   {
     id: "00000000-0000-4000-8000-000000000102",
@@ -112,6 +115,7 @@ const myMockEvents: EventListItem[] = [
       avatarUrl: MOCK_AUTH_SESSION.iconUrl ?? "",
     },
     tags: [{ id: "tag-2", name: "外来生物" }],
+    hasReport: false,
   },
 ];
 
