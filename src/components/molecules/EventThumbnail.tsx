@@ -1,6 +1,7 @@
 "use client";
 
 import { EventNoImage } from "@/components/atoms/EventNoImage";
+import { EventReportLabel } from "@/components/atoms/EventReportLabel";
 import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { FilterTag } from "@/components/atoms/FilterTag";
 import { useTagOverflowCount } from "@/hooks/useTagOverflowCount";
@@ -13,6 +14,8 @@ import { useState } from "react";
 type EventThumbnailProps = {
   thumbnailUrl?: string | null;
   status: ResolvedEventStatus;
+  // 開催終了したイベントに活動レポートがあるかどうか。
+  hasReport: boolean;
   tags?: TagItem[];
 };
 
@@ -31,8 +34,11 @@ const THUMBNAIL_SIZES =
 export function EventThumbnail({
   thumbnailUrl,
   status,
+  hasReport,
   tags = [],
 }: Readonly<EventThumbnailProps>) {
+  // 開催終了かつレポートがあるときは「開催終了」の代わりに「活動レポートあり」を出す（#502）。
+  const showReportLabel = status === "closed" && hasReport;
   const src = normalizeAssetUrl(thumbnailUrl ?? "");
   // 読み込みに失敗した写真は、壊れた画像のマークではなく写真なしの表示にする。
   // 失敗は URL ごとに覚え、同じカードで URL が変わったときは新しい写真を表示する。
@@ -67,11 +73,15 @@ export function EventThumbnail({
       )}
 
       <div className="absolute inset-x-2.5 top-2.5 flex items-center gap-1.5">
-        <EventStatusLabel
-          status={status}
-          variant="overlay"
-          className="shrink-0"
-        />
+        {showReportLabel ? (
+          <EventReportLabel className="shrink-0" />
+        ) : (
+          <EventStatusLabel
+            status={status}
+            variant="overlay"
+            className="shrink-0"
+          />
+        )}
         {/* 計算がずれても隣のカードや写真の外へはみ出さないよう、領域の外は切り取る */}
         <div
           ref={rowRef}

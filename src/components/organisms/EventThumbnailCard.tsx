@@ -28,6 +28,7 @@ export function EventThumbnailCard({
       <EventThumbnail
         thumbnailUrl={event.thumbnailUrl}
         status={event.status}
+        hasReport={event.hasReport}
         tags={event.tags}
       />
 

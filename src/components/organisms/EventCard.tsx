@@ -1,5 +1,6 @@
 "use client";
 
+import { EventReportLabel } from "@/components/atoms/EventReportLabel";
 import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { FilterTag } from "@/components/atoms/FilterTag";
 import { EventCardPendingIndicator } from "@/components/molecules/EventCardPendingIndicator";
@@ -44,6 +45,10 @@ export function EventCard({ event }: Readonly<EventCardProps>) {
 
   const { monthDay, weekday } = formatEventCardDate(event.eventDate);
 
+  // 開催終了かつレポートがあるときは「開催終了」の代わりに「活動レポートあり」を出す（#502）。
+  // ラベルは状態ラベル(78px)より幅を取るため、置き換えるときだけスロットの幅を内容に合わせる。
+  const showReportLabel = event.status === "closed" && event.hasReport;
+
   const MAX_LOCATION_LENGTH = 12;
   const displayLocation =
     event.location.length > MAX_LOCATION_LENGTH
@@ -71,8 +76,18 @@ export function EventCard({ event }: Readonly<EventCardProps>) {
         </div>
 
         {/* Status with equal gap */}
-        <div className="flex w-[78px] justify-center sm:mt-[9px]">
-          <EventStatusLabel status={event.status} />
+        <div
+          className={
+            showReportLabel
+              ? "flex justify-center sm:mt-[9px]"
+              : "flex w-[78px] justify-center sm:mt-[9px]"
+          }
+        >
+          {showReportLabel ? (
+            <EventReportLabel />
+          ) : (
+            <EventStatusLabel status={event.status} />
+          )}
         </div>
       </div>
 
