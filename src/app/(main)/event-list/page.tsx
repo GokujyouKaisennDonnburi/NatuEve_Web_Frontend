@@ -1,5 +1,6 @@
 "use client";
 
+import { BackToSearchButton } from "@/components/atoms/BackToSearchButton";
 import { Loading } from "@/components/atoms/Loading";
 import { Pagination } from "@/components/molecules/Pagination";
 import { EventListHero } from "@/components/organisms/event-list/EventListHero";
@@ -7,9 +8,9 @@ import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
+import { useBackToSearchVisibility } from "@/hooks/useBackToSearchVisibility";
 import { useEventList } from "@/hooks/useEventList";
 import { useEventListFilters } from "@/hooks/useEventListFilters";
-import { useStickyClip } from "@/hooks/useStickyClip";
 import { useTags } from "@/hooks/useTags";
 import type { TagItem } from "@/types/tag";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -87,12 +88,21 @@ export default function EventListPage() {
   });
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
-  // コントロール帯の下に回り込んだカードを隠すための計測用参照。
-  // コントロール帯は背景を持たないため、帯の範囲に入ったカードは
-  // useStickyClip が帯の下端+8px(上部マージンと対になる余白)を基準に切り取る
-  const controlsRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  useStickyClip({ barRef: controlsRef, contentRef, bottomMargin: 8 });
+  // 「検索に戻る」ボタンの戻り先(見出し)と、出し始める目印(件数表示の行)。
+  // 戻り先をページの一番上ではなく見出しにしているのは、見出しの上にヒーローが入っても
+  // 検索欄のすぐ上へ戻れるようにするため
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const listStartRef = useRef<HTMLDivElement>(null);
+  const {
+    visible: isBackToSearchVisible,
+    hideUntilAboveList: hideBackToSearch,
+  } = useBackToSearchVisibility(listStartRef);
+
+  // ページ送りは Pagination が上へスクロールさせるため、その間は「検索に戻る」を出さない
+  const handlePageChange = (page: number) => {
+    hideBackToSearch();
+    setCurrentPage(page);
+  };
 
   // 現在表示中のイベントから使用頻度の高いタグ順に算出する
   const frequentTags = useMemo(() => {
@@ -109,6 +119,10 @@ export default function EventListPage() {
       .map(([id]) => tagMap.get(id))
       .filter((t): t is TagItem => t != null);
   }, [events]);
+
+  // 件数の横に出す選択中の並び順。縦長比率では並び替えボタンがアイコンだけになるため、ここで補う
+  const selectedSortLabel =
+    SORT_OPTIONS.find((option) => option.value === sortBy)?.label ?? "";
 
   // ソートオプションの変更を処理する関数
   const handleSortChange = (value: string) => {
@@ -130,16 +144,20 @@ export default function EventListPage() {
       <EventListHero />
 
       {/* Title */}
-      <h1 className="mb-10 text-[32px] font-normal leading-[46px] text-black sm:mb-[60px] sm:text-[40px] sm:leading-[58px]">
+      {/* 「検索に戻る」でフォーカスを受け取るため tabIndex={-1} を付ける。
+          操作できる要素ではないため、フォーカス枠は出さない */}
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="mb-6 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-8 sm:text-[40px] sm:leading-[58px] outline-none"
+      >
         イベントを探す
       </h1>
 
       {/* Controls (Search + Sort + Filter toggle)
-          検索バー・絞り込みボタン・並び替えをヘッダー直下に粘着(フローティング)表示させる。
+          検索バー・絞り込みボタン・並び替えを見出しの下に置く。スクロールには追従させない。
           縦長比率では検索バーの行とボタンの行の2行にし、
-          横長比率(desktop バリアント)では1行に収める。
-          デザインを変えないため帯には背景を付けず、スクロールで帯の範囲に入った
-          カードは useStickyClip が帯の下端を基準に切り取って非表示にする */}
+          横長比率(desktop バリアント)では1行に収める */}
       <EventListControls
         id="event-list"
         ref={controlsRef}
@@ -155,7 +173,7 @@ export default function EventListPage() {
       />
 
       {/* Event list */}
-      <div ref={contentRef} className="@container min-w-0">
+      <div className="@container min-w-0">
         {/* Loading indicator */}
         {loading && (
           <div className="mb-4">
@@ -170,11 +188,18 @@ export default function EventListPage() {
           </div>
         )}
 
-        {/* Event count */}
-        <div className="mb-4">
-          <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
-            {totalCount} 件のイベント
-          </span>
+        {/* Event count
+            件数がひと目でわかるよう、数字だけを大きく太くする。
+            縦長比率では並び替えボタンがアイコンだけになるため、選択中の並び順を横に添える */}
+        <div ref={listStartRef} className="mb-4 flex items-baseline gap-4">
+          <p className="flex items-baseline gap-1 text-[#3A4237]">
+            <span className="text-lg font-bold leading-6">{totalCount}</span>
+            <span className="text-sm leading-5">件のイベント</span>
+          </p>
+          <p className="text-sm leading-5 text-[#5F6A58] desktop:hidden">
+            <span className="sr-only">並び替え：</span>
+            {selectedSortLabel}
+          </p>
         </div>
 
         {/* Event cards
@@ -197,11 +222,18 @@ export default function EventListPage() {
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
-              onPageChange={setCurrentPage}
+              onPageChange={handlePageChange}
             />
           </div>
         )}
       </div>
+
+      {/* 一覧を下まで見た人が見出しへ戻るためのボタン。画面右下に固定し、
+          一覧の中で上へスクロールしたときだけ出す */}
+      <BackToSearchButton
+        targetRef={headingRef}
+        visible={isBackToSearchVisible}
+      />
 
       {/* 地域選択モーダル。選択は「絞り込み」押下で適用済みへ反映される */}
       <RegionFilterModal

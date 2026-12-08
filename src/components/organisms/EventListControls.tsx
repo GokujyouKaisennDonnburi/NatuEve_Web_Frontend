@@ -4,7 +4,7 @@ import { FilterPillButton } from "@/components/atoms/FilterPillButton";
 import { SortButton, type SortOption } from "@/components/atoms/SortButton";
 import { SearchBar } from "@/components/molecules/SearchBar";
 import { Button } from "@/components/ui/button";
-import { useState, type Ref } from "react";
+import { useState } from "react";
 
 type EventListControlsProps = {
   id?: string;
@@ -21,22 +21,20 @@ type EventListControlsProps = {
   onFilterClick: () => void;
   // 絞り込みボタンの表示ラベル(未選択「絞り込み」/ 1件「絞り込み：ホタル」/ 複数「絞り込み（2）」)
   conditionFilterLabel: string;
-  // 粘着位置の計測用。ページ側で useStickyClip に渡す
-  ref?: Ref<HTMLDivElement>;
 };
 
-// イベント一覧のコントロール(検索バー・地域/検索/絞り込み/並び替えの各ボタン)を
-// ヘッダー直下に粘着(フローティング)表示させる容器。
-// 地域ボタンと検索ボタンは検索エリアの外に置き、入力欄→地域→検索→絞り込み→並び替えの順に並べる。
-// 縦長比率では入力欄の行とボタンの行の2行にし、ボタンの行は幅が足りなければ折り返す。
-// 横長比率(desktop バリアント)では1行に収める。
-// 各コントロールが本来持つデザインを優先するため容器自体には背景を付けず、
-// スクロールで背後に潜ったカードはページ側の useStickyClip で
-// この容器の下端を基準に切り取る。
-// 容器は全幅で粘着するため、クリップが効く前の透過領域がカードのクリックを
-// 奪わないよう pointer-events は検索バーとボタン群側でのみ有効にする(旧実装と同じ)。
-// 下余白は旧構成(検索行 mb-[23px] + 絞り込み行 mb-6/desktop:mb-[45px])と
-// 同じ合計値(モバイル 47px / デスクトップ 68px)を維持する。
+// イベント一覧のコントロール(検索バー・地域/検索/絞り込み/並び替えの各ボタン)を並べる容器。
+// スクロールには追従させず、ページの流れの中に置く。
+// 入力欄→検索→地域→絞り込み→並び替えの順に並べる。入力欄と検索ボタンはどの画面サイズでも必ず隣り合わせる。
+// 縦長比率では「入力欄＋検索」の行とそれ以外のボタンの行の2行にし、どちらの行も画面幅いっぱいに広げる。
+// 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
+// 下の件数表示との間は、検索まわりとひと続きに見えるよう狭め(モバイル 24px / デスクトップ 32px)にする。
+// 縦長比率で地域・絞り込みボタンを行の幅いっぱいに等分するための上書き。
+// 並び替えボタン(高さ 52px)と高さを揃え、長いラベルは末尾を「…」で省略する。
+// 横長比率では FilterPillButton 本来の見た目(高さ 38px・ラベル幅)に戻す
+const STRETCH_PILL_CLASS =
+  "block h-[52px] min-w-0 flex-1 shrink truncate text-center leading-[50px] desktop:inline-flex desktop:h-[38px] desktop:flex-none desktop:shrink-0 desktop:leading-5";
+
 export function EventListControls({
   id,
   searchInitialValue,
@@ -48,7 +46,6 @@ export function EventListControls({
   onSortChange,
   onFilterClick,
   conditionFilterLabel,
-  ref,
 }: Readonly<EventListControlsProps>) {
   // 検索ボタンが入力欄の外から入力値を参照できるよう、検索の下書き入力はここで保持する
   const [query, setQuery] = useState(searchInitialValue);
@@ -61,39 +58,46 @@ export function EventListControls({
   };
 
   return (
-    <div
-      id={id}
-      ref={ref}
-      // 粘着位置はヘッダー直下からマージン(gap)を空けてフローティング感を出す。
-      // 数値は globals.css の --event-list-controls-gap が単一のソース
-      className="sticky top-[calc(var(--site-header-height)_+_var(--event-list-controls-gap))] z-30 mb-[47px] desktop:mb-[68px]"
-    >
-      <div className="pointer-events-none flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:gap-4">
-        <div className="pointer-events-auto w-full min-w-0 desktop:flex-1">
-          <SearchBar
-            value={query}
-            onValueChange={setQuery}
-            onSearch={submitQuery}
-            className="w-full"
-          />
-        </div>
-        {/* 地域・検索・絞り込み・並び替えを同じ行に並べる。
-            縦長比率では幅が足りなければ折り返し、横長比率では1行で右寄せ */}
-        <div className="pointer-events-auto flex w-full flex-wrap items-center gap-3 desktop:w-auto desktop:shrink-0 desktop:flex-nowrap desktop:justify-end">
-          <FilterPillButton label={regionFilterLabel} onClick={onRegionClick} />
+    <div className="mb-6 desktop:mb-8">
+      <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-center desktop:gap-4">
+        {/* 入力欄と検索ボタンはセットで扱い、どの画面サイズでも折り返さず横に並べる。
+            縦長比率では検索ボタンの高さを入力欄に揃える */}
+        <div className="flex w-full min-w-0 items-center gap-3 desktop:max-w-[640px] desktop:flex-1">
+          <div className="min-w-0 flex-1">
+            <SearchBar
+              value={query}
+              onValueChange={setQuery}
+              onSearch={submitQuery}
+              className="w-full"
+            />
+          </div>
           <Button
             type="button"
             onClick={() => submitQuery(query)}
-            className="h-[38px] px-6 bg-[#97C459] hover:bg-[#97C459]/90 rounded-full text-[15px] font-bold leading-[22px] text-[#1E2C10]"
+            className="h-(--search-bar-height) shrink-0 px-6 desktop:h-[38px] bg-[#97C459] hover:bg-[#97C459]/90 rounded-full text-[15px] font-bold leading-[22px] text-[#1E2C10]"
           >
             検索
           </Button>
+        </div>
+        {/* 地域・絞り込み・並び替えを同じ行に並べる。
+            縦長比率では地域・絞り込みを等幅で伸ばして行の幅いっぱいに広げ、
+            横長比率では検索ボタンに続けて1行で並べる */}
+        <div className="flex w-full items-center gap-3 desktop:w-auto desktop:shrink-0">
+          <FilterPillButton
+            label={regionFilterLabel}
+            onClick={onRegionClick}
+            className={STRETCH_PILL_CLASS}
+          />
           <FilterPillButton
             label={conditionFilterLabel}
             onClick={onFilterClick}
+            className={STRETCH_PILL_CLASS}
           />
+          {/* 見出しの「並び替え」は表示しない。読み上げ名は SortButton 側の既定値「並び替え」が使われる。
+              縦長比率ではアイコンだけにし、選択中の並び順はページ側で件数の横に表示する */}
           <SortButton
-            label="並び替え"
+            iconOnlyBelowDesktop
+            className="shrink-0"
             options={sortOptions}
             value={sortValue}
             onChange={onSortChange}
