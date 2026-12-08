@@ -4,6 +4,7 @@ import {
   EVENT_LIST_HERO_AUTOPLAY_INTERVAL,
   EVENT_LIST_HERO_SLIDES,
 } from "@/constants/eventListHero";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -13,7 +14,11 @@ export function EventListHero() {
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)",
+  );
+  const isAutoplaySuspended =
+    isPaused || isHovered || isFocused || prefersReducedMotion;
 
   const activeSlide = EVENT_LIST_HERO_SLIDES[activeIndex];
 
@@ -29,25 +34,9 @@ export function EventListHero() {
     setActiveIndex((current) => (current + 1) % EVENT_LIST_HERO_SLIDES.length);
   }, []);
 
-  // OS の「視差効果を減らす」設定を監視する。
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    const updatePreference = () => {
-      setPrefersReducedMotion(mediaQuery.matches);
-    };
-
-    updatePreference();
-    mediaQuery.addEventListener("change", updatePreference);
-
-    return () => {
-      mediaQuery.removeEventListener("change", updatePreference);
-    };
-  }, []);
-
   // ホバー・フォーカス・手動停止・OS設定に応じて自動切り替えを制御する。
   useEffect(() => {
-    if (isPaused || isHovered || isFocused || prefersReducedMotion) {
+    if (isAutoplaySuspended) {
       return;
     }
 
@@ -59,7 +48,7 @@ export function EventListHero() {
     return () => {
       window.clearInterval(timer);
     };
-  }, [isPaused, isHovered, isFocused, prefersReducedMotion, showNext]);
+  }, [isAutoplaySuspended, showNext]);
 
   return (
     <section
@@ -83,9 +72,9 @@ export function EventListHero() {
         }}
       >
         {/* スライド全体のリンク。個別ボタンや操作ボタンとは重ねない。 */}
-        {activeSlide.id === "participant" ? (
+        {activeSlide.primaryHref.startsWith("#") ? (
           <a
-            href="#event-list"
+            href={activeSlide.primaryHref}
             aria-label="イベント一覧を見る"
             className="absolute inset-0 z-10 rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#5F8530]"
           >
@@ -212,7 +201,6 @@ export function EventListHero() {
           <button
             type="button"
             aria-label={isPaused ? "自動切り替えを再開" : "自動切り替えを停止"}
-            aria-pressed={isPaused}
             onClick={() => setIsPaused((current) => !current)}
             className="flex size-8 items-center justify-center rounded-full text-[#4F584B] hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-[#5F8530]"
           >
@@ -237,11 +225,7 @@ export function EventListHero() {
       {/* 自動切り替え中は読み上げを抑制し、停止中は変更を通知する。 */}
       <span
         className="sr-only"
-        aria-live={
-          isPaused || isHovered || isFocused || prefersReducedMotion
-            ? "polite"
-            : "off"
-        }
+        aria-live={isAutoplaySuspended ? "polite" : "off"}
       >
         {activeSlide.eyebrow}
       </span>

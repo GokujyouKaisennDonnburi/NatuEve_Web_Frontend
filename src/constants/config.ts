@@ -26,8 +26,12 @@ export const API_BASE_URL = "/api";
 export const SOCIAL_LINKS = {
   x: "https://x.com/Natu_Eve",
   youtube: "https://www.youtube.com/channel/UC-tztLjUpGufYYRqAmHUJYw",
-  youtube参加者: "https://youtu.be/5kplyxWwgtM?si=f2c1HNxrFSbnU93x",
-  youtube主催者: "https://youtu.be/UuDstPFLQdk?si=6qPvoKo5W8tcPuqD",
+} as const;
+
+// ヒーローセクションから案内する参加者・主催者向けの説明動画URL
+export const GUIDE_VIDEOS = {
+  participant: "https://youtu.be/5kplyxWwgtM?si=f2c1HNxrFSbnU93x",
+  organizer: "https://youtu.be/UuDstPFLQdk?si=6qPvoKo5W8tcPuqD",
 } as const;
 
 // イベント投稿画面のタグ入力欄の上限値。

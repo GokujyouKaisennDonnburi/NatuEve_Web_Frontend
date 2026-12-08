@@ -8,6 +8,7 @@ import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
+import { EVENT_LIST_CONTROLS_ID } from "@/constants/eventListHero";
 import { useBackToSearchVisibility } from "@/hooks/useBackToSearchVisibility";
 import { useEventList } from "@/hooks/useEventList";
 import { useEventListFilters } from "@/hooks/useEventListFilters";
@@ -159,8 +160,7 @@ export default function EventListPage() {
           縦長比率では検索バーの行とボタンの行の2行にし、
           横長比率(desktop バリアント)では1行に収める */}
       <EventListControls
-        id="event-list"
-        ref={controlsRef}
+        id={EVENT_LIST_CONTROLS_ID}
         searchInitialValue={searchQuery}
         onSearch={handleSearch}
         onRegionClick={openRegionModal}

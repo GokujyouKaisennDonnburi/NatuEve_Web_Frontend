@@ -1,7 +1,10 @@
-import { SOCIAL_LINKS } from "@/constants/config";
+import { GUIDE_VIDEOS } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 
 export const EVENT_LIST_HERO_AUTOPLAY_INTERVAL = 7000;
+
+// 参加者向けスライドからイベント一覧へ移動する際のアンカー ID。
+export const EVENT_LIST_CONTROLS_ID = "event-list";
 
 export const EVENT_LIST_HERO_SLIDES = [
   {
@@ -14,7 +17,7 @@ export const EVENT_LIST_HERO_SLIDES = [
     backgroundColor: "#F6FAEE",
     borderColor: "rgba(133,169,40,0.35)",
     primaryLabel: "イベント一覧を見る ↓",
-    primaryHref: "#event-list",
+    primaryHref: `#${EVENT_LIST_CONTROLS_ID}`,
     secondaryLinks: [
       {
         label: "参加者向けの説明を見る →",
@@ -22,7 +25,7 @@ export const EVENT_LIST_HERO_SLIDES = [
       },
       {
         label: "YouTubeで参加の流れを見る →",
-        href: SOCIAL_LINKS.youtube参加者,
+        href: GUIDE_VIDEOS.participant,
         external: true,
       },
     ],
@@ -45,7 +48,7 @@ export const EVENT_LIST_HERO_SLIDES = [
       },
       {
         label: "YouTubeで使い方を見る →",
-        href: SOCIAL_LINKS.youtube主催者,
+        href: GUIDE_VIDEOS.organizer,
         external: true,
       },
     ],

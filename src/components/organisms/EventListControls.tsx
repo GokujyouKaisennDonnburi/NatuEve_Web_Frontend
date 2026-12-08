@@ -58,7 +58,7 @@ export function EventListControls({
   };
 
   return (
-    <div className="mb-6 desktop:mb-8">
+    <div id={id} className="mb-6 desktop:mb-8">
       <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-center desktop:gap-4">
         {/* 入力欄と検索ボタンはセットで扱い、どの画面サイズでも折り返さず横に並べる。
             縦長比率では検索ボタンの高さを入力欄に揃える */}
