@@ -1,5 +1,8 @@
 import { EventDetailContent } from "@/components/organisms/EventDetailContent";
 import { getEventDetailOrNull } from "@/services/event";
+import { getReport } from "@/services/report";
+import type { ReportDetail } from "@/types/report";
+import { resolveEventStatus } from "@/utils/eventStatus";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
@@ -28,6 +31,15 @@ const getEventDetailCached = unstable_cache(
 );
 const getEventDetailForPage = cache(getEventDetailCached);
 
+async function getReportForPage(eventId: string): Promise<ReportDetail | null> {
+  try {
+    return await getReport(eventId);
+  } catch (error) {
+    console.error("レポート取得エラー", error);
+    return null;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: EventDetailPageProps): Promise<Metadata> {
@@ -39,16 +51,28 @@ export default async function EventDetailPage({
   params,
 }: EventDetailPageProps) {
   const { id } = await params;
-  const event = await loadEventDetailOrNotFound(id, getEventDetailForPage);
+  const [event, report] = await Promise.all([
+    loadEventDetailOrNotFound(id, getEventDetailForPage),
+    getReportForPage(id),
+  ]);
 
   // SSR とハイドレーションでステータス表示がずれないよう、描画時刻を渡す。
   const initialNow = Date.now();
+  const status = resolveEventStatus({
+    eventDate: event.eventDate,
+    endDate: event.endDate,
+    applicationDeadline: event.applicationDeadline,
+    now: initialNow,
+  });
+  const initialTab = status === "closed" && report ? "report" : "detail";
 
   // 本文の最大幅（max-w-5xl）は EventDetail 側で持つ。申し込みの帯を画面幅いっぱいに出すため。
   return (
     <EventDetailContent
       key={event.id}
       initialEvent={event}
+      initialReport={report}
+      initialTab={initialTab}
       initialNow={initialNow}
     />
   );

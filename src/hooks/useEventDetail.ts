@@ -3,7 +3,6 @@
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
 import { isEventGoneError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
-import { getReport } from "@/services/report";
 import type { ReportDetail } from "@/types/report";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -28,9 +27,10 @@ export type UseEventDetailResult = {
 export function useEventDetail(
   initialEvent: EventDetailType,
   initialNow: number,
+  initialReport: ReportDetail | null = null,
 ): UseEventDetailResult {
   const [event, setEvent] = useState(initialEvent);
-  const [report, setReport] = useState<ReportDetail | null>(null);
+  const [report, setReport] = useState<ReportDetail | null>(initialReport);
   const [isGone, setIsGone] = useState(false);
   // 取りやめ済みと分かったあとは再取得しても 410 が返るだけなので、タブ復帰などでの再取得を止める。
   // refetchEvent から同期的に参照するため、state とは別に ref でも持つ。
@@ -64,10 +64,11 @@ export function useEventDetail(
     requestIdRef.current += 1;
     lastFetchedAtRef.current = initialNow;
     setEvent(initialEvent);
+    setReport(initialReport);
     // サーバーで取得できたイベントは取りやめ済みではない（取りやめ済みは notFound() になる）。
     isGoneRef.current = false;
     setIsGone(false);
-  }, [initialEvent, initialNow]);
+  }, [initialEvent, initialNow, initialReport]);
 
   const refetchEvent = useCallback(async () => {
     if (isGoneRef.current) return;
@@ -125,36 +126,6 @@ export function useEventDetail(
       document.removeEventListener("visibilitychange", refetchIfStale);
     };
   }, [refetchEvent]);
-
-  // レポートは初期 HTML に必須ではないため、従来どおりクライアントで取得する。
-  // 404（レポート未投稿）と 410（取りやめ済み）は正常系として null が返る。
-  useEffect(() => {
-    // id 変更時に前回のレポートをクリアして表示の取り違えを防ぐ
-    setReport(null);
-    let cancelled = false;
-    const controller = new AbortController();
-
-    const fetchReport = async (): Promise<void> => {
-      try {
-        const data = await getReport(eventId, controller.signal);
-        if (!cancelled) setReport(data);
-      } catch (err) {
-        if (
-          !cancelled &&
-          !(err instanceof Error && err.name === "AbortError")
-        ) {
-          // レポート取得失敗はイベント表示を妨げない
-          console.error("レポート取得エラー", err);
-        }
-      }
-    };
-
-    void fetchReport();
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [eventId]);
 
   return { event, report, refetchEvent, isGone };
 }

@@ -48,11 +48,13 @@ import { useMemo, useState } from "react";
 export function EventDetail({
   event,
   report,
+  initialTab,
   onEventRefetch,
   initialNow,
 }: {
   event: EventDetailType;
   report?: ReportDetail | null;
+  initialTab: EventDetailTab;
   // イベント詳細を再取得するコールバック。参加/キャンセル後に最新の定員情報を反映する。
   onEventRefetch?: () => void;
   // SSR 時の描画時刻(epoch ms)。サーバー HTML とハイドレーション時の表示を揃える。
@@ -69,7 +71,7 @@ export function EventDetail({
   const { session } = useAuthContext();
 
   // 表示中のタブ（詳細 / 活動レポート）
-  const [activeTab, setActiveTab] = useState<EventDetailTab>("detail");
+  const [activeTab, setActiveTab] = useState<EventDetailTab>(initialTab);
 
   // 添付資料（PDF）。URL が無い場合は objectKey にフォールバックする
   const pdfItems = buildEventPdfItems(event);
