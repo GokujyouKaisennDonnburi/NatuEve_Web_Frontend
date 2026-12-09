@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { FilterPillButton } from "@/components/atoms/FilterPillButton";
@@ -59,7 +59,8 @@ describe("FilterPillButton", () => {
     );
 
     const button = screen.getByRole("button", { name: "活動レポートあり" });
-    expect(button).toHaveTextContent("レポートあり");
-    expect(button).toHaveTextContent("活動レポートあり");
+    // toHaveTextContent は部分一致で「活動レポートあり」にも一致するため、それぞれの表記を完全一致で探す
+    expect(within(button).getByText("レポートあり")).toBeInTheDocument();
+    expect(within(button).getByText("活動レポートあり")).toBeInTheDocument();
   });
 });
