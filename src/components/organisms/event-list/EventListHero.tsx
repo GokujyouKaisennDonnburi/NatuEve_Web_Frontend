@@ -18,8 +18,7 @@ export function EventListHero() {
     "(prefers-reduced-motion: reduce)",
   );
   const secondaryLinksRef = useRef<HTMLDivElement>(null);
-  const [isSecondaryLinksWrapped, _setIsSecondaryLinksWrapped] =
-    useState(false);
+  const [isSecondaryLinksWrapped, setIsSecondaryLinksWrapped] = useState(false);
   const isAutoplaySuspended =
     isPaused || isHovered || isFocused || prefersReducedMotion;
 
@@ -52,6 +51,38 @@ export function EventListHero() {
       window.clearInterval(timer);
     };
   }, [isAutoplaySuspended, showNext]);
+
+  // 副リンクが折り返されたかを監視し、Hero下部の余白を調整する。
+  useEffect(() => {
+    const element = secondaryLinksRef.current;
+
+    if (!element) {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      const children = Array.from(element.children);
+
+      if (children.length < 2) {
+        setIsSecondaryLinksWrapped(false);
+        return;
+      }
+
+      const firstTop = children[0].getBoundingClientRect().top;
+
+      const isWrapped = children.some(
+        (child) => Math.abs(child.getBoundingClientRect().top - firstTop) > 1,
+      );
+
+      setIsSecondaryLinksWrapped(isWrapped);
+    });
+
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
 
   return (
     <section
