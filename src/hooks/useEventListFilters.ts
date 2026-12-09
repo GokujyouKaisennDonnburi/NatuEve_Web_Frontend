@@ -23,6 +23,7 @@ const sameMembers = (a: readonly string[], b: readonly string[]) =>
 // モーダルで選択するドラフトと、「絞り込み」押下で反映される適用済みの
 // 2段階で状態を持ち、ドラフトはモーダルを閉じても保持される。
 // 地域選択モーダル・絞り込みモーダルの開閉と、適用・クリアの操作も提供する。
+// 「活動レポートあり」はモーダルを経由しないため、ドラフトを持たず押下で直接適用済みを切り替える。
 // 適用済みのうち appliedRegions と価格系は API リクエストには使わないが、
 // 地域ボタン・絞り込みボタンの表示のために保持する。
 export function useEventListFilters({
@@ -58,6 +59,9 @@ export function useEventListFilters({
   const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | undefined>(
     undefined,
   );
+
+  // 「活動レポートあり」での絞り込み（適用済みのみ）
+  const [appliedHasReport, setAppliedHasReport] = useState(false);
 
   // TagFilter の選択チップをリセットした状態へ戻すためのキー
   const [tagFilterKey, setTagFilterKey] = useState(0);
@@ -103,6 +107,12 @@ export function useEventListFilters({
         : [...prev, prefecture],
     );
   }, []);
+
+  // 「活動レポートあり」の押下: 絞り込みのオン/オフを切り替え、一覧を1ページ目へ戻す
+  const toggleHasReport = useCallback(() => {
+    setAppliedHasReport((prev) => !prev);
+    onResetPage?.();
+  }, [onResetPage]);
 
   // モーダルの effect 依存が毎レンダー変化しないよう、開閉処理は安定参照で渡す
   const openRegionModal = useCallback(() => setIsRegionModalOpen(true), []);
@@ -264,6 +274,7 @@ export function useEventListFilters({
     clearRegions,
     applyConditions,
     clearConditions,
+    toggleHasReport,
     // ボタン表示用のラベル
     regionFilterLabel,
     conditionFilterLabel,
@@ -272,5 +283,6 @@ export function useEventListFilters({
     appliedStatuses,
     appliedPrefectures,
     appliedCities,
+    appliedHasReport,
   };
 }

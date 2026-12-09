@@ -12,6 +12,8 @@ const createProps = () => ({
   onSearch: vi.fn(),
   onRegionClick: vi.fn(),
   regionFilterLabel: "地域",
+  hasReport: false,
+  onHasReportToggle: vi.fn(),
   sortOptions,
   sortValue: "event_date",
   onSortChange: vi.fn(),
@@ -19,7 +21,7 @@ const createProps = () => ({
   conditionFilterLabel: "絞り込み",
 });
 
-// 検索バー・地域/検索/絞り込みボタン・並び替えをまとめて扱うコンテナの挙動を検証する。
+// 検索バー・地域/検索/活動レポートあり/絞り込みボタン・並び替えをまとめて扱うコンテナの挙動を検証する。
 // それぞれの内部仕様は各コンポーネントのテストで確認済みのため、
 // ここではページから渡されたハンドラーへの委譲と、検索確定時の trim、並び順を確認する。
 describe("EventListControls", () => {
@@ -90,13 +92,16 @@ describe("EventListControls", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("干潟");
   });
 
-  it("入力欄と検索ボタンを隣り合わせ、入力欄→検索→地域→絞り込み→並び替え の順に並ぶ", () => {
+  it("入力欄と検索ボタンを隣り合わせ、入力欄→検索→地域→活動レポートあり→絞り込み→並び替え の順に並ぶ", () => {
     const props = createProps();
     render(<EventListControls {...props} />);
 
     const input = screen.getByRole("searchbox");
     const regionButton = screen.getByRole("button", { name: "地域" });
     const searchButton = screen.getByRole("button", { name: "検索" });
+    const reportButton = screen.getByRole("button", {
+      name: "活動レポートあり",
+    });
     const filterButton = screen.getByRole("button", { name: "絞り込み" });
     const sortSelect = screen.getByRole("combobox", { name: "並び替え" });
 
@@ -109,7 +114,11 @@ describe("EventListControls", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      regionButton.compareDocumentPosition(filterButton) &
+      regionButton.compareDocumentPosition(reportButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      reportButton.compareDocumentPosition(filterButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
@@ -182,5 +191,26 @@ describe("EventListControls", () => {
     expect(
       screen.getByRole("button", { name: "地域：北海道" }),
     ).toBeInTheDocument();
+  });
+
+  it("活動レポートありボタン押下で onHasReportToggle が呼ばれる", () => {
+    const props = createProps();
+    render(<EventListControls {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "活動レポートあり" }));
+
+    expect(props.onHasReportToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("活動レポートありボタンの押下状態に hasReport が反映される", () => {
+    const props = createProps();
+    const { rerender } = render(<EventListControls {...props} />);
+    const reportButton = screen.getByRole("button", {
+      name: "活動レポートあり",
+    });
+    expect(reportButton).toHaveAttribute("aria-pressed", "false");
+
+    rerender(<EventListControls {...props} hasReport />);
+    expect(reportButton).toHaveAttribute("aria-pressed", "true");
   });
 });

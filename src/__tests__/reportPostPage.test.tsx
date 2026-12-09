@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEventDetail } from "@/__tests__/fixtures/event";
+import { stubMatchMedia } from "@/__tests__/matchMediaStub";
 import ReportPostPage from "@/app/(main)/report-post/page";
 import { EventDetailError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
@@ -58,8 +59,39 @@ describe("ReportPostPage", () => {
 
     render(<ReportPostPage />);
 
-    expect(await screen.findByText("テストイベント")).toBeInTheDocument();
+    // イベント詳細と同じ見出しカード。ページの見出し（h1）の下に置くため h2 にする
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "テストイベント" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "活動レポートを投稿" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("このイベントは削除されました。")).toBeNull();
+  });
+
+  it("プレビューに切り替えると、入力側の見出しカードを隠し、プレビュー側の1つだけを出す", async () => {
+    // ？ボタンが画面幅を見るため matchMedia を差し替える（テスト後に戻す）
+    const restoreMatchMedia = stubMatchMedia();
+    try {
+      mockGetEventDetail.mockResolvedValue(
+        buildEventDetail({ id: EVENT_ID, title: "テストイベント" }),
+      );
+
+      render(<ReportPostPage />);
+      await screen.findByRole("heading", { level: 2, name: "テストイベント" });
+
+      fireEvent.click(screen.getByRole("radio", { name: "プレビュー" }));
+
+      expect(
+        screen.getAllByRole("heading", { level: 2, name: "テストイベント" }),
+      ).toHaveLength(1);
+      expect(screen.getByRole("tab", { name: "活動レポート" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    } finally {
+      restoreMatchMedia();
+    }
   });
 
   // 取りやめ済みのイベントはエラー扱いにせず、削除されたことを表示する（ADR-0008）。

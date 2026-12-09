@@ -4,29 +4,30 @@ import { BackLink } from "@/components/atoms/BackLink";
 import { useAuthContext } from "@/components/layouts/AuthProvider";
 import { ActivityReportHelp } from "@/components/molecules/event-detail/ActivityReportHelp";
 import { EventCancelModal } from "@/components/molecules/event-detail/EventCancelModal";
-import { EventDetailHeader } from "@/components/molecules/event-detail/EventDetailHeader";
+import {
+  EventDetailHeader,
+  getEventHeaderImage,
+} from "@/components/molecules/event-detail/EventDetailHeader";
 import {
   type EventDetailTab,
   EventDetailTabs,
   eventDetailTabId,
 } from "@/components/molecules/event-detail/EventDetailTabs";
 import {
+  buildEventPdfItems,
+  EventDetailInfoPanel,
+} from "@/components/molecules/event-detail/EventDetailInfoPanel";
+import {
   EVENT_DETAIL_ATTACHMENTS_SECTION_ID,
-  EVENT_DETAIL_INFO_SECTION_ID,
-  EVENT_DETAIL_OVERVIEW_SECTION_ID,
   EVENT_DETAIL_TOC_SECTIONS,
 } from "@/components/molecules/event-detail/eventDetailTocSections";
-import { EventInfoTable } from "@/components/molecules/event-detail/EventInfoTable";
 import { EventMemberListModal } from "@/components/molecules/event-detail/EventMemberListModal";
 import { EventNotifyModal } from "@/components/molecules/event-detail/EventNotifyModal";
 import { EventOrganizerToolbar } from "@/components/molecules/event-detail/EventOrganizerToolbar";
-import { EventPdfList } from "@/components/molecules/event-detail/EventPdfList";
 import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
 import { PageToc } from "@/components/molecules/PageToc";
-import { SurfaceCard } from "@/components/molecules/SurfaceCard";
 import { EventParticipationButton } from "@/components/organisms/EventParticipationButton";
-import { CardContent } from "@/components/ui/card";
 import { BACK_LINK_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
 import { useDeadlineRefresh } from "@/hooks/useDeadlineRefresh";
@@ -57,9 +58,6 @@ export function EventDetail({
   // SSR 時の描画時刻(epoch ms)。サーバー HTML とハイドレーション時の表示を揃える。
   initialNow: number;
 }) {
-  const images = event.imageUrls?.length
-    ? event.imageUrls
-    : (event.imageObjectKeys ?? []);
   // 主催者名は、イベント詳細の表（EventInfoTable）と同じく API の profile を先に見る。
   // organizerName はモックや投稿画面のプレビューが入れる補助の値のため後回しにする。
   const organizerName = event.profile?.displayName ?? event.organizerName;
@@ -74,13 +72,7 @@ export function EventDetail({
   const [activeTab, setActiveTab] = useState<EventDetailTab>("detail");
 
   // 添付資料（PDF）。URL が無い場合は objectKey にフォールバックする
-  const pdfSources = event.pdfUrls?.length
-    ? event.pdfUrls
-    : (event.pdfObjectKeys ?? []);
-  const pdfItems = pdfSources.map((source, index) => ({
-    source,
-    filename: event.pdfFilenames?.[index] ?? "",
-  }));
+  const pdfItems = buildEventPdfItems(event);
   const hasPdf = pdfItems.length > 0;
 
   // 添付資料が無いイベントでは目次から「添付資料」を落とす
@@ -201,7 +193,7 @@ export function EventDetail({
           <EventDetailHeader
             event={event}
             status={status}
-            imageUrl={images[0]}
+            imageUrl={getEventHeaderImage(event)}
           />
         </header>
 
@@ -228,40 +220,12 @@ export function EventDetail({
               <PageToc sections={tocSections} />
             </aside>
 
-            <div className="min-w-0 flex-1 space-y-6">
-              {/* イベント概要 */}
-              <section
-                id={EVENT_DETAIL_OVERVIEW_SECTION_ID}
-                className="scroll-mt-24"
-              >
-                <SurfaceCard>
-                  <CardContent>
-                    <h2 className="section-title">イベント概要</h2>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
-                      {event.description}
-                    </p>
-                  </CardContent>
-                </SurfaceCard>
-              </section>
-
-              {/* イベント詳細（表形式） */}
-              <section
-                id={EVENT_DETAIL_INFO_SECTION_ID}
-                className="scroll-mt-24"
-              >
-                <EventInfoTable event={event} organizerHref={organizerHref} />
-              </section>
-
-              {/* 添付資料（PDF） */}
-              {hasPdf ? (
-                <section
-                  id={EVENT_DETAIL_ATTACHMENTS_SECTION_ID}
-                  className="scroll-mt-24"
-                >
-                  <EventPdfList pdfItems={pdfItems} />
-                </section>
-              ) : null}
-            </div>
+            {/* イベント概要・イベント詳細の表・添付資料（投稿画面のプレビューと共通） */}
+            <EventDetailInfoPanel
+              event={event}
+              pdfItems={pdfItems}
+              organizerHref={organizerHref}
+            />
           </div>
         ) : (
           // 活動レポート（未投稿のときは空状態を EventReportList 側で描画する）

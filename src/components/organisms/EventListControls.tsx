@@ -14,6 +14,9 @@ type EventListControlsProps = {
   onRegionClick: () => void;
   // 地域ボタンの表示ラベル(未選択「地域」/ 1件「地域：北海道」/ 複数「地域（2）」)
   regionFilterLabel: string;
+  // 「活動レポートあり」での絞り込みが有効か。押下のたびに onHasReportToggle で切り替える
+  hasReport: boolean;
+  onHasReportToggle: () => void;
   sortOptions: SortOption[];
   sortValue: SortOption["value"];
   onSortChange: (value: string) => void;
@@ -23,17 +26,23 @@ type EventListControlsProps = {
   conditionFilterLabel: string;
 };
 
-// イベント一覧のコントロール(検索バー・地域/検索/絞り込み/並び替えの各ボタン)を並べる容器。
+// イベント一覧のコントロール(検索バー・地域/検索/活動レポートあり/絞り込み/並び替えの各ボタン)を並べる容器。
 // スクロールには追従させず、ページの流れの中に置く。
-// 入力欄→検索→地域→絞り込み→並び替えの順に並べる。入力欄と検索ボタンはどの画面サイズでも必ず隣り合わせる。
+// 入力欄→検索→地域→活動レポートあり→絞り込み→並び替えの順に並べる。入力欄と検索ボタンはどの画面サイズでも必ず隣り合わせる。
 // 縦長比率では「入力欄＋検索」の行とそれ以外のボタンの行の2行にし、どちらの行も画面幅いっぱいに広げる。
 // 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
+// ただし幅の狭い横長画面(スマホの横向きなど)で入力欄が潰れないよう、「入力欄＋検索」に最小幅を付け、
+// 1行に収まらないときはそれ以外のボタンを次の行へ折り返して中央に揃える。
 // 下の件数表示との間は、検索まわりとひと続きに見えるよう狭め(モバイル 24px / デスクトップ 32px)にする。
-// 縦長比率で地域・絞り込みボタンを行の幅いっぱいに等分するための上書き。
+// 縦長比率で地域・活動レポートあり・絞り込みボタンを行の幅いっぱいに等分するための上書き。
+// スマホ幅(sm 未満)では等分すると短いラベルのボタンにも同じ幅を取られて「レポートあり」が収まらないため、
+// 左右の余白を詰め、ラベルの長さに応じた幅を基準に残りの幅を分け合う。
+// 文字は 14px を基本とし、画面幅 390px 未満では幅に合わせて縮める(下限 12px。344px で 12px になる)。
+// 344px 未満では 12px でも収まらず、末尾が「…」で省略される。
 // 並び替えボタン(高さ 52px)と高さを揃え、長いラベルは末尾を「…」で省略する。
-// 横長比率では FilterPillButton 本来の見た目(高さ 38px・ラベル幅)に戻す
+// 横長比率では FilterPillButton 本来の見た目(高さ 38px・余白 19px・14px・ラベル幅)に戻す
 const STRETCH_PILL_CLASS =
-  "block h-[52px] min-w-0 flex-1 shrink truncate text-center leading-[50px] desktop:inline-flex desktop:h-[38px] desktop:flex-none desktop:shrink-0 desktop:leading-5";
+  "block h-[52px] min-w-0 flex-auto shrink truncate px-2.5 text-center text-[clamp(12px,calc(5.7vw-7.6px),14px)] leading-[50px] sm:flex-1 sm:px-[19px] sm:text-sm desktop:inline-flex desktop:h-[38px] desktop:flex-none desktop:shrink-0 desktop:px-[19px] desktop:text-sm desktop:leading-5";
 
 export function EventListControls({
   id,
@@ -41,6 +50,8 @@ export function EventListControls({
   onSearch,
   onRegionClick,
   regionFilterLabel,
+  hasReport,
+  onHasReportToggle,
   sortOptions,
   sortValue,
   onSortChange,
@@ -62,7 +73,7 @@ export function EventListControls({
       <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-center desktop:gap-4">
         {/* 入力欄と検索ボタンはセットで扱い、どの画面サイズでも折り返さず横に並べる。
             縦長比率では検索ボタンの高さを入力欄に揃える */}
-        <div className="flex w-full min-w-0 items-center gap-3 desktop:max-w-[640px] desktop:flex-1">
+        <div className="flex w-full min-w-0 items-center gap-3 desktop:min-w-[400px] desktop:max-w-[640px] desktop:flex-1">
           <div className="min-w-0 flex-1">
             <SearchBar
               value={query}
@@ -79,13 +90,21 @@ export function EventListControls({
             検索
           </Button>
         </div>
-        {/* 地域・絞り込み・並び替えを同じ行に並べる。
-            縦長比率では地域・絞り込みを等幅で伸ばして行の幅いっぱいに広げ、
+        {/* 地域・活動レポートあり・絞り込み・並び替えを同じ行に並べる。
+            縦長比率では地域・活動レポートあり・絞り込みを等幅で伸ばして行の幅いっぱいに広げ(スマホ幅ではラベルの長さに応じて伸ばす)、
             横長比率では検索ボタンに続けて1行で並べる */}
-        <div className="flex w-full items-center gap-3 desktop:w-auto desktop:shrink-0">
+        <div className="flex w-full items-center gap-1.5 sm:gap-3 desktop:w-auto desktop:shrink-0">
           <FilterPillButton
             label={regionFilterLabel}
             onClick={onRegionClick}
+            className={STRETCH_PILL_CLASS}
+          />
+          {/* スマホ幅ではボタンの行に収まるよう「レポートあり」と短く表示する */}
+          <FilterPillButton
+            label="活動レポートあり"
+            shortLabel="レポートあり"
+            pressed={hasReport}
+            onClick={onHasReportToggle}
             className={STRETCH_PILL_CLASS}
           />
           <FilterPillButton

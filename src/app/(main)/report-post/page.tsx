@@ -6,6 +6,10 @@ import { toast } from "sonner";
 
 import { useAuthContext } from "@/components/layouts/AuthProvider";
 import { EditPreviewSwitch } from "@/components/molecules/EditPreviewSwitch";
+import {
+  EventDetailHeader,
+  getEventHeaderImage,
+} from "@/components/molecules/event-detail/EventDetailHeader";
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
 import { EventGoneNotice } from "@/components/molecules/EventGoneNotice";
 import { PageHeader } from "@/components/molecules/PageHeader";
@@ -13,7 +17,6 @@ import type { ReportPostFormState } from "@/components/organisms/report-post/Rep
 import { ReportPostForm } from "@/components/organisms/report-post/ReportPostForm";
 import { ReportPostPreview } from "@/components/organisms/report-post/ReportPostPreview";
 import { REPORT_POST_PREVIEW_SCROLL_MAPPING } from "@/components/organisms/report-post/reportPostPreviewScroll";
-import { Card, CardContent } from "@/components/ui/card";
 import { BACK_LINK_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
 import { useEditPreviewMode } from "@/hooks/useEditPreviewMode";
@@ -23,6 +26,7 @@ import { getEventDetail } from "@/services/event";
 import { createReport } from "@/services/report";
 import { uploadFile } from "@/services/upload";
 import type { CreateReportRequest } from "@/types/report";
+import { resolveEventStatus } from "@/utils/eventStatus";
 import { findUploadValidationError } from "@/utils/upload";
 import { getExternalUrlError } from "@/utils/validation";
 
@@ -69,7 +73,7 @@ function ReportPostPageContent() {
   const imageUrls = useObjectUrls(formState.reportImages);
   const pdfUrls = useObjectUrls(formState.reportPdfs);
 
-  // 対象イベントの表示とプレビューのヘッダー表示に使うイベント情報
+  // 対象イベントの見出しカードと、プレビューの見出しカード・詳細タブに使うイベント情報
   const [event, setEvent] = useState<EventDetailType | null>(null);
   // 対象イベントが取りやめ済み（410）と分かったら true。フォームの代わりに削除の表示を出す（ADR-0008）。
   const [isEventGone, setIsEventGone] = useState(false);
@@ -257,45 +261,6 @@ function ReportPostPageContent() {
     }
   };
 
-  const startDate = event?.eventDate ? new Date(event.eventDate) : null;
-  const endDate = event?.endDate ? new Date(event.endDate) : null;
-
-  const startDateLabel = startDate?.toLocaleDateString("ja-JP", {
-    month: "short",
-    day: "numeric",
-    weekday: "short",
-    timeZone: "Asia/Tokyo",
-  });
-
-  const startTimeLabel = startDate?.toLocaleTimeString("ja-JP", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Tokyo",
-  });
-
-  const endDateLabel = endDate?.toLocaleDateString("ja-JP", {
-    month: "short",
-    day: "numeric",
-    weekday: "short",
-    timeZone: "Asia/Tokyo",
-  });
-
-  const endTimeLabel = endDate?.toLocaleTimeString("ja-JP", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Tokyo",
-  });
-
-  const isSameDay =
-    startDate &&
-    endDate &&
-    startDate.toLocaleDateString("ja-JP", {
-      timeZone: "Asia/Tokyo",
-    }) ===
-      endDate.toLocaleDateString("ja-JP", {
-        timeZone: "Asia/Tokyo",
-      });
-
   if (isLoading) {
     return null;
   }
@@ -343,40 +308,23 @@ function ReportPostPageContent() {
       <EditPreviewSwitch {...switchProps} />
 
       <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
-        {/* イベント情報表示 */}
-        {event && (
-          <Card className="mb-6 border-blue-200 bg-blue-50">
-            <CardContent className="px-4 sm:px-5">
-              <p className="text-sm font-semibold text-blue-600">
-                対象イベント
-              </p>
-
-              <h2 className="break-words text-base font-bold text-slate-900 sm:text-lg">
-                {event.title}
-              </h2>
-
-              <div className="mt-2 flex flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:flex-wrap sm:items-center sm:gap-0">
-                {event.eventDate && event.endDate && (
-                  <span>
-                    {startDateLabel} {startTimeLabel}〜
-                    {isSameDay
-                      ? endTimeLabel
-                      : `${endDateLabel} ${endTimeLabel}`}
-                  </span>
-                )}
-
-                {event.location && (
-                  <span className="min-w-0 break-words">
-                    {event.eventDate && event.endDate ? (
-                      <span className="mx-2 hidden sm:inline">｜</span>
-                    ) : null}
-                    {event.location}
-                  </span>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {/* 対象イベントの見出しカード（イベント詳細と共通）。プレビューには同じカードが含まれるため、
+            プレビュー中は隠す。入力フォームと同じく外さずに隠し、入力に戻ったときの高さを保つ。
+            この画面のページの見出し（h1）は「活動レポートを投稿」のため、イベント名は h2 にする */}
+        {event ? (
+          <div hidden={mode !== "edit"}>
+            <EventDetailHeader
+              event={event}
+              status={resolveEventStatus({
+                eventDate: event.eventDate,
+                endDate: event.endDate,
+                applicationDeadline: event.applicationDeadline,
+              })}
+              imageUrl={getEventHeaderImage(event)}
+              headingLevel="h2"
+            />
+          </div>
+        ) : null}
 
         {/* メインコンテンツ。入力フォームはプレビュー中も外さずに隠し、入力途中の状態と高さを保つ。
             外すと戻ったときに作り直され、添付ファイル一覧などが後から出て位置がずれる。 */}

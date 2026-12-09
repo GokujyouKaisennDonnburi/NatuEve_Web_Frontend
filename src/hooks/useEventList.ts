@@ -16,6 +16,8 @@ type UseEventListParams = {
   // 適用済みの地域フィルター（都道府県・市区町村）
   prefectures: string[];
   cities: string[];
+  // true のときはレポートが投稿されたイベントだけに絞り込む
+  hasReport: boolean;
   itemsPerPage: number;
 };
 
@@ -34,6 +36,7 @@ export function useEventList({
   selectedStatuses,
   prefectures,
   cities,
+  hasReport,
   itemsPerPage,
 }: UseEventListParams): UseEventListReturn {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -89,6 +92,7 @@ export function useEventList({
           tagIds,
           status: statuses,
           locations: locations.length > 0 ? locations : undefined,
+          hasReport: hasReport || undefined,
         });
 
         if (!cancelled) {
@@ -115,6 +119,7 @@ export function useEventList({
               tags: apiEvent.tags,
               status,
               thumbnailUrl: apiEvent.thumbnailUrl ?? null,
+              hasReport: apiEvent.hasReport,
             };
           });
 
@@ -177,6 +182,7 @@ export function useEventList({
     selectedStatuses,
     prefectures,
     cities,
+    hasReport,
     itemsPerPage,
   ]);
 

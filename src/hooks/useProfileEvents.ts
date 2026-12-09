@@ -88,6 +88,7 @@ export function useProfileEvents(
               hostAvatarUrl: apiEvent.profile?.avatarUrl ?? "",
               tags: apiEvent.tags,
               status,
+              hasReport: apiEvent.hasReport,
             };
           });
 

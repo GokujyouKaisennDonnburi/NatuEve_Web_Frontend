@@ -29,9 +29,15 @@ export type MockEvent = {
   thumbnailUrl?: string | null;
 };
 
+// 一覧レスポンスのイベント。実 API（ADR-0057）と同じく hasReport を必ず含む。
+// レポートの有無は詳細モックの reports から算出するため、MockEvent には持たせない。
+export type MockEventListItem = MockEvent & {
+  hasReport: boolean;
+};
+
 // MockEventListResponse型は、イベントリストのレスポンスを表す型です。
 export type MockEventListResponse = {
-  events: MockEvent[];
+  events: MockEventListItem[];
   limit: number;
   offset: number;
   totalCount: number;
@@ -331,25 +337,36 @@ const createDefaultMockEventDetail = (
     "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
   ],
   pdfFilenames: ["サンプル資料.pdf"],
-  reports: [
-    {
-      id: `report-${event.id}-1`,
-      createdAt: new Date(Date.UTC(2026, 5, 18 + index, 10, 30)).toISOString(),
-      authorName: event.profile.displayName,
-      authorAvatarUrl: event.profile.avatarUrl,
-      content:
-        "本日の観察記録です。参加者同士で花や昆虫の名前を確認し、自然の大切さを話し合いました。",
-      externalUrl:
-        index % 2 === 0 ? `https://example.com/reports/${event.id}` : undefined,
-      imageUrls: [
-        `https://picsum.photos/600/400?random=${index * 5 + 1}`,
-        `https://picsum.photos/600/400?random=${index * 5 + 2}`,
-      ],
-      pdfUrls: [
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      ],
-    },
-  ],
+  // 5件に1件（index % 5 === 2）はレポートなしにし、詳細ページの「レポートなし」表示と
+  // 一覧カードの「活動レポートあり」ラベルの出し分けをローカルで確認できるようにしている。
+  // 一覧の hasReport はこの reports の有無から算出される（getPagedEvents）。
+  ...(index % 5 === 2
+    ? {}
+    : {
+        reports: [
+          {
+            id: `report-${event.id}-1`,
+            createdAt: new Date(
+              Date.UTC(2026, 5, 18 + index, 10, 30),
+            ).toISOString(),
+            authorName: event.profile.displayName,
+            authorAvatarUrl: event.profile.avatarUrl,
+            content:
+              "本日の観察記録です。参加者同士で花や昆虫の名前を確認し、自然の大切さを話し合いました。",
+            externalUrl:
+              index % 2 === 0
+                ? `https://example.com/reports/${event.id}`
+                : undefined,
+            imageUrls: [
+              `https://picsum.photos/600/400?random=${index * 5 + 1}`,
+              `https://picsum.photos/600/400?random=${index * 5 + 2}`,
+            ],
+            pdfUrls: [
+              "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+            ],
+          },
+        ],
+      }),
 });
 
 // 参加取り消し期限(RFC3339)を算出する。
@@ -473,6 +490,11 @@ const matchesStatus = (event: MockEvent, status: string): boolean => {
       return false;
   }
 };
+
+// 詳細モックの reports の有無から、レポートが投稿されたイベントかを返す。
+// 一覧の hasReport と hasReport=true の絞り込みで同じ定義を使い、両者が食い違わないようにする。
+const hasReports = (event: MockEvent): boolean =>
+  (mockEventDetails.get(event.id)?.reports?.length ?? 0) > 0;
 
 // getPagedEvents関数は、指定されたURLのクエリパラメータに基づいて、イベントデータをページングして返す関数です。
 export const getPagedEvents = (url: URL): MockEventListResponse => {
@@ -603,6 +625,27 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
     };
   }
 
+  // hasReport クエリパラメータの処理。
+  // 空値は未指定として無視し、前後の空白を除いて true と完全一致しない値は 400 エラーを返す。
+  // 重複指定もすべての値を検証する（status / location と同じく getAll で取り出す）。
+  const rawHasReports = url.searchParams
+    .getAll("hasReport")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+  if (rawHasReports.some((value) => value !== "true")) {
+    return {
+      events: [],
+      limit,
+      offset,
+      totalCount: 0,
+      error: {
+        code: "invalid_request",
+        message: "hasReport には true のみ指定できます",
+      },
+    };
+  }
+  const hasReport = rawHasReports.length > 0;
+
   // キャンセル済みイベントは除外しない（バックエンド仕様: status は開催状況=時間軸のみを
   // 表し、キャンセル済みイベントも各 status に混在するため、クライアントは cancelledAt で判別する）。
 
@@ -639,8 +682,14 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
       )
     : statusFilteredEvents;
 
+  // レポートが投稿されたイベントだけに絞り込む。q / tagId / status / location と同時指定の場合は AND になる。
+  // 一覧 API が返す MockEvent にはレポートが無いため、詳細モック（mockEventDetails）を参照する。
+  const reportFiltered = hasReport
+    ? locationFiltered.filter(hasReports)
+    : locationFiltered;
+
   // イベントデータをソートする
-  const sortedEvents = [...locationFiltered].sort((left, right) => {
+  const sortedEvents = [...reportFiltered].sort((left, right) => {
     const leftValue = sort === "event_date" ? left.eventDate : left.createdAt;
     const rightValue =
       sort === "event_date" ? right.eventDate : right.createdAt;
@@ -661,10 +710,18 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
     order === "asc" ? sortedEvents : sortedEvents.reverse();
   const events = normalizedEvents.slice(offset, offset + limit);
 
+  // hasReport は詳細モックの reports の有無から算出する。
+  // レポートは作成後に投稿されるデータのため、単一の情報源（詳細モック）から派生させて
+  // 一覧と詳細の整合を保つ。実 API と同じく false のときも省略しない（ADR-0057）。
+  const eventsWithHasReport: MockEventListItem[] = events.map((event) => ({
+    ...event,
+    hasReport: hasReports(event),
+  }));
+
   return {
-    events,
+    events: eventsWithHasReport,
     limit,
     offset,
-    totalCount: locationFiltered.length,
+    totalCount: reportFiltered.length,
   };
 };

@@ -64,6 +64,7 @@ const buildEvent = (tags?: TagItem[]): EventItem => ({
   hostAvatarUrl: "",
   tags,
   status: "open",
+  hasReport: false,
 });
 
 const makeRect = (width: number) => ({ width }) as DOMRect;
@@ -396,5 +397,48 @@ describe("EventThumbnailCard", () => {
         'img[src="https://lh3.googleusercontent.com/avatar.png"]',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+// 「活動レポートあり」ラベルは、開催終了かつレポートがあるイベントにだけ、
+// 状態ラベルの代わりに表示する (#502)。新旧どちらのカードでも共通の条件で出し分ける。
+describe("活動レポートありラベル", () => {
+  type RenderCard = (event: EventItem) => ReactNode;
+
+  const cards: [string, RenderCard][] = [
+    ["EventCard", (event) => <EventCard event={event} />],
+    ["EventThumbnailCard", (event) => <EventThumbnailCard event={event} />],
+  ];
+
+  const buildEventWith = (overrides: Partial<EventItem>): EventItem => ({
+    ...buildEvent(),
+    ...overrides,
+  });
+
+  it.each(
+    cards,
+  )("%s では、開催終了かつレポートがあるときは状態ラベルの代わりに表示する", (_, renderCard) => {
+    render(renderCard(buildEventWith({ status: "closed", hasReport: true })));
+
+    expect(screen.getByText("活動レポートあり")).toBeInTheDocument();
+    expect(screen.queryByText("開催終了")).not.toBeInTheDocument();
+  });
+
+  it.each(
+    cards,
+  )("%s では、開催終了でもレポートがなければ状態ラベルのままにする", (_, renderCard) => {
+    render(renderCard(buildEventWith({ status: "closed", hasReport: false })));
+
+    expect(screen.getByText("開催終了")).toBeInTheDocument();
+    expect(screen.queryByText("活動レポートあり")).not.toBeInTheDocument();
+  });
+
+  it.each(
+    cards,
+  )("%s では、開催終了でなければレポートがあっても表示しない", (_, renderCard) => {
+    render(renderCard(buildEventWith({ status: "open", hasReport: true })));
+
+    expect(screen.getByText("受付中")).toBeInTheDocument();
+    expect(screen.queryByText("活動レポートあり")).not.toBeInTheDocument();
   });
 });

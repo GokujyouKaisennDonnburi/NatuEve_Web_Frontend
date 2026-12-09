@@ -13,7 +13,7 @@ export const REPORT_PDFS_CARD_ID = "report-pdfs-card";
 export const REPORT_PREVIEW_REPORT_ID = "report-preview-report";
 
 // 入力の各カードと、プレビューで同じ内容を表示している所の対応表（入力の並び順）。
-// 上の「対象イベント」は入力・プレビューで共通の位置に表示されるため対象にしない
+// 上の対象イベントの見出しカードは入力・プレビューのどちらでも先頭に表示されるため対象にしない
 // （そこを見ているときは見ている項目が無い扱いになり、位置を変えない）。
 export const REPORT_POST_PREVIEW_SCROLL_MAPPING: ScrollSyncMapping = [
   // 外部URL・活動記録は、プレビューの活動レポートのカードに表示される
