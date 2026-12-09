@@ -13,6 +13,9 @@ type EventListControlsProps = {
   onRegionClick: () => void;
   // 地域ボタンの表示ラベル(未選択「地域」/ 1件「地域：北海道」/ 複数「地域（2）」)
   regionFilterLabel: string;
+  // 「活動レポートあり」での絞り込みが有効か。押下のたびに onHasReportToggle で切り替える
+  hasReport: boolean;
+  onHasReportToggle: () => void;
   sortOptions: SortOption[];
   sortValue: SortOption["value"];
   onSortChange: (value: string) => void;
@@ -22,13 +25,13 @@ type EventListControlsProps = {
   conditionFilterLabel: string;
 };
 
-// イベント一覧のコントロール(検索バー・地域/検索/絞り込み/並び替えの各ボタン)を並べる容器。
+// イベント一覧のコントロール(検索バー・地域/検索/活動レポートあり/絞り込み/並び替えの各ボタン)を並べる容器。
 // スクロールには追従させず、ページの流れの中に置く。
-// 入力欄→検索→地域→絞り込み→並び替えの順に並べる。入力欄と検索ボタンはどの画面サイズでも必ず隣り合わせる。
+// 入力欄→検索→地域→活動レポートあり→絞り込み→並び替えの順に並べる。入力欄と検索ボタンはどの画面サイズでも必ず隣り合わせる。
 // 縦長比率では「入力欄＋検索」の行とそれ以外のボタンの行の2行にし、どちらの行も画面幅いっぱいに広げる。
 // 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
 // 下の件数表示との間は、検索まわりとひと続きに見えるよう狭め(モバイル 24px / デスクトップ 32px)にする。
-// 縦長比率で地域・絞り込みボタンを行の幅いっぱいに等分するための上書き。
+// 縦長比率で地域・活動レポートあり・絞り込みボタンを行の幅いっぱいに等分するための上書き。
 // 並び替えボタン(高さ 52px)と高さを揃え、長いラベルは末尾を「…」で省略する。
 // 横長比率では FilterPillButton 本来の見た目(高さ 38px・ラベル幅)に戻す
 const STRETCH_PILL_CLASS =
@@ -39,6 +42,8 @@ export function EventListControls({
   onSearch,
   onRegionClick,
   regionFilterLabel,
+  hasReport,
+  onHasReportToggle,
   sortOptions,
   sortValue,
   onSortChange,
@@ -77,13 +82,21 @@ export function EventListControls({
             検索
           </Button>
         </div>
-        {/* 地域・絞り込み・並び替えを同じ行に並べる。
-            縦長比率では地域・絞り込みを等幅で伸ばして行の幅いっぱいに広げ、
+        {/* 地域・活動レポートあり・絞り込み・並び替えを同じ行に並べる。
+            縦長比率では地域・活動レポートあり・絞り込みを等幅で伸ばして行の幅いっぱいに広げ、
             横長比率では検索ボタンに続けて1行で並べる */}
         <div className="flex w-full items-center gap-3 desktop:w-auto desktop:shrink-0">
           <FilterPillButton
             label={regionFilterLabel}
             onClick={onRegionClick}
+            className={STRETCH_PILL_CLASS}
+          />
+          {/* 縦長比率では等分した幅に収まるよう「レポートあり」と短く表示する */}
+          <FilterPillButton
+            label="活動レポートあり"
+            shortLabel="レポートあり"
+            pressed={hasReport}
+            onClick={onHasReportToggle}
             className={STRETCH_PILL_CLASS}
           />
           <FilterPillButton

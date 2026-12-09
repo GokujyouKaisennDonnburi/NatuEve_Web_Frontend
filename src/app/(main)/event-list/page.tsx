@@ -67,12 +67,14 @@ export default function EventListPage() {
     clearRegions,
     applyConditions,
     clearConditions,
+    toggleHasReport,
     regionFilterLabel,
     conditionFilterLabel,
     appliedTagIds,
     appliedStatuses,
     appliedPrefectures,
     appliedCities,
+    appliedHasReport,
   } = useEventListFilters({ allTags, onResetPage: handleResetPage });
 
   const { events, totalCount, loading, error } = useEventList({
@@ -83,6 +85,7 @@ export default function EventListPage() {
     selectedStatuses: appliedStatuses,
     prefectures: appliedPrefectures,
     cities: appliedCities,
+    hasReport: appliedHasReport,
     itemsPerPage: ITEMS_PER_PAGE,
   });
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
@@ -159,6 +162,8 @@ export default function EventListPage() {
         onSearch={handleSearch}
         onRegionClick={openRegionModal}
         regionFilterLabel={regionFilterLabel}
+        hasReport={appliedHasReport}
+        onHasReportToggle={toggleHasReport}
         sortOptions={SORT_OPTIONS}
         sortValue={sortBy}
         onSortChange={handleSortChange}

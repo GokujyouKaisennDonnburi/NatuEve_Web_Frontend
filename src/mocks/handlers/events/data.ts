@@ -603,6 +603,23 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
     };
   }
 
+  // hasReport クエリパラメータの処理。
+  // 空値は未指定として無視し、前後の空白を除いて true と完全一致しない値は 400 エラーを返す。
+  const rawHasReport = url.searchParams.get("hasReport")?.trim() ?? "";
+  if (rawHasReport.length > 0 && rawHasReport !== "true") {
+    return {
+      events: [],
+      limit,
+      offset,
+      totalCount: 0,
+      error: {
+        code: "invalid_request",
+        message: "hasReport には true のみ指定できます",
+      },
+    };
+  }
+  const hasReport = rawHasReport === "true";
+
   // キャンセル済みイベントは除外しない（バックエンド仕様: status は開催状況=時間軸のみを
   // 表し、キャンセル済みイベントも各 status に混在するため、クライアントは cancelledAt で判別する）。
 
@@ -639,8 +656,16 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
       )
     : statusFilteredEvents;
 
+  // レポートが投稿されたイベントだけに絞り込む。q / tagId / status / location と同時指定の場合は AND になる。
+  // 一覧 API が返す MockEvent にはレポートが無いため、詳細モック（mockEventDetails）を参照する。
+  const reportFiltered = hasReport
+    ? locationFiltered.filter(
+        (event) => (mockEventDetails.get(event.id)?.reports?.length ?? 0) > 0,
+      )
+    : locationFiltered;
+
   // イベントデータをソートする
-  const sortedEvents = [...locationFiltered].sort((left, right) => {
+  const sortedEvents = [...reportFiltered].sort((left, right) => {
     const leftValue = sort === "event_date" ? left.eventDate : left.createdAt;
     const rightValue =
       sort === "event_date" ? right.eventDate : right.createdAt;
@@ -665,6 +690,6 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
     events,
     limit,
     offset,
-    totalCount: locationFiltered.length,
+    totalCount: reportFiltered.length,
   };
 };

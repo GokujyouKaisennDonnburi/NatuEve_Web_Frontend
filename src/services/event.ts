@@ -152,6 +152,11 @@ const buildEventListParams = (request: EventListRequest): URLSearchParams => {
     }
   }
 
+  // hasReport は true のときだけ付ける（API は hasReport=false を 400 で返すため）
+  if (request.hasReport) {
+    params.set("hasReport", "true");
+  }
+
   return params;
 };
 

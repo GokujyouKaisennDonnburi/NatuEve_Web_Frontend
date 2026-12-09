@@ -43,6 +43,7 @@ const defaultParams: Parameters<typeof useEventList>[0] = {
   selectedStatuses: [],
   prefectures: [],
   cities: [],
+  hasReport: false,
   itemsPerPage: 15,
 };
 
@@ -86,6 +87,24 @@ describe("useEventList", () => {
 
     const request = mockFetchEventList.mock.calls[0][0];
     expect(request.keywords).toBeUndefined();
+  });
+
+  it("活動レポートありが無効のときは hasReport を指定せずに一覧を取得する", async () => {
+    renderHook(() => useEventList(defaultParams));
+
+    await waitFor(() => expect(mockFetchEventList).toHaveBeenCalledTimes(1));
+
+    const request = mockFetchEventList.mock.calls[0][0];
+    expect(request.hasReport).toBeUndefined();
+  });
+
+  it("活動レポートありが有効のときは hasReport: true で一覧を取得する", async () => {
+    renderHook(() => useEventList({ ...defaultParams, hasReport: true }));
+
+    await waitFor(() => expect(mockFetchEventList).toHaveBeenCalledTimes(1));
+
+    const request = mockFetchEventList.mock.calls[0][0];
+    expect(request.hasReport).toBe(true);
   });
 
   it("ページネーション遷移時にも従来どおり再取得される", async () => {
