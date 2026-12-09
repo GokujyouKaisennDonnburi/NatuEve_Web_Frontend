@@ -29,9 +29,15 @@ export type MockEvent = {
   thumbnailUrl?: string | null;
 };
 
+// 一覧レスポンスのイベント。実 API（ADR-0057）と同じく hasReport を必ず含む。
+// レポートの有無は詳細モックの reports から算出するため、MockEvent には持たせない。
+export type MockEventListItem = MockEvent & {
+  hasReport: boolean;
+};
+
 // MockEventListResponse型は、イベントリストのレスポンスを表す型です。
 export type MockEventListResponse = {
-  events: MockEvent[];
+  events: MockEventListItem[];
   limit: number;
   offset: number;
   totalCount: number;
@@ -331,25 +337,36 @@ const createDefaultMockEventDetail = (
     "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
   ],
   pdfFilenames: ["サンプル資料.pdf"],
-  reports: [
-    {
-      id: `report-${event.id}-1`,
-      createdAt: new Date(Date.UTC(2026, 5, 18 + index, 10, 30)).toISOString(),
-      authorName: event.profile.displayName,
-      authorAvatarUrl: event.profile.avatarUrl,
-      content:
-        "本日の観察記録です。参加者同士で花や昆虫の名前を確認し、自然の大切さを話し合いました。",
-      externalUrl:
-        index % 2 === 0 ? `https://example.com/reports/${event.id}` : undefined,
-      imageUrls: [
-        `https://picsum.photos/600/400?random=${index * 5 + 1}`,
-        `https://picsum.photos/600/400?random=${index * 5 + 2}`,
-      ],
-      pdfUrls: [
-        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      ],
-    },
-  ],
+  // 5件に1件（index % 5 === 2）はレポートなしにし、詳細ページの「レポートなし」表示と
+  // 一覧カードの「活動レポートあり」ラベルの出し分けをローカルで確認できるようにしている。
+  // 一覧の hasReport はこの reports の有無から算出される（getPagedEvents）。
+  ...(index % 5 === 2
+    ? {}
+    : {
+        reports: [
+          {
+            id: `report-${event.id}-1`,
+            createdAt: new Date(
+              Date.UTC(2026, 5, 18 + index, 10, 30),
+            ).toISOString(),
+            authorName: event.profile.displayName,
+            authorAvatarUrl: event.profile.avatarUrl,
+            content:
+              "本日の観察記録です。参加者同士で花や昆虫の名前を確認し、自然の大切さを話し合いました。",
+            externalUrl:
+              index % 2 === 0
+                ? `https://example.com/reports/${event.id}`
+                : undefined,
+            imageUrls: [
+              `https://picsum.photos/600/400?random=${index * 5 + 1}`,
+              `https://picsum.photos/600/400?random=${index * 5 + 2}`,
+            ],
+            pdfUrls: [
+              "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+            ],
+          },
+        ],
+      }),
 });
 
 // 参加取り消し期限(RFC3339)を算出する。
@@ -661,8 +678,16 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
     order === "asc" ? sortedEvents : sortedEvents.reverse();
   const events = normalizedEvents.slice(offset, offset + limit);
 
+  // hasReport は詳細モックの reports の有無から算出する。
+  // レポートは作成後に投稿されるデータのため、単一の情報源（詳細モック）から派生させて
+  // 一覧と詳細の整合を保つ。実 API と同じく false のときも省略しない（ADR-0057）。
+  const eventsWithHasReport: MockEventListItem[] = events.map((event) => ({
+    ...event,
+    hasReport: (mockEventDetails.get(event.id)?.reports?.length ?? 0) > 0,
+  }));
+
   return {
-    events,
+    events: eventsWithHasReport,
     limit,
     offset,
     totalCount: locationFiltered.length,

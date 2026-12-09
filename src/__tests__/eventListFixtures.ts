@@ -20,6 +20,7 @@ export const buildEvent = (
   profileId: "profile-1",
   title: `イベント ${id}`,
   profile: { id: "profile-1", displayName: "主催者", avatarUrl: "" },
+  hasReport: false,
   ...(options?.cancelledAt ? { cancelledAt: options.cancelledAt } : {}),
 });
 

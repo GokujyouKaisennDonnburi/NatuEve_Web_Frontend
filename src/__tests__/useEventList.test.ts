@@ -33,6 +33,7 @@ const buildEvent = (
   profileId: "profile-1",
   title: `イベント ${id}`,
   profile: { id: "profile-1", displayName: "主催者", avatarUrl: "" },
+  hasReport: false,
 });
 
 const defaultParams: Parameters<typeof useEventList>[0] = {

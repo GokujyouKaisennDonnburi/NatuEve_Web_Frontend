@@ -65,6 +65,17 @@ export function isReceptionClosed(status: ResolvedEventStatus): boolean {
   return RECEPTION_CLOSED_BY_STATUS[status];
 }
 
+// イベントカードに「活動レポートあり」ラベルを出すかどうかを返す（#502）。
+// 新旧どちらのカードでも同じ条件で状態ラベルと出し分けるため、判定をここに集約する。
+// 条件を変えるとき（例: 取りやめ済みイベントの扱いや ended_registration への拡張）は、
+// この関数を変えるだけで新旧のカードがそろって変わる。
+export function shouldShowReportLabel(
+  status: ResolvedEventStatus,
+  hasReport: boolean,
+): boolean {
+  return status === "closed" && hasReport;
+}
+
 // 指定した日時が今日から7日以内（未来）かを、Asia/Tokyo の日付ベースで判定する。
 //
 // 例: 今日が 8/22 の場合、8/29 23:59:59 JST までを「7日以内」とみなす。
