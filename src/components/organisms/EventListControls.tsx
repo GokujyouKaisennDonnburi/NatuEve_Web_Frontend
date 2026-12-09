@@ -95,7 +95,7 @@ export function EventListControls({
             onClick={onRegionClick}
             className={STRETCH_PILL_CLASS}
           />
-          {/* 縦長比率では等分した幅に収まるよう「レポートあり」と短く表示する */}
+          {/* スマホ幅ではボタンの行に収まるよう「レポートあり」と短く表示する */}
           <FilterPillButton
             label="活動レポートあり"
             shortLabel="レポートあり"

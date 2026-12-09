@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 type FilterPillButtonProps = {
   // 表示する文字列。選択内容や件数を含むラベルは呼び出し側が組み立てる
   label: string;
-  // 縦長比率(desktop バリアント未満)で label の代わりに表示する短い文字列。
+  // スマホ幅(sm 未満)で label の代わりに表示する短い文字列。
   // 指定したときも読み上げ名は label を使う
   shortLabel?: string;
   // 指定するとオン/オフを切り替えるトグルボタンとして扱い、オンのときは塗りつぶして表示する
@@ -35,8 +35,8 @@ export function FilterPillButton({
     >
       {shortLabel ? (
         <>
-          <span className="desktop:hidden">{shortLabel}</span>
-          <span className="hidden desktop:inline">{label}</span>
+          <span className="sm:hidden">{shortLabel}</span>
+          <span className="hidden sm:inline">{label}</span>
         </>
       ) : (
         label
