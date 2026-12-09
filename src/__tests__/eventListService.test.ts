@@ -15,7 +15,10 @@ const fetchRequestParams = async (
 ): Promise<URLSearchParams> => {
   await fetchEventList(request);
 
-  const path = mockApiFetch.mock.calls[0][0] as string;
+  const path = mockApiFetch.mock.calls[0][0];
+  if (typeof path !== "string") {
+    throw new Error("apiFetch には文字列のパスが渡されること");
+  }
   return new URL(path, "http://localhost").searchParams;
 };
 

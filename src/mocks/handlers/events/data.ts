@@ -491,6 +491,11 @@ const matchesStatus = (event: MockEvent, status: string): boolean => {
   }
 };
 
+// 詳細モックの reports の有無から、レポートが投稿されたイベントかを返す。
+// 一覧の hasReport と hasReport=true の絞り込みで同じ定義を使い、両者が食い違わないようにする。
+const hasReports = (event: MockEvent): boolean =>
+  (mockEventDetails.get(event.id)?.reports?.length ?? 0) > 0;
+
 // getPagedEvents関数は、指定されたURLのクエリパラメータに基づいて、イベントデータをページングして返す関数です。
 export const getPagedEvents = (url: URL): MockEventListResponse => {
   // クエリパラメータからlimit, offset, sort, orderを取得し、適切な値に正規化する
@@ -622,8 +627,12 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
 
   // hasReport クエリパラメータの処理。
   // 空値は未指定として無視し、前後の空白を除いて true と完全一致しない値は 400 エラーを返す。
-  const rawHasReport = url.searchParams.get("hasReport")?.trim() ?? "";
-  if (rawHasReport.length > 0 && rawHasReport !== "true") {
+  // 重複指定もすべての値を検証する（status / location と同じく getAll で取り出す）。
+  const rawHasReports = url.searchParams
+    .getAll("hasReport")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+  if (rawHasReports.some((value) => value !== "true")) {
     return {
       events: [],
       limit,
@@ -635,7 +644,7 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
       },
     };
   }
-  const hasReport = rawHasReport === "true";
+  const hasReport = rawHasReports.length > 0;
 
   // キャンセル済みイベントは除外しない（バックエンド仕様: status は開催状況=時間軸のみを
   // 表し、キャンセル済みイベントも各 status に混在するため、クライアントは cancelledAt で判別する）。
@@ -676,9 +685,7 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
   // レポートが投稿されたイベントだけに絞り込む。q / tagId / status / location と同時指定の場合は AND になる。
   // 一覧 API が返す MockEvent にはレポートが無いため、詳細モック（mockEventDetails）を参照する。
   const reportFiltered = hasReport
-    ? locationFiltered.filter(
-        (event) => (mockEventDetails.get(event.id)?.reports?.length ?? 0) > 0,
-      )
+    ? locationFiltered.filter(hasReports)
     : locationFiltered;
 
   // イベントデータをソートする
@@ -708,7 +715,7 @@ export const getPagedEvents = (url: URL): MockEventListResponse => {
   // 一覧と詳細の整合を保つ。実 API と同じく false のときも省略しない（ADR-0057）。
   const eventsWithHasReport: MockEventListItem[] = events.map((event) => ({
     ...event,
-    hasReport: (mockEventDetails.get(event.id)?.reports?.length ?? 0) > 0,
+    hasReport: hasReports(event),
   }));
 
   return {
