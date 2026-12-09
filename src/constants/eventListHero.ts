@@ -12,7 +12,7 @@ export const EVENT_LIST_HERO_SLIDES = [
     eyebrow: "参加したい方へ",
     backgroundImage: null, //ここで画像設定
     eyebrowColor: "#4A661F",
-    title: "近くの自然観察会を、探してみよう。",
+    title: "行ってみたいを、見つけよう",
     description:
       "地域・タグ・開催日から、気になるイベントを見つけて申し込めます。",
     backgroundColor: "#F6FAEE",
@@ -36,7 +36,7 @@ export const EVENT_LIST_HERO_SLIDES = [
     eyebrow: "主催者の方へ",
     backgroundImage: null, //ここで画像設定
     eyebrowColor: "#85570F",
-    title: "自然観察会を、届けたい人へ。",
+    title: "あなたの活動で、人と自然をつなぐ",
     description:
       "地域やタグからイベントを探している人に、あなたの観察会や保全活動が見つかりやすくなります。",
     backgroundColor: "#FDF7EC",

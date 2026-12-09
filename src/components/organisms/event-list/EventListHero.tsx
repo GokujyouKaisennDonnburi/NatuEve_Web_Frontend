@@ -1,13 +1,10 @@
 "use client";
 
-import {
-  EVENT_LIST_HERO_AUTOPLAY_INTERVAL,
-  EVENT_LIST_HERO_SLIDES,
-} from "@/constants/eventListHero";
+import { EVENT_LIST_HERO_SLIDES } from "@/constants/eventListHero";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function EventListHero() {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -17,6 +14,8 @@ export function EventListHero() {
   const prefersReducedMotion = useMediaQuery(
     "(prefers-reduced-motion: reduce)",
   );
+  const secondaryLinksRef = useRef<HTMLDivElement>(null);
+  const [isSecondaryLinksWrapped, setIsSecondaryLinksWrapped] = useState(false);
   const isAutoplaySuspended =
     isPaused || isHovered || isFocused || prefersReducedMotion;
 
@@ -36,19 +35,30 @@ export function EventListHero() {
 
   // ホバー・フォーカス・手動停止・OS設定に応じて自動切り替えを制御する。
   useEffect(() => {
-    if (isAutoplaySuspended) {
+    const element = secondaryLinksRef.current;
+
+    if (!element) {
       return;
     }
 
-    const timer = window.setInterval(
-      showNext,
-      EVENT_LIST_HERO_AUTOPLAY_INTERVAL,
-    );
+    const observer = new ResizeObserver(() => {
+      const firstChild = element.firstElementChild;
+      const lastChild = element.lastElementChild;
 
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [isAutoplaySuspended, showNext]);
+      if (!firstChild || !lastChild) {
+        return;
+      }
+
+      setIsSecondaryLinksWrapped(
+        firstChild.getBoundingClientRect().top !==
+          lastChild.getBoundingClientRect().top,
+      );
+    });
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section
@@ -65,7 +75,7 @@ export function EventListHero() {
       }}
     >
       <div
-        className="relative h-[480px] overflow-hidden rounded-[20px] border shadow-[0_4px_20px_rgba(120,140,100,0.08)] desktop:h-[400px]"
+        className="relative min-h-[400px] overflow-hidden rounded-[20px] border shadow-[0_4px_20px_rgba(120,140,100,0.08)]"
         style={{
           backgroundColor: activeSlide.backgroundColor,
           backgroundImage: activeSlide.backgroundImage
@@ -98,7 +108,11 @@ export function EventListHero() {
           role="group"
           aria-roledescription="スライド"
           aria-label={`${activeSlide.eyebrow} ${activeIndex + 1} / ${EVENT_LIST_HERO_SLIDES.length}`}
-          className="pointer-events-none relative z-20 flex h-full flex-col items-center px-6 pb-24 pt-9 desktop:px-32 desktop:pb-[60px] desktop:pt-9"
+          className={`pointer-events-none relative z-20 flex flex-col items-center px-6 pt-9 desktop:px-32 desktop:pt-9 ${
+            isSecondaryLinksWrapped
+              ? "pb-24 desktop:pb-[60px]"
+              : "pb-16 desktop:pb-10"
+          }`}
         >
           <p
             className="mb-3 text-[13px] font-bold"
@@ -120,7 +134,10 @@ export function EventListHero() {
             {activeSlide.primaryLabel}
           </span>
 
-          <div className="pointer-events-auto flex w-full flex-wrap items-center justify-center gap-3">
+          <div
+            ref={secondaryLinksRef}
+            className="pointer-events-auto flex w-full flex-wrap items-center justify-center gap-3"
+          >
             {activeSlide.secondaryLinks.map((link) =>
               "external" in link && link.external ? (
                 <a
