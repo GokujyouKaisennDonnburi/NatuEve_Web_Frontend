@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 type EventListControlsProps = {
+  id?: string;
   searchInitialValue: string;
   onSearch: (query: string) => void;
   // 「地域」ボタンの押下で地域選択モーダルを開く
@@ -44,6 +45,7 @@ const STRETCH_PILL_CLASS =
   "block h-[52px] min-w-0 flex-auto shrink truncate px-2.5 text-center text-[clamp(12px,calc(5.7vw-7.6px),14px)] leading-[50px] sm:flex-1 sm:px-[19px] sm:text-sm desktop:inline-flex desktop:h-[38px] desktop:flex-none desktop:shrink-0 desktop:px-[19px] desktop:text-sm desktop:leading-5";
 
 export function EventListControls({
+  id,
   searchInitialValue,
   onSearch,
   onRegionClick,
@@ -67,8 +69,8 @@ export function EventListControls({
   };
 
   return (
-    <div className="mb-6 desktop:mb-8">
-      <div className="flex flex-col gap-3 desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-center desktop:gap-4">
+    <div id={id} className="mb-6 desktop:mb-8">
+      <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-center desktop:gap-4">
         {/* 入力欄と検索ボタンはセットで扱い、どの画面サイズでも折り返さず横に並べる。
             縦長比率では検索ボタンの高さを入力欄に揃える */}
         <div className="flex w-full min-w-0 items-center gap-3 desktop:min-w-[400px] desktop:max-w-[640px] desktop:flex-1">

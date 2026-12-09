@@ -1,18 +1,20 @@
 "use client";
 
-import { Loading } from "@/components/atoms/Loading";
 import { BackToSearchButton } from "@/components/atoms/BackToSearchButton";
+import { Loading } from "@/components/atoms/Loading";
 import { Pagination } from "@/components/molecules/Pagination";
+import { EventListHero } from "@/components/organisms/event-list/EventListHero";
 import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
+import { EVENT_LIST_CONTROLS_ID } from "@/constants/eventListHero";
 import { useBackToSearchVisibility } from "@/hooks/useBackToSearchVisibility";
 import { useEventList } from "@/hooks/useEventList";
 import { useEventListFilters } from "@/hooks/useEventListFilters";
 import { useTags } from "@/hooks/useTags";
 import type { TagItem } from "@/types/tag";
-import { useMemo, useRef, useState, useCallback } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 type SortBy = "created_at" | "event_date";
 
@@ -142,6 +144,9 @@ export default function EventListPage() {
 
   return (
     <div className="mx-auto max-w-[1728px] px-[max(16px,3%)] pt-8 sm:pt-[59px]">
+      {/* Hero */}
+      <EventListHero />
+
       {/* Title */}
       {/* 「検索に戻る」でフォーカスを受け取るため tabIndex={-1} を付ける。
           操作できる要素ではないため、フォーカス枠は出さない */}
@@ -158,6 +163,7 @@ export default function EventListPage() {
           縦長比率では検索バーの行とボタンの行の2行にし、
           横長比率(desktop バリアント)では1行に収める */}
       <EventListControls
+        id={EVENT_LIST_CONTROLS_ID}
         searchInitialValue={searchQuery}
         onSearch={handleSearch}
         onRegionClick={openRegionModal}
