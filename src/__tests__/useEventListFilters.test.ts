@@ -221,4 +221,37 @@ describe("useEventListFilters", () => {
     // TagFilter の再マウント(入力途中のテキストや展開状態の初期化)が起きない
     expect(result.current.tagFilterKey).toBe(0);
   });
+
+  it("活動レポートありの押下で適用済みが切り替わり、そのたびに1ページ目へ戻る", () => {
+    const onResetPage = vi.fn();
+    const { result } = renderHook(() =>
+      useEventListFilters({ allTags: [], onResetPage }),
+    );
+    expect(result.current.appliedHasReport).toBe(false);
+
+    act(() => {
+      result.current.toggleHasReport();
+    });
+    expect(result.current.appliedHasReport).toBe(true);
+
+    act(() => {
+      result.current.toggleHasReport();
+    });
+    expect(result.current.appliedHasReport).toBe(false);
+    expect(onResetPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("地域・条件のクリアでは活動レポートありは解除されない", () => {
+    const { result } = renderHook(() => useEventListFilters({ allTags: [] }));
+
+    act(() => {
+      result.current.toggleHasReport();
+    });
+    act(() => {
+      result.current.clearRegions();
+      result.current.clearConditions();
+    });
+
+    expect(result.current.appliedHasReport).toBe(true);
+  });
 });

@@ -169,6 +169,9 @@ export type EventListRequest = {
   status?: EventListStatus[];
   // 絞り込む地域（events.location への部分一致・OR 検索・最大200件）。
   locations?: string[];
+  // true のときはレポートが投稿されたイベントだけに絞り込む。
+  // API は false を受け付けないため、絞り込まないときは未指定にする。
+  hasReport?: boolean;
 };
 
 // sitemap 用イベント一覧 API（GET /api/v1/sitemap/events）のレスポンス要素。
