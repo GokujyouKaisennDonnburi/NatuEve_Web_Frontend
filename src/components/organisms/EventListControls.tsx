@@ -31,15 +31,15 @@ type EventListControlsProps = {
 // 縦長比率では「入力欄＋検索」の行とそれ以外のボタンの行の2行にし、どちらの行も画面幅いっぱいに広げる。
 // 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
 // 下の件数表示との間は、検索まわりとひと続きに見えるよう狭め(モバイル 24px / デスクトップ 32px)にする。
-// 縦長比率で地域・活動レポートあり・絞り込みボタンを行の幅いっぱいに広げるための上書き。
-// 3つを等分すると短いラベルのボタンにも同じ幅を取られて「レポートあり」が収まらないため、
+// 縦長比率で地域・活動レポートあり・絞り込みボタンを行の幅いっぱいに等分するための上書き。
+// スマホ幅(sm 未満)では等分すると短いラベルのボタンにも同じ幅を取られて「レポートあり」が収まらないため、
 // 左右の余白を詰め、ラベルの長さに応じた幅を基準に残りの幅を分け合う。
 // 文字は 14px を基本とし、画面幅 390px 未満では幅に合わせて縮める(下限 12px。344px で 12px になる)。
 // 344px 未満では 12px でも収まらず、末尾が「…」で省略される。
 // 並び替えボタン(高さ 52px)と高さを揃え、長いラベルは末尾を「…」で省略する。
 // 横長比率では FilterPillButton 本来の見た目(高さ 38px・余白 19px・14px・ラベル幅)に戻す
 const STRETCH_PILL_CLASS =
-  "block h-[52px] min-w-0 flex-auto shrink truncate px-2.5 text-center text-[clamp(12px,calc(5.7vw-7.6px),14px)] leading-[50px] desktop:inline-flex desktop:h-[38px] desktop:flex-none desktop:shrink-0 desktop:px-[19px] desktop:text-sm desktop:leading-5";
+  "block h-[52px] min-w-0 flex-auto shrink truncate px-2.5 text-center text-[clamp(12px,calc(5.7vw-7.6px),14px)] leading-[50px] sm:flex-1 sm:px-[19px] sm:text-sm desktop:inline-flex desktop:h-[38px] desktop:flex-none desktop:shrink-0 desktop:px-[19px] desktop:text-sm desktop:leading-5";
 
 export function EventListControls({
   searchInitialValue,
@@ -87,9 +87,9 @@ export function EventListControls({
           </Button>
         </div>
         {/* 地域・活動レポートあり・絞り込み・並び替えを同じ行に並べる。
-            縦長比率では地域・活動レポートあり・絞り込みをラベルの長さに応じて伸ばして行の幅いっぱいに広げ、
+            縦長比率では地域・活動レポートあり・絞り込みを等幅で伸ばして行の幅いっぱいに広げ(スマホ幅ではラベルの長さに応じて伸ばす)、
             横長比率では検索ボタンに続けて1行で並べる */}
-        <div className="flex w-full items-center gap-1.5 desktop:w-auto desktop:shrink-0 desktop:gap-3">
+        <div className="flex w-full items-center gap-1.5 sm:gap-3 desktop:w-auto desktop:shrink-0">
           <FilterPillButton
             label={regionFilterLabel}
             onClick={onRegionClick}
