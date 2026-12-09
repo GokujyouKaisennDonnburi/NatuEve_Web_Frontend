@@ -30,6 +30,8 @@ type EventListControlsProps = {
 // 入力欄→検索→地域→活動レポートあり→絞り込み→並び替えの順に並べる。入力欄と検索ボタンはどの画面サイズでも必ず隣り合わせる。
 // 縦長比率では「入力欄＋検索」の行とそれ以外のボタンの行の2行にし、どちらの行も画面幅いっぱいに広げる。
 // 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
+// ただし幅の狭い横長画面(スマホの横向きなど)で入力欄が潰れないよう、「入力欄＋検索」に最小幅を付け、
+// 1行に収まらないときはそれ以外のボタンを次の行へ折り返して中央に揃える。
 // 下の件数表示との間は、検索まわりとひと続きに見えるよう狭め(モバイル 24px / デスクトップ 32px)にする。
 // 縦長比率で地域・活動レポートあり・絞り込みボタンを行の幅いっぱいに等分するための上書き。
 // スマホ幅(sm 未満)では等分すると短いラベルのボタンにも同じ幅を取られて「レポートあり」が収まらないため、
@@ -66,10 +68,10 @@ export function EventListControls({
 
   return (
     <div className="mb-6 desktop:mb-8">
-      <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-center desktop:gap-4">
+      <div className="flex flex-col gap-3 desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-center desktop:gap-4">
         {/* 入力欄と検索ボタンはセットで扱い、どの画面サイズでも折り返さず横に並べる。
             縦長比率では検索ボタンの高さを入力欄に揃える */}
-        <div className="flex w-full min-w-0 items-center gap-3 desktop:max-w-[640px] desktop:flex-1">
+        <div className="flex w-full min-w-0 items-center gap-3 desktop:min-w-[400px] desktop:max-w-[640px] desktop:flex-1">
           <div className="min-w-0 flex-1">
             <SearchBar
               value={query}
