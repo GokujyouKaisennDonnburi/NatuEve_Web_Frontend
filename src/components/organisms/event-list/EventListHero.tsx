@@ -1,6 +1,9 @@
 "use client";
 
-import { EVENT_LIST_HERO_SLIDES } from "@/constants/eventListHero";
+import {
+  EVENT_LIST_HERO_AUTOPLAY_INTERVAL,
+  EVENT_LIST_HERO_SLIDES,
+} from "@/constants/eventListHero";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
@@ -15,7 +18,8 @@ export function EventListHero() {
     "(prefers-reduced-motion: reduce)",
   );
   const secondaryLinksRef = useRef<HTMLDivElement>(null);
-  const [isSecondaryLinksWrapped, setIsSecondaryLinksWrapped] = useState(false);
+  const [isSecondaryLinksWrapped, _setIsSecondaryLinksWrapped] =
+    useState(false);
   const isAutoplaySuspended =
     isPaused || isHovered || isFocused || prefersReducedMotion;
 
@@ -35,30 +39,19 @@ export function EventListHero() {
 
   // ホバー・フォーカス・手動停止・OS設定に応じて自動切り替えを制御する。
   useEffect(() => {
-    const element = secondaryLinksRef.current;
-
-    if (!element) {
+    if (isAutoplaySuspended) {
       return;
     }
 
-    const observer = new ResizeObserver(() => {
-      const firstChild = element.firstElementChild;
-      const lastChild = element.lastElementChild;
+    const timer = window.setInterval(
+      showNext,
+      EVENT_LIST_HERO_AUTOPLAY_INTERVAL,
+    );
 
-      if (!firstChild || !lastChild) {
-        return;
-      }
-
-      setIsSecondaryLinksWrapped(
-        firstChild.getBoundingClientRect().top !==
-          lastChild.getBoundingClientRect().top,
-      );
-    });
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [isAutoplaySuspended, showNext]);
 
   return (
     <section
