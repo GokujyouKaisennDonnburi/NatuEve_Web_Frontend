@@ -8,13 +8,9 @@ import { APP_NAME } from "@/constants/config";
 import { PAGE_TITLES } from "@/constants/pageTitles";
 import { EventDetailError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
-import { getReport } from "@/services/report";
 
 vi.mock("@/services/event", () => ({
   getEventDetail: vi.fn(),
-}));
-vi.mock("@/services/report", () => ({
-  getReport: vi.fn(),
 }));
 // 詳細の本体は依存が多いため、タイトルと再取得の操作だけを持つスタブにする。
 vi.mock("@/components/organisms/EventDetail", () => ({
@@ -49,11 +45,9 @@ vi.mock("next/link", () => ({
 }));
 
 const mockGetEventDetail = vi.mocked(getEventDetail);
-const mockGetReport = vi.mocked(getReport);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetReport.mockResolvedValue(null);
   document.title = "";
 });
 
@@ -66,6 +60,7 @@ describe("EventDetailContent", () => {
     render(
       <EventDetailContent
         initialEvent={buildEventDetail({ title: "テストイベント" })}
+        initialReport={null}
         initialNow={Date.now()}
       />,
     );
@@ -84,6 +79,7 @@ describe("EventDetailContent", () => {
     render(
       <EventDetailContent
         initialEvent={buildEventDetail({ title: "テストイベント" })}
+        initialReport={null}
         initialNow={Date.now()}
       />,
     );

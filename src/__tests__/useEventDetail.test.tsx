@@ -6,28 +6,23 @@ import type { EventDetailType } from "@/components/molecules/event-detail/types"
 import { useEventDetail } from "@/hooks/useEventDetail";
 import { EventDetailError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
-import { getReport } from "@/services/report";
 
 vi.mock("@/services/event", () => ({
   getEventDetail: vi.fn(),
 }));
-vi.mock("@/services/report", () => ({
-  getReport: vi.fn(),
-}));
 
 const mockGetEventDetail = vi.mocked(getEventDetail);
-const mockGetReport = vi.mocked(getReport);
 
 const buildEvent = (id: string): EventDetailType => buildEventDetail({ id });
 
 const renderEventDetail = (
   event: EventDetailType = buildEvent("initial"),
   initialNow: number = Date.now(),
-) => renderHook(() => useEventDetail(event, initialNow));
+  initialReport: ReturnType<typeof buildReport> | null = null,
+) => renderHook(() => useEventDetail(event, initialNow, initialReport));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetReport.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -73,55 +68,6 @@ describe("useEventDetail", () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  it("アンマウント時に実行中のレポート取得を abort する", () => {
-    let signal: AbortSignal | undefined;
-    mockGetReport.mockImplementation((_eventId, requestSignal) => {
-      signal = requestSignal;
-      return new Promise(() => {});
-    });
-
-    const { unmount } = renderEventDetail();
-    expect(mockGetReport).toHaveBeenCalled();
-    unmount();
-
-    expect(signal?.aborted).toBe(true);
-  });
-
-  it("eventId が変わると前回のレポート取得を abort する", () => {
-    const signals: AbortSignal[] = [];
-    mockGetReport.mockImplementation((_eventId, requestSignal) => {
-      signals.push(requestSignal as AbortSignal);
-      return new Promise(() => {});
-    });
-
-    const now = Date.now();
-    const { rerender } = renderHook(({ event }) => useEventDetail(event, now), {
-      initialProps: { event: buildEvent("first") },
-    });
-    act(() => {
-      rerender({ event: buildEvent("second") });
-    });
-
-    expect(signals).toHaveLength(2);
-    expect(signals[0]?.aborted).toBe(true);
-  });
-
-  it("レポート取得のAbortErrorはエラーログに出力しない", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mockGetReport.mockRejectedValue(
-      Object.assign(new Error("aborted"), { name: "AbortError" }),
-    );
-
-    renderEventDetail();
-
-    await waitFor(() => expect(mockGetReport).toHaveBeenCalled());
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(errorSpy).not.toHaveBeenCalled();
-  });
-
   it("initialEvent が更新されたら event state を同期する", async () => {
     const initial = buildEvent("initial");
     const now = Date.now();
@@ -140,6 +86,22 @@ describe("useEventDetail", () => {
     rerender({ event: updated });
 
     await waitFor(() => expect(result.current.event).toEqual(updated));
+  });
+
+  it("initialReport が更新されたら report state を同期する", async () => {
+    const now = Date.now();
+    const event = buildEvent("initial");
+    const initialReport = buildReport({ eventId: "initial" });
+    const { result, rerender } = renderHook(
+      ({ report }) => useEventDetail(event, now, report),
+      {
+        initialProps: { report: null as ReturnType<typeof buildReport> | null },
+      },
+    );
+
+    rerender({ report: initialReport });
+
+    await waitFor(() => expect(result.current.report).toEqual(initialReport));
   });
 
   it("initialEvent 更新時に実行中の再取得を abort する", () => {
@@ -213,13 +175,17 @@ describe("useEventDetail", () => {
   // 開いたまま取りやめられたら、古いイベントの内容を表示し続けない（ADR-0008）。
   it("再取得で 410 を受けたら isGone になり、レポートを消す", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mockGetReport.mockResolvedValue(buildReport({ eventId: "initial" }));
     mockGetEventDetail.mockRejectedValue(
       new EventDetailError("イベントは削除されました", 410),
     );
 
-    const { result } = renderEventDetail();
-    await waitFor(() => expect(result.current.report).not.toBeNull());
+    const initialReport = buildReport({ eventId: "initial" });
+    const { result } = renderEventDetail(
+      buildEvent("initial"),
+      Date.now(),
+      initialReport,
+    );
+    expect(result.current.report).toEqual(initialReport);
     expect(result.current.isGone).toBe(false);
 
     await act(async () => {

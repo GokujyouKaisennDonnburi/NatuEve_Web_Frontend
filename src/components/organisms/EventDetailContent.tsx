@@ -6,10 +6,13 @@ import { EventDetail } from "@/components/organisms/EventDetail";
 import { APP_NAME } from "@/constants/config";
 import { PAGE_TITLES } from "@/constants/pageTitles";
 import { useEventDetail } from "@/hooks/useEventDetail";
+import type { ReportDetail } from "@/types/report";
 
 type EventDetailContentProps = {
   // サーバー側で取得済みのイベント詳細。
   initialEvent: EventDetailType;
+  // サーバー側で取得済みの活動レポート。未投稿時は null。
+  initialReport: ReportDetail | null;
   // SSR 時の描画時刻(epoch ms)。サーバー HTML とハイドレーション時の表示を揃える。
   initialNow: number;
 };
@@ -18,11 +21,13 @@ type EventDetailContentProps = {
 // サーバーで描画した初期データを表示しつつ、操作に必要な再取得を担当する。
 export function EventDetailContent({
   initialEvent,
+  initialReport,
   initialNow,
 }: Readonly<EventDetailContentProps>) {
   const { event, report, refetchEvent, isGone } = useEventDetail(
     initialEvent,
     initialNow,
+    initialReport,
   );
 
   // 開いている間に取りやめられた場合は、古い内容を表示し続けない（ADR-0008）。

@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActivityReportHelp } from "@/components/molecules/event-detail/ActivityReportHelp";
 import { EventDetailTabs } from "@/components/molecules/event-detail/EventDetailTabs";
 import { EventReportList } from "@/components/molecules/event-detail/EventReportList";
+import { resolveInitialEventDetailTab } from "@/components/organisms/EventDetail";
+import { buildEventDetail } from "@/__tests__/fixtures/event";
+import { buildReport } from "@/__tests__/fixtures/report";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -42,6 +45,56 @@ afterEach(() => {
   } else {
     Reflect.deleteProperty(window, "matchMedia");
   }
+});
+
+describe("resolveInitialEventDetailTab", () => {
+  const now = new Date("2026-12-09T10:00:00+09:00").getTime();
+
+  it.each([
+    {
+      name: "終了済みでレポートがある",
+      event: buildEventDetail({
+        eventDate: "2026-12-08T10:00:00+09:00",
+        endDate: "2026-12-08T12:00:00+09:00",
+      }),
+      report: buildReport(),
+      expected: "report",
+    },
+    {
+      name: "終了済みでレポートがない",
+      event: buildEventDetail({
+        eventDate: "2026-12-08T10:00:00+09:00",
+        endDate: "2026-12-08T12:00:00+09:00",
+      }),
+      report: null,
+      expected: "detail",
+    },
+    {
+      name: "開催中でレポートがある",
+      event: buildEventDetail({
+        eventDate: "2026-12-08T10:00:00+09:00",
+        endDate: "2026-12-10T12:00:00+09:00",
+        applicationDeadline: "2026-12-08T12:00:00+09:00",
+      }),
+      report: buildReport(),
+      expected: "detail",
+    },
+    {
+      name: "開催前でレポートがある",
+      event: buildEventDetail({
+        eventDate: "2026-12-10T10:00:00+09:00",
+        endDate: "2026-12-10T12:00:00+09:00",
+      }),
+      report: buildReport(),
+      expected: "detail",
+    },
+  ])("$name の場合は $expected を初期タブにする", ({
+    event,
+    report,
+    expected,
+  }) => {
+    expect(resolveInitialEventDetailTab({ event, report, now })).toBe(expected);
+  });
 });
 
 describe("EventDetailTabs", () => {
