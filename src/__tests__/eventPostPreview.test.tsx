@@ -78,7 +78,7 @@ describe("EventPostPreview", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "ヌートリア捕獲" }),
+      screen.getByRole("heading", { level: 2, name: "ヌートリア捕獲" }),
     ).toBeInTheDocument();
     expect(screen.getByText("100名（残り100名）")).toBeInTheDocument();
     // 入力中の画像は見出しカードの1か所だけに出す（本文に画像カードは置かない）
@@ -99,7 +99,7 @@ describe("EventPostPreview", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "（タイトル未入力）" }),
+      screen.getByRole("heading", { level: 2, name: "（タイトル未入力）" }),
     ).toBeInTheDocument();
   });
 

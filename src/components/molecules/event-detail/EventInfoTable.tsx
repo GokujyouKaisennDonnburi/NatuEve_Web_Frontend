@@ -11,22 +11,25 @@ import { formatEventCost } from "@/utils/format";
 import Link from "next/link";
 import type { EventDetailType } from "./types";
 
+// 表に出すイベントの項目。詳細タブの共通部品（EventDetailInfoPanel）からも参照する
+export type EventInfoTableEvent = Pick<
+  EventDetailType,
+  | "organizerName"
+  | "organizerAvatarUrl"
+  | "profile"
+  | "eventDate"
+  | "endDate"
+  | "applicationDeadline"
+  | "location"
+  | "externalUrl"
+  | "costs"
+  | "items"
+  | "capacity"
+>;
+
 // イベント情報表コンポーネントのプロパティ型定義
 type EventInfoTableProps = {
-  event: Pick<
-    EventDetailType,
-    | "organizerName"
-    | "organizerAvatarUrl"
-    | "profile"
-    | "eventDate"
-    | "endDate"
-    | "applicationDeadline"
-    | "location"
-    | "externalUrl"
-    | "costs"
-    | "items"
-    | "capacity"
-  >;
+  event: EventInfoTableEvent;
   // 主催者欄のアイコンと名前のリンク先（主催者のプロフィール、本人ならマイページ）。
   // 未指定（主催者の ID が無い過去のデータや、投稿画面のプレビュー）のときはリンクにしない。
   organizerHref?: string;
