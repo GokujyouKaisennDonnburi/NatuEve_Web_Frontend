@@ -2,7 +2,6 @@ import { EventDetailContent } from "@/components/organisms/EventDetailContent";
 import { getEventDetailOrNull } from "@/services/event";
 import { getReport } from "@/services/report";
 import type { ReportDetail } from "@/types/report";
-import { resolveEventStatus } from "@/utils/eventStatus";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
@@ -58,13 +57,6 @@ export default async function EventDetailPage({
 
   // SSR とハイドレーションでステータス表示がずれないよう、描画時刻を渡す。
   const initialNow = Date.now();
-  const status = resolveEventStatus({
-    eventDate: event.eventDate,
-    endDate: event.endDate,
-    applicationDeadline: event.applicationDeadline,
-    now: initialNow,
-  });
-  const initialTab = status === "closed" && report ? "report" : "detail";
 
   // 本文の最大幅（max-w-5xl）は EventDetail 側で持つ。申し込みの帯を画面幅いっぱいに出すため。
   return (
@@ -72,7 +64,6 @@ export default async function EventDetailPage({
       key={event.id}
       initialEvent={event}
       initialReport={report}
-      initialTab={initialTab}
       initialNow={initialNow}
     />
   );

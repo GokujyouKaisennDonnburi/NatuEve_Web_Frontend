@@ -89,7 +89,7 @@ describe("loadEventDetailOrNotFound", () => {
   });
 });
 
-describe("EventDetailPage の初期タブ", () => {
+describe("EventDetailPage の初期データ", () => {
   const now = new Date("2026-12-09T10:00:00+09:00").getTime();
 
   it.each([
@@ -100,7 +100,6 @@ describe("EventDetailPage の初期タブ", () => {
         endDate: "2026-12-08T12:00:00+09:00",
       }),
       report: buildReport(),
-      expectedTab: "report",
     },
     {
       name: "終了済みでレポートがない",
@@ -109,7 +108,6 @@ describe("EventDetailPage の初期タブ", () => {
         endDate: "2026-12-08T12:00:00+09:00",
       }),
       report: null,
-      expectedTab: "detail",
     },
     {
       name: "開催中でレポートがある",
@@ -119,7 +117,6 @@ describe("EventDetailPage の初期タブ", () => {
         applicationDeadline: "2026-12-08T12:00:00+09:00",
       }),
       report: buildReport(),
-      expectedTab: "detail",
     },
     {
       name: "開催前でレポートがある",
@@ -128,13 +125,8 @@ describe("EventDetailPage の初期タブ", () => {
         endDate: "2026-12-10T12:00:00+09:00",
       }),
       report: buildReport(),
-      expectedTab: "detail",
     },
-  ])("$name の場合に条件どおりのタブを初期表示する", async ({
-    event,
-    report,
-    expectedTab,
-  }) => {
+  ])("$name の場合にレポート初期データを渡す", async ({ event, report }) => {
     vi.spyOn(Date, "now").mockReturnValue(now);
     mockGetEventDetailOrNull.mockResolvedValue(event);
     mockGetReport.mockResolvedValue(report);
@@ -146,14 +138,12 @@ describe("EventDetailPage の初期タブ", () => {
       element as ReactElement<{
         initialEvent: typeof event;
         initialReport: typeof report;
-        initialTab: string;
       }>
     ).props;
 
     expect(props).toMatchObject({
       initialEvent: event,
       initialReport: report,
-      initialTab: expectedTab,
       initialNow: now,
     });
   });
@@ -172,12 +162,9 @@ describe("EventDetailPage の初期タブ", () => {
     const element = await EventDetailPage({
       params: Promise.resolve({ id: event.id }),
     });
-    const props = (
-      element as ReactElement<{ initialTab: string; initialReport: null }>
-    ).props;
+    const props = (element as ReactElement<{ initialReport: null }>).props;
 
     expect(props).toMatchObject({
-      initialTab: "detail",
       initialReport: null,
     });
     expect(errorSpy).toHaveBeenCalledWith("レポート取得エラー", error);

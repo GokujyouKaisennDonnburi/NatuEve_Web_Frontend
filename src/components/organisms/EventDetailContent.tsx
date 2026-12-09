@@ -1,7 +1,6 @@
 "use client";
 
 import type { EventDetailType } from "@/components/molecules/event-detail/types";
-import type { EventDetailTab } from "@/components/molecules/event-detail/EventDetailTabs";
 import { EventGoneNotice } from "@/components/molecules/EventGoneNotice";
 import { EventDetail } from "@/components/organisms/EventDetail";
 import { APP_NAME } from "@/constants/config";
@@ -14,8 +13,6 @@ type EventDetailContentProps = {
   initialEvent: EventDetailType;
   // サーバー側で取得済みの活動レポート。未投稿時は null。
   initialReport: ReportDetail | null;
-  // サーバーで判定した初期タブ。初回描画とハイドレーションを一致させる。
-  initialTab: EventDetailTab;
   // SSR 時の描画時刻(epoch ms)。サーバー HTML とハイドレーション時の表示を揃える。
   initialNow: number;
 };
@@ -25,7 +22,6 @@ type EventDetailContentProps = {
 export function EventDetailContent({
   initialEvent,
   initialReport,
-  initialTab,
   initialNow,
 }: Readonly<EventDetailContentProps>) {
   const { event, report, refetchEvent, isGone } = useEventDetail(
@@ -50,7 +46,6 @@ export function EventDetailContent({
     <EventDetail
       event={event}
       report={report}
-      initialTab={initialTab}
       onEventRefetch={refetchEvent}
       initialNow={initialNow}
     />

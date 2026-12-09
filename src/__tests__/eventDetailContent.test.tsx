@@ -3,7 +3,6 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEventDetail } from "@/__tests__/fixtures/event";
-import { buildReport } from "@/__tests__/fixtures/report";
 import { EventDetailContent } from "@/components/organisms/EventDetailContent";
 import { APP_NAME } from "@/constants/config";
 import { PAGE_TITLES } from "@/constants/pageTitles";
@@ -17,14 +16,12 @@ vi.mock("@/services/event", () => ({
 vi.mock("@/components/organisms/EventDetail", () => ({
   EventDetail: ({
     event,
-    initialTab,
     onEventRefetch,
   }: {
     event: { title: string };
-    initialTab: "detail" | "report";
     onEventRefetch: () => void;
   }) => (
-    <div data-initial-tab={initialTab}>
+    <div>
       <h1>{event.title}</h1>
       <button type="button" onClick={onEventRefetch}>
         再取得
@@ -64,7 +61,6 @@ describe("EventDetailContent", () => {
       <EventDetailContent
         initialEvent={buildEventDetail({ title: "テストイベント" })}
         initialReport={null}
-        initialTab="detail"
         initialNow={Date.now()}
       />,
     );
@@ -72,26 +68,6 @@ describe("EventDetailContent", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "テストイベント" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("テストイベント").closest("[data-initial-tab]"),
-    ).toHaveAttribute("data-initial-tab", "detail");
-  });
-
-  it("サーバーから渡された活動レポートタブをそのまま初期表示に使う", () => {
-    render(
-      <EventDetailContent
-        initialEvent={buildEventDetail()}
-        initialReport={buildReport()}
-        initialTab="report"
-        initialNow={Date.now()}
-      />,
-    );
-
-    expect(
-      screen
-        .getByRole("heading", { name: "イベントタイトル" })
-        .closest("[data-initial-tab]"),
-    ).toHaveAttribute("data-initial-tab", "report");
   });
 
   // 開いたまま取りやめられたら、古い内容の代わりに削除の表示を出す（ADR-0008）。
@@ -104,7 +80,6 @@ describe("EventDetailContent", () => {
       <EventDetailContent
         initialEvent={buildEventDetail({ title: "テストイベント" })}
         initialReport={null}
-        initialTab="detail"
         initialNow={Date.now()}
       />,
     );

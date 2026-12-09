@@ -44,17 +44,33 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+export function resolveInitialEventDetailTab({
+  event,
+  report,
+  now,
+}: {
+  event: EventDetailType;
+  report?: ReportDetail | null;
+  now: number;
+}): EventDetailTab {
+  const status = resolveEventStatus({
+    eventDate: event.eventDate,
+    endDate: event.endDate,
+    applicationDeadline: event.applicationDeadline,
+    now,
+  });
+  return status === "closed" && report ? "report" : "detail";
+}
+
 // イベント詳細コンポーネント
 export function EventDetail({
   event,
   report,
-  initialTab,
   onEventRefetch,
   initialNow,
 }: {
   event: EventDetailType;
   report?: ReportDetail | null;
-  initialTab: EventDetailTab;
   // イベント詳細を再取得するコールバック。参加/キャンセル後に最新の定員情報を反映する。
   onEventRefetch?: () => void;
   // SSR 時の描画時刻(epoch ms)。サーバー HTML とハイドレーション時の表示を揃える。
@@ -71,7 +87,9 @@ export function EventDetail({
   const { session } = useAuthContext();
 
   // 表示中のタブ（詳細 / 活動レポート）
-  const [activeTab, setActiveTab] = useState<EventDetailTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<EventDetailTab>(() =>
+    resolveInitialEventDetailTab({ event, report, now: initialNow }),
+  );
 
   // 添付資料（PDF）。URL が無い場合は objectKey にフォールバックする
   const pdfItems = buildEventPdfItems(event);
