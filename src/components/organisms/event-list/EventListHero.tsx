@@ -68,6 +68,11 @@ export function EventListHero() {
         className="relative h-[480px] overflow-hidden rounded-[20px] border shadow-[0_4px_20px_rgba(120,140,100,0.08)] desktop:h-[400px]"
         style={{
           backgroundColor: activeSlide.backgroundColor,
+          backgroundImage: activeSlide.backgroundImage
+            ? `url("${activeSlide.backgroundImage}")`
+            : undefined,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
           borderColor: activeSlide.borderColor,
         }}
       >
@@ -93,7 +98,7 @@ export function EventListHero() {
           role="group"
           aria-roledescription="スライド"
           aria-label={`${activeSlide.eyebrow} ${activeIndex + 1} / ${EVENT_LIST_HERO_SLIDES.length}`}
-          className="pointer-events-none relative z-20 flex h-full flex-col items-start px-6 pb-24 pt-9 desktop:items-center desktop:px-32 desktop:pb-[60px] desktop:pt-9"
+          className="pointer-events-none relative z-20 flex h-full flex-col items-center px-6 pb-24 pt-9 desktop:px-32 desktop:pb-[60px] desktop:pt-9"
         >
           <p
             className="mb-3 text-[13px] font-bold"
@@ -102,20 +107,20 @@ export function EventListHero() {
             {activeSlide.eyebrow}
           </p>
 
-          <h2 className="mb-3 text-left text-[24px] font-bold leading-[1.5] text-[#272E24] desktop:whitespace-nowrap desktop:text-center desktop:text-[38px] desktop:leading-[54px]">
+          <h2 className="mb-3 text-center text-[24px] font-bold leading-[1.5] text-[#272E24] desktop:whitespace-nowrap desktop:text-[38px] desktop:leading-[54px]">
             {activeSlide.title}
           </h2>
 
-          <p className="mb-5 max-w-[640px] text-left text-[14px] leading-[1.8] text-[#4F584B] desktop:mb-[14px] desktop:text-center desktop:text-[15px]">
+          <p className="mb-5 max-w-[640px] text-center text-[14px] leading-[1.8] text-[#4F584B] desktop:mb-[14px] desktop:text-[15px]">
             {activeSlide.description}
           </p>
 
           {/* 黄色のCTAはスライド全体のリンクを示す装飾。独立したリンクではない。 */}
-          <span className="mb-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-full border border-[#F0B447] bg-[#F8C568] px-7 text-[16px] font-bold text-[#5A3714] desktop:mb-[14px] desktop:w-auto">
+          <span className="mb-3 inline-flex min-h-[52px] w-auto items-center justify-center rounded-full border border-[#F0B447] bg-[#F8C568] px-7 text-[16px] font-bold text-[#5A3714] desktop:mb-[14px]">
             {activeSlide.primaryLabel}
           </span>
 
-          <div className="pointer-events-auto flex w-full flex-col gap-3 desktop:w-auto desktop:flex-row desktop:justify-center">
+          <div className="pointer-events-auto flex w-full flex-wrap items-center justify-center gap-3">
             {activeSlide.secondaryLinks.map((link) =>
               "external" in link && link.external ? (
                 <a

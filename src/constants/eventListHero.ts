@@ -10,6 +10,7 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "participant",
     eyebrow: "参加したい方へ",
+    backgroundImage: null, //ここで画像設定
     eyebrowColor: "#4A661F",
     title: "近くの自然観察会を、探してみよう。",
     description:
@@ -21,7 +22,7 @@ export const EVENT_LIST_HERO_SLIDES = [
     secondaryLinks: [
       {
         label: "参加者向けの説明を見る →",
-        href: ROUTES.COMING_SOON,
+        href: ROUTES.ABOUT,
       },
       {
         label: "YouTubeで参加の流れを見る →",
@@ -33,6 +34,7 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "organizer",
     eyebrow: "主催者の方へ",
+    backgroundImage: null, //ここで画像設定
     eyebrowColor: "#85570F",
     title: "自然観察会を、届けたい人へ。",
     description:
