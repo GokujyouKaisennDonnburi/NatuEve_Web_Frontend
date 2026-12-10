@@ -105,12 +105,12 @@ export function EventListHero() {
           borderColor: activeSlide.borderColor,
         }}
       >
-        {/* 背景画像。ボタン配置と同じ desktop バリアントで PC 用(横長)・モバイル用(縦長)を出し分ける。
-            JS を介さないため最初の描画から正しい画像が出る。未設定の画面比率では backgroundColor が見える。 */}
+        {/* 背景画像。hero-wide バリアント(globals.css、幅560px以上)で PC 用(横長)・モバイル用(縦長)を出し分ける。
+            JS を介さないため最初の描画から正しい画像が出る。未設定の画面幅では backgroundColor が見える。 */}
         {activeSlide.backgroundImageDesktop && (
           <div
             aria-hidden="true"
-            className="absolute inset-0 hidden bg-cover bg-center desktop:block"
+            className="absolute inset-0 hidden bg-cover bg-center hero-wide:block"
             style={{
               backgroundImage: `url("${activeSlide.backgroundImageDesktop}")`,
             }}
@@ -120,7 +120,7 @@ export function EventListHero() {
         {activeSlide.backgroundImageMobile && (
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-cover bg-bottom desktop:hidden"
+            className="absolute inset-0 bg-cover bg-bottom hero-wide:hidden"
             style={{
               backgroundImage: `url("${activeSlide.backgroundImageMobile}")`,
             }}
