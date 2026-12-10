@@ -8,3 +8,9 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# PWA 用の Service Worker（#437）。no-cache で更新がすぐ反映されるようにする。
+# Content-Type は静的ファイルに推測で付くのを避けるため明示する（next dist docs の progressive-web-apps.md と同じ値）。
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Content-Type: application/javascript; charset=utf-8
