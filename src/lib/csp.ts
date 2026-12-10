@@ -67,6 +67,9 @@ export type CspBuildOptions = {
 // 本番では React・Next.js とも eval を使わないため含めない（#383 の AC）。
 // style-src の 'unsafe-inline' は Next.js が生成する style 要素と React の style 属性の
 // ため必要で、禁止しているのは script-src だけである。
+// worker-src は dev の MSW に加え、本番でも PWA の Service Worker（/sw.js）を
+// 許可するために付ける（#436）。'strict-dynamic' の下では 'self' が worker-src の
+// フォールバック（child-src → script-src）で無視されるため、明示が必要。
 export function buildCspHeader({
   nonce,
   isDev,
@@ -139,7 +142,7 @@ export function buildCspHeader({
     `img-src 'self' data: blob: ${imageOrigins.join(" ")}`,
     "font-src 'self'",
     `connect-src ${connectSources.join(" ")}`,
-    ...(isDev ? ["worker-src 'self'"] : []),
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
