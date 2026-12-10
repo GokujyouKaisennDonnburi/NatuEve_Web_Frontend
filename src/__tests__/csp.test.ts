@@ -169,7 +169,7 @@ describe("buildCspHeader", () => {
     expect(imgSrc).toContain("https://lh3.googleusercontent.com");
   });
 
-  it("本番では dev 専用の取得元・登録先を含めない", () => {
+  it("本番では dev 専用の取得元を含めず、HMR の ws: も許可しない", () => {
     const csp = buildCspHeader({ nonce: NONCE, isDev: false });
 
     const imgSrc = directiveSources(csp, "img-src");
