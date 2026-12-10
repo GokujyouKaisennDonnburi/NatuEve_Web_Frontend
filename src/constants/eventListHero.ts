@@ -35,8 +35,8 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "organizer",
     eyebrow: "主催者の方へ",
-    backgroundImageDesktop: null, // ここで画像設定(PC用・横長)
-    backgroundImageMobile: null, // ここで画像設定(モバイル用・縦長)
+    backgroundImageDesktop: "/images/hero_organizer_desktop.webp",
+    backgroundImageMobile: "/images/hero_organizer_mobile.webp",
     eyebrowColor: "#85570F",
     title: "あなたの活動で、人と自然をつなぐ",
     description:
