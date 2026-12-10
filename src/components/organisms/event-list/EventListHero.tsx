@@ -120,7 +120,7 @@ export function EventListHero() {
         {activeSlide.backgroundImageMobile && (
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-cover bg-center desktop:hidden"
+            className="absolute inset-0 bg-cover bg-bottom desktop:hidden"
             style={{
               backgroundImage: `url("${activeSlide.backgroundImageMobile}")`,
             }}
