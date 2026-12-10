@@ -10,7 +10,8 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "participant",
     eyebrow: "参加したい方へ",
-    backgroundImage: null, //ここで画像設定
+    backgroundImageDesktop: null, // ここで画像設定(PC用・横長)
+    backgroundImageMobile: null, // ここで画像設定(モバイル用・縦長)
     eyebrowColor: "#4A661F",
     title: "行ってみたいを、見つけよう",
     description:
@@ -34,7 +35,8 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "organizer",
     eyebrow: "主催者の方へ",
-    backgroundImage: null, //ここで画像設定
+    backgroundImageDesktop: null, // ここで画像設定(PC用・横長)
+    backgroundImageMobile: null, // ここで画像設定(モバイル用・縦長)
     eyebrowColor: "#85570F",
     title: "あなたの活動で、人と自然をつなぐ",
     description:
