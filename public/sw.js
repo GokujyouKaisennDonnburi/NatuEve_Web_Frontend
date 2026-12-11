@@ -17,19 +17,25 @@ self.addEventListener("push", (event) => {
 });
 
 async function showNotification(event) {
+  let raw = null;
   let payload = {};
+  let parseFailed = false;
   try {
-    payload = event.data ? await event.data.json() : {};
+    raw = event.data ? event.data.text() : "(no data)";
+    payload = JSON.parse(raw);
   } catch {
-    // ペイロードが JSON でない場合も、通知自体は既定値で出す
+    parseFailed = true;
   }
   const url = toAppUrl(payload.url);
-  console.log("[sw-debug] push payload:", JSON.stringify(payload), "url:", url);
-  await self.registration.showNotification(payload.title || "なちゅいべ", {
-    body: typeof payload.body === "string" ? payload.body : "",
-    icon: "/icons/pwa-icon-192.png",
-    data: { url },
-  });
+  console.log("[sw-debug] push raw:", raw, "url:", url);
+  await self.registration.showNotification(
+    parseFailed ? "sw-debug: PARSE FAILED" : payload.title || "なちゅいべ",
+    {
+      body: parseFailed ? `raw=${raw}` : payload.body || "(body empty)",
+      icon: "/icons/pwa-icon-192.png",
+      data: { url },
+    },
+  );
 }
 
 // ペイロードの url をアプリ内（同一オリジン）の遷移先に限定する
