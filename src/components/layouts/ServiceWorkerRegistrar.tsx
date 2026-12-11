@@ -16,9 +16,12 @@ export function ServiceWorkerRegistrar() {
     }
 
     // updateViaCache: "none" で sw.js 自体が HTTP キャッシュから配信されないようにする
+    // 登録失敗は PWA 機能が無効になるだけで致命的ではない。本番でのみ発生するため、原因はログで追えるようにする（#438 レビュー）
     void navigator.serviceWorker
       .register("/sw.js", { updateViaCache: "none" })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        console.warn("Service Worker の登録に失敗しました", error);
+      });
   }, []);
 
   return null;

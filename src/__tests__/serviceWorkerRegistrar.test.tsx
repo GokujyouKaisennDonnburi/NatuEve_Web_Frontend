@@ -63,12 +63,6 @@ describe("ServiceWorkerRegistrar", () => {
   });
 
   it("登録が失敗しても未処理の拒否にならない", async () => {
-    const rejections: unknown[] = [];
-    const onUnhandledRejection = (reason: unknown) => {
-      rejections.push(reason);
-    };
-    process.on("unhandledRejection", onUnhandledRejection);
-
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
     registerMock.mockRejectedValue(new Error("register failed"));
@@ -78,10 +72,26 @@ describe("ServiceWorkerRegistrar", () => {
       },
     });
 
-    render(<ServiceWorkerRegistrar />);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    const rejections: unknown[] = [];
+    const onUnhandledRejection = (reason: unknown) => {
+      rejections.push(reason);
+    };
+    const warnSpy = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+    process.on("unhandledRejection", onUnhandledRejection);
+    try {
+      render(<ServiceWorkerRegistrar />);
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(rejections).toEqual([]);
-    process.off("unhandledRejection", onUnhandledRejection);
+      expect(rejections).toEqual([]);
+      expect(warnSpy).toHaveBeenCalledWith(
+        "Service Worker の登録に失敗しました",
+        expect.any(Error),
+      );
+    } finally {
+      process.off("unhandledRejection", onUnhandledRejection);
+      warnSpy.mockRestore();
+    }
   });
 });
