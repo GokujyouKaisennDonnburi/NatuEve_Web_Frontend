@@ -6,6 +6,7 @@ import {
   useCurrentUserContext,
 } from "@/components/layouts/AuthProvider";
 import { GlobalUserAvatar } from "@/components/molecules/GlobalUserAvatar";
+import { HeaderNotificationMenu } from "@/components/molecules/HeaderNotificationMenu";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/constants/config";
 import { NAVIGATION_LABELS } from "@/constants/labels";
@@ -82,6 +83,7 @@ export function SiteHeader() {
       return;
     }
 
+    // 開閉ボタンとメニュー内の操作は除外し、背景を押したときだけ閉じる。
     const closeMobileMenu = (event: PointerEvent) => {
       const target = event.target as Node;
       const isTriggerClicked = mobileMenuTriggerRef.current?.contains(target);
@@ -120,7 +122,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white">
-      <div className="relative mx-auto grid min-h-14 w-full max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 px-4 py-2 sm:flex sm:h-14 sm:min-h-0 sm:gap-2 sm:px-6 sm:py-0 lg:px-8 2xl:px-10">
+      <div className="relative mx-auto grid min-h-14 w-full max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-4 py-2 sm:flex sm:h-14 sm:min-h-0 sm:gap-2 sm:px-6 sm:py-0 lg:px-8 2xl:px-10">
         {/* ロゴとサイト名 */}
         <Link
           href={ROUTES.EVENT_LIST}
@@ -147,23 +149,33 @@ export function SiteHeader() {
           </div>
         </Link>
 
-        {/* デスクトップナビゲーション */}
-        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 lg:flex">
+        {/* 通知・投稿導線と重ならないよう、主要ナビは残り幅の中で中央揃えにする。 */}
+        <nav className="hidden min-w-0 flex-1 items-center justify-center lg:flex xl:gap-4">
           {HEADER_NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors duration-200 hover:bg-[#F2F7E8] hover:text-[#315E26] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+              className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors duration-200 hover:bg-[#F2F7E8] hover:text-[#315E26] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
+        {/* スマホではメニュー内へ移すため、この入口はPCだけに表示する。 */}
+        <div className="hidden shrink-0 lg:block">
+          <HeaderNotificationMenu
+            onOpenChange={(isOpen) => {
+              // 画面幅を切り替えた際に残った、モバイルメニューの開閉状態も片付ける。
+              if (isOpen) setIsMobileMenuOpen(false);
+            }}
+          />
+        </div>
+
         {/* lg未満では非表示の主要ナビゲーションをメニューから利用できる。 */}
         <div
           ref={mobileMenuTriggerRef}
-          className="col-start-3 row-start-1 flex items-center sm:col-auto sm:row-auto sm:ml-auto lg:hidden"
+          className="col-start-2 row-start-1 flex items-center sm:col-auto sm:row-auto sm:ml-auto lg:hidden"
         >
           <Button
             type="button"
@@ -185,7 +197,7 @@ export function SiteHeader() {
 
         {/* 投稿導線。サインアウト時は強調表示を外し、文言のみ残す。 */}
         {!isLoading && (
-          <div className="hidden justify-end lg:ml-auto lg:flex">
+          <div className="hidden shrink-0 justify-end lg:flex">
             {user?.id ? (
               <CreateEventButton
                 type="button"
@@ -266,6 +278,12 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+
+            {/* 開いた直後に親を閉じるとパネルも消えるため、ここではページ遷移時だけ親を閉じる。 */}
+            <HeaderNotificationMenu
+              className="h-auto w-full justify-start rounded-md py-2 text-left"
+              onNavigate={() => setIsMobileMenuOpen(false)}
+            />
 
             <div className="mt-2 border-t border-slate-200 pt-2">
               {!isLoading && (
