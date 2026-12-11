@@ -13,7 +13,7 @@ import { preload } from "react-dom";
 export function EventListHero() {
   // スライド切替時に画像の読み込みを待たせないため、全スライドの画像を事前読み込みする。
   // media を渡すため、表示幅で使う側の画像だけが読み込まれる。
-  // 幅の境界は globals.css の hero-wide バリアント(560px)と同じ。
+  // 境界は globals.css の hero-wide バリアント(560px)に揃え、モバイル側はその否定で補集合にする。
   for (const slide of EVENT_LIST_HERO_SLIDES) {
     if (slide.backgroundImageDesktop) {
       preload(slide.backgroundImageDesktop, {
@@ -24,7 +24,7 @@ export function EventListHero() {
     if (slide.backgroundImageMobile) {
       preload(slide.backgroundImageMobile, {
         as: "image",
-        media: "(max-width: 559.98px)",
+        media: "not (min-width: 560px)",
       });
     }
   }
