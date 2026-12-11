@@ -10,8 +10,8 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "participant",
     eyebrow: "参加したい方へ",
-    backgroundImageDesktop: null, // ここで画像設定(PC用・横長)
-    backgroundImageMobile: null, // ここで画像設定(モバイル用・縦長)
+    backgroundImageDesktop: "/images/hero_participant_desktop.webp",
+    backgroundImageMobile: "/images/hero_participant_mobile.webp",
     eyebrowColor: "#4A661F",
     title: "行ってみたいを、見つけよう",
     description:
