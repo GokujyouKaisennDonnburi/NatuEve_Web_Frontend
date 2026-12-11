@@ -177,6 +177,9 @@ export function EventListHero() {
               : "pb-16 desktop:pb-10"
           }`}
         >
+          {/* text-shadow(hero-text-outline)は継承されるため、この親には付けない。
+              親に付けると CTA・サブリンクのピル内の文字まで縁取りされてしまうため、
+              画像に直接載る3要素へ個別に付す */}
           <p
             className="hero-text-outline mb-3 text-[13px] font-bold"
             style={{ color: activeSlide.eyebrowColor }}
