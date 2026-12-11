@@ -68,10 +68,15 @@ async function focusOrOpenPage(url) {
   }
   const windowClient = clientList[0];
   if (windowClient) {
+    // client.navigate() は Chrome で遷移が固まる・無視されることがあるため、
+    // ページ側（ServiceWorkerRegistrar）に遷移を依頼してフォーカスだけする。
+    // url は通知に保持した同一オリジンのもので、ページ側のガードに合わせてパスだけを渡す
+    const target = new URL(url, self.location.origin);
     await windowClient.focus();
-    if (typeof windowClient.navigate === "function") {
-      await windowClient.navigate(url);
-    }
+    windowClient.postMessage({
+      type: "PUSH_NOTIFICATION_NAVIGATION",
+      url: target.pathname + target.search + target.hash,
+    });
     return;
   }
   await self.clients.openWindow(url);

@@ -4,20 +4,41 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ServiceWorkerRegistrar } from "@/components/layouts/ServiceWorkerRegistrar";
 
 const registerMock = vi.fn();
+const addEventListenerMock = vi.fn();
+const removeEventListenerMock = vi.fn();
+const routerPushMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPushMock }),
+}));
 
 const stubServiceWorker = () => {
   registerMock.mockResolvedValue(undefined);
   vi.stubGlobal("navigator", {
     serviceWorker: {
       register: registerMock,
+      addEventListener: addEventListenerMock,
+      removeEventListener: removeEventListenerMock,
     },
   });
+};
+
+const emitMessage = (data: unknown) => {
+  const handler = addEventListenerMock.mock.calls.find(
+    ([type]) => type === "message",
+  )?.[1];
+  if (handler) {
+    handler({ data });
+  }
 };
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   registerMock.mockReset();
+  addEventListenerMock.mockReset();
+  removeEventListenerMock.mockReset();
+  routerPushMock.mockReset();
 });
 
 describe("ServiceWorkerRegistrar", () => {
@@ -62,15 +83,50 @@ describe("ServiceWorkerRegistrar", () => {
     expect(registerMock).not.toHaveBeenCalled();
   });
 
+  it("通知タップの遷移メッセージを受けたらその URL に遷移する", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    stubServiceWorker();
+
+    render(<ServiceWorkerRegistrar />);
+    emitMessage({
+      type: "PUSH_NOTIFICATION_NAVIGATION",
+      url: "/event/event-1",
+    });
+
+    expect(routerPushMock).toHaveBeenCalledWith("/event/event-1");
+  });
+
+  it("通知タップの遷移メッセージでも相対パスでない URL は無視する", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    stubServiceWorker();
+
+    render(<ServiceWorkerRegistrar />);
+    emitMessage({
+      type: "PUSH_NOTIFICATION_NAVIGATION",
+      url: "https://example.com/event/event-1",
+    });
+
+    expect(routerPushMock).not.toHaveBeenCalled();
+  });
+
+  it("既知のメッセージタイプ以外は無視する", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    stubServiceWorker();
+
+    render(<ServiceWorkerRegistrar />);
+    emitMessage({ type: "UNKNOWN", url: "/event/event-1" });
+
+    expect(routerPushMock).not.toHaveBeenCalled();
+  });
+
   it("登録が失敗しても未処理の拒否にならない", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    stubServiceWorker();
     registerMock.mockRejectedValue(new Error("register failed"));
-    vi.stubGlobal("navigator", {
-      serviceWorker: {
-        register: registerMock,
-      },
-    });
 
     const rejections: unknown[] = [];
     const onUnhandledRejection = (reason: unknown) => {
