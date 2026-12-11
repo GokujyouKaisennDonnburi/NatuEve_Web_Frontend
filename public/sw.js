@@ -69,14 +69,23 @@ async function focusOrOpenPage(url) {
   const windowClient = clientList[0];
   if (windowClient) {
     if (typeof windowClient.navigate === "function") {
-      await windowClient.focus();
-      // notificationclick の処理中に呼ぶと Chrome に無視されることがあるため、遅延させて遷移させる
-      await new Promise((resolve) => setTimeout(resolve, 100));
       try {
-        await windowClient.navigate(url);
-        return;
+        // Chrome は notificationclick の処理中だと navigate を無視することがあるため、
+        // 遷移が実際に反映されたかを確認してから成功とみなす
+        await Promise.race([
+          windowClient.navigate(url),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000)),
+        ]);
+        const afterClients = await self.clients.matchAll({
+          type: "window",
+          includeUncontrolled: true,
+        });
+        if (afterClients.some((client) => client.url === url)) {
+          await windowClient.focus();
+          return;
+        }
       } catch {
-        // navigate に失敗したときは新規で開く
+        // navigate の失敗・タイムアウトのときは新規で開く
       }
     }
   }
