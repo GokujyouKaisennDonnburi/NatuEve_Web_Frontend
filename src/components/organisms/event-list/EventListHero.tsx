@@ -8,8 +8,27 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 
 export function EventListHero() {
+  // スライド切替時に画像の読み込みを待たせないため、全スライドの画像を事前読み込みする。
+  // media を渡すため、表示幅で使う側の画像だけが読み込まれる。
+  // 幅の境界は globals.css の hero-wide バリアント(560px)と同じ。
+  for (const slide of EVENT_LIST_HERO_SLIDES) {
+    if (slide.backgroundImageDesktop) {
+      preload(slide.backgroundImageDesktop, {
+        as: "image",
+        media: "(min-width: 560px)",
+      });
+    }
+    if (slide.backgroundImageMobile) {
+      preload(slide.backgroundImageMobile, {
+        as: "image",
+        media: "(max-width: 559.98px)",
+      });
+    }
+  }
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
