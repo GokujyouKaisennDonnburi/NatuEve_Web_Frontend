@@ -1,4 +1,5 @@
 import { AuthProvider } from "@/components/layouts/AuthProvider";
+import { PwaNotificationGuideModal } from "@/components/organisms/PwaNotificationGuideModal";
 import { SiteFooter } from "@/components/layouts/SiteFooter";
 import { SiteHeader } from "@/components/layouts/SiteHeader";
 import type { ReactNode } from "react";
@@ -22,6 +23,7 @@ export default function MainLayout({
           {children}
         </main>
         <SiteFooter />
+        <PwaNotificationGuideModal />
       </div>
     </AuthProvider>
   );

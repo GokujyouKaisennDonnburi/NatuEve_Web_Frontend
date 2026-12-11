@@ -20,3 +20,7 @@ export const SMARTPHONE_GUIDE_URL_DISPLAY = SMARTPHONE_GUIDE_URL.replace(
 // 「しばらくの間」でよい方針（#475）のため localStorage は使わない。
 export const PWA_INSTALL_SHEET_SUPPRESS_KEY =
   "natueve:pwa-install-sheet-suppressed";
+
+// サインイン後のPWAで通知案内を一度だけ表示するための localStorage キー。
+export const PWA_NOTIFICATION_GUIDE_SEEN_KEY =
+  "natueve:pwa-notification-guide-seen";
