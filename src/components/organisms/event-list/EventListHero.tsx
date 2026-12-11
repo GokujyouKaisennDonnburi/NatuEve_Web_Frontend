@@ -8,8 +8,30 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
+
+// globals.css の hero-wide バリアント(min-width: 560px)と同じ境界。変更時は両方を更新すること。
+const HERO_WIDE_MEDIA = "(min-width: 560px)";
 
 export function EventListHero() {
+  // スライド切替時に画像の読み込みを待たせないため、全スライドの画像を事前読み込みする。
+  // media を渡すため、表示幅で使う側の画像だけが読み込まれる。
+  // モバイル側は hero-wide バリアントの否定を渡し、境界をまたいでも読み漏らさない。
+  for (const slide of EVENT_LIST_HERO_SLIDES) {
+    if (slide.backgroundImageDesktop) {
+      preload(slide.backgroundImageDesktop, {
+        as: "image",
+        media: HERO_WIDE_MEDIA,
+      });
+    }
+    if (slide.backgroundImageMobile) {
+      preload(slide.backgroundImageMobile, {
+        as: "image",
+        media: `not ${HERO_WIDE_MEDIA}`,
+      });
+    }
+  }
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -102,14 +124,31 @@ export function EventListHero() {
         className="relative min-h-[400px] overflow-hidden rounded-[20px] border shadow-[0_4px_20px_rgba(120,140,100,0.08)]"
         style={{
           backgroundColor: activeSlide.backgroundColor,
-          backgroundImage: activeSlide.backgroundImage
-            ? `url("${activeSlide.backgroundImage}")`
-            : undefined,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
           borderColor: activeSlide.borderColor,
         }}
       >
+        {/* 背景画像。hero-wide バリアント(globals.css、幅560px以上)で PC 用(横長)・モバイル用(縦長)を出し分ける。
+            JS を介さないため最初の描画から正しい画像が出る。未設定の画面幅では backgroundColor が見える。 */}
+        {activeSlide.backgroundImageDesktop && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 hidden bg-cover bg-center hero-wide:block"
+            style={{
+              backgroundImage: `url("${activeSlide.backgroundImageDesktop}")`,
+            }}
+          />
+        )}
+
+        {activeSlide.backgroundImageMobile && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-bottom hero-wide:hidden"
+            style={{
+              backgroundImage: `url("${activeSlide.backgroundImageMobile}")`,
+            }}
+          />
+        )}
+
         {/* スライド全体のリンク。個別ボタンや操作ボタンとは重ねない。 */}
         {activeSlide.primaryHref.startsWith("#") ? (
           <a

@@ -10,7 +10,9 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "participant",
     eyebrow: "参加したい方へ",
-    backgroundImage: null, //ここで画像設定
+    // 背景画像。PC 用(横長)は幅 560px 以上、モバイル用(縦長)はそれ未満で表示される(globals.css の hero-wide バリアント)。
+    backgroundImageDesktop: "/images/hero_participant_desktop.webp",
+    backgroundImageMobile: "/images/hero_participant_mobile.webp",
     eyebrowColor: "#4A661F",
     title: "行ってみたいを、見つけよう",
     description:
@@ -34,7 +36,9 @@ export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "organizer",
     eyebrow: "主催者の方へ",
-    backgroundImage: null, //ここで画像設定
+    // 背景画像。PC 用(横長)は幅 560px 以上、モバイル用(縦長)はそれ未満で表示される(globals.css の hero-wide バリアント)。
+    backgroundImageDesktop: "/images/hero_organizer_desktop.webp",
+    backgroundImageMobile: "/images/hero_organizer_mobile.webp",
     eyebrowColor: "#85570F",
     title: "あなたの活動で、人と自然をつなぐ",
     description:
