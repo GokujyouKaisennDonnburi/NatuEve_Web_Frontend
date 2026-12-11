@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ServiceWorkerRegistrar } from "@/components/layouts/ServiceWorkerRegistrar";
+import { PUSH_NOTIFICATION_NAVIGATION_MESSAGE } from "@/constants/pwa";
 
 const registerMock = vi.fn();
 const addEventListenerMock = vi.fn();
@@ -90,7 +91,7 @@ describe("ServiceWorkerRegistrar", () => {
 
     render(<ServiceWorkerRegistrar />);
     emitMessage({
-      type: "PUSH_NOTIFICATION_NAVIGATION",
+      type: PUSH_NOTIFICATION_NAVIGATION_MESSAGE,
       url: "/event/event-1",
     });
 
@@ -104,8 +105,22 @@ describe("ServiceWorkerRegistrar", () => {
 
     render(<ServiceWorkerRegistrar />);
     emitMessage({
-      type: "PUSH_NOTIFICATION_NAVIGATION",
+      type: PUSH_NOTIFICATION_NAVIGATION_MESSAGE,
       url: "https://example.com/event/event-1",
+    });
+
+    expect(routerPushMock).not.toHaveBeenCalled();
+  });
+
+  it("通知タップの遷移メッセージでもプロトコル相対 URL は無視する", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    stubServiceWorker();
+
+    render(<ServiceWorkerRegistrar />);
+    emitMessage({
+      type: PUSH_NOTIFICATION_NAVIGATION_MESSAGE,
+      url: "//example.com/event/event-1",
     });
 
     expect(routerPushMock).not.toHaveBeenCalled();

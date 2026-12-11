@@ -23,8 +23,16 @@ async function showNotification(event) {
   } catch {
     // ペイロードが JSON でない場合も、通知自体は既定値で出す
   }
+  // JSON として正当でも null のことがあるため、オブジェクトでなければ既定値にする
+  if (typeof payload !== "object" || payload === null) {
+    payload = {};
+  }
+  const title =
+    typeof payload.title === "string" && payload.title
+      ? payload.title
+      : "なちゅいべ";
   const url = toAppUrl(payload.url);
-  await self.registration.showNotification(payload.title || "なちゅいべ", {
+  await self.registration.showNotification(title, {
     body: typeof payload.body === "string" ? payload.body : "",
     icon: "/icons/pwa-icon-192.png",
     data: { url },
@@ -66,11 +74,16 @@ async function focusOrOpenPage(url) {
     await samePageClient.focus();
     return;
   }
-  const windowClient = clientList[0];
+  // 遷移させるウィンドウは可視のものを優先する（matchAll の返却順は仕様上保証されないため）
+  const windowClient =
+    clientList.find((client) => client.visibilityState === "visible") ??
+    clientList[0];
   if (windowClient) {
     // client.navigate() は Chrome で遷移が固まる・無視されることがあるため、
     // ページ側（ServiceWorkerRegistrar）に遷移を依頼してフォーカスだけする。
-    // url は通知に保持した同一オリジンのもので、ページ側のガードに合わせてパスだけを渡す
+    // メッセージタイプは src/constants/pwa.ts の PUSH_NOTIFICATION_NAVIGATION_MESSAGE
+    // と対で管理する。url は通知に保持した同一オリジンのもので、ページ側のガードに
+    // 合わせてパスだけを渡す
     const target = new URL(url, self.location.origin);
     await windowClient.focus();
     windowClient.postMessage({
