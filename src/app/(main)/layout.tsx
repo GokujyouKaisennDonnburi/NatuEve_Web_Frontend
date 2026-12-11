@@ -1,7 +1,7 @@
 import { AuthProvider } from "@/components/layouts/AuthProvider";
-import { PwaNotificationGuideModal } from "@/components/organisms/PwaNotificationGuideModal";
 import { SiteFooter } from "@/components/layouts/SiteFooter";
 import { SiteHeader } from "@/components/layouts/SiteHeader";
+import { PwaNotificationGuideModal } from "@/components/organisms/PwaNotificationGuideModal";
 import type { ReactNode } from "react";
 
 // /signin と /auth/callback を除く全ページに

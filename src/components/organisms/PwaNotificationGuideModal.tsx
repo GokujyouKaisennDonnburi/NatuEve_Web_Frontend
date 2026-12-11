@@ -1,52 +1,25 @@
 "use client";
 
-import { useAuthContext } from "@/components/layouts/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PWA_NOTIFICATION_GUIDE_SEEN_KEY } from "@/constants/pwa";
 import { useModalDialog } from "@/hooks/useModalDialog";
-import { isStandaloneDisplay } from "@/utils/platform";
+import { usePwaNotificationGuide } from "@/hooks/usePwaNotificationGuide";
 import { Bell, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 
 export function PwaNotificationGuideModal() {
-  const { isAuthenticated, isSessionLoading } = useAuthContext();
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, close } = usePwaNotificationGuide();
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  const handleClose = useCallback(() => {
-    setIsOpen(false);
-  }, []);
-
   useModalDialog({
     isOpen,
-    onClose: handleClose,
+    onClose: close,
     dialogRef,
     initialFocusRef: closeButtonRef,
   });
-
-  useEffect(() => {
-    if (isSessionLoading || !isAuthenticated || !isStandaloneDisplay()) {
-      return;
-    }
-
-    try {
-      if (
-        window.localStorage.getItem(PWA_NOTIFICATION_GUIDE_SEEN_KEY) !== null
-      ) {
-        return;
-      }
-
-      window.localStorage.setItem(PWA_NOTIFICATION_GUIDE_SEEN_KEY, "1");
-    } catch (error) {
-      console.error("PWA通知案内の表示状態を保存できませんでした:", error);
-    }
-
-    setIsOpen(true);
-  }, [isAuthenticated, isSessionLoading]);
 
   if (!isOpen) {
     return null;
@@ -58,7 +31,7 @@ export function PwaNotificationGuideModal() {
         type="button"
         aria-hidden="true"
         className="absolute inset-0 cursor-default bg-black/50"
-        onClick={handleClose}
+        onClick={close}
         tabIndex={-1}
       />
 
@@ -78,7 +51,7 @@ export function PwaNotificationGuideModal() {
             variant="outline"
             size="icon"
             aria-label="通知案内を閉じる"
-            onClick={handleClose}
+            onClick={close}
             className="absolute top-3 right-3 size-11 rounded-full border-slate-200 bg-white text-slate-600 shadow-md hover:bg-slate-50"
           >
             <X aria-hidden="true" className="size-5" />
@@ -105,7 +78,7 @@ export function PwaNotificationGuideModal() {
 
           <Button
             type="button"
-            onClick={handleClose}
+            onClick={close}
             className="w-full rounded-full bg-(--brand-green) py-3 text-base font-bold text-slate-900 hover:opacity-80"
           >
             閉じる

@@ -33,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   if (originalMatchMedia) {
     window.matchMedia = originalMatchMedia;
   } else {
@@ -76,6 +77,42 @@ describe("PwaNotificationGuideModal", () => {
     expect(
       window.localStorage.getItem(PWA_NOTIFICATION_GUIDE_SEEN_KEY),
     ).toBeNull();
+  });
+
+  it("表示済み状態の読み取りに失敗しても案内を表示し、読み取りエラーを記録する", () => {
+    authState.isAuthenticated = true;
+    const error = new Error("read failed");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw error;
+    });
+
+    render(<PwaNotificationGuideModal />);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(errorSpy).toHaveBeenCalledWith(
+      "PWA通知案内の表示状態を読み込めませんでした:",
+      error,
+    );
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it("表示済み状態の保存に失敗しても案内を表示し、保存エラーを記録する", () => {
+    authState.isAuthenticated = true;
+    const error = new Error("write failed");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw error;
+    });
+
+    render(<PwaNotificationGuideModal />);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(errorSpy).toHaveBeenCalledWith(
+      "PWA通知案内の表示状態を保存できませんでした:",
+      error,
+    );
   });
 
   it("閉じた後は再マウントしても表示しない", () => {
