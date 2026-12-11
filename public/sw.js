@@ -80,10 +80,11 @@ async function focusOrOpenPage(url) {
   }
   const windowClient = clientList[0];
   if (windowClient) {
-    await windowClient.focus();
     if (typeof windowClient.navigate === "function") {
       try {
+        // focus を先に呼ぶと navigate が始まらない・固まることがあるため、先に遷移させる
         await windowClient.navigate(url);
+        await windowClient.focus();
         return;
       } catch {
         // navigate に失敗した（制御外のウィンドウなど）ときは新規で開く
