@@ -69,13 +69,15 @@ async function focusOrOpenPage(url) {
   const windowClient = clientList[0];
   if (windowClient) {
     if (typeof windowClient.navigate === "function") {
-      // await すると Chrome で遷移が固まるケースがあるため、await せず発火させる
-      void windowClient.navigate(url).catch(() => {
-        // 失敗したときは新規で開く
-        return self.clients.openWindow(url);
-      });
       await windowClient.focus();
-      return;
+      // notificationclick の処理中に呼ぶと Chrome に無視されることがあるため、遅延させて遷移させる
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      try {
+        await windowClient.navigate(url);
+        return;
+      } catch {
+        // navigate に失敗したときは新規で開く
+      }
     }
   }
   await self.clients.openWindow(url);
