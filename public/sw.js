@@ -74,7 +74,9 @@ async function focusOrOpenPage(url) {
         // 遷移が実際に反映されたかを確認してから成功とみなす
         await Promise.race([
           windowClient.navigate(url),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000)),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("timeout")), 3000),
+          ),
         ]);
         const afterClients = await self.clients.matchAll({
           type: "window",
