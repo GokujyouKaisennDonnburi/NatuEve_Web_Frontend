@@ -55,14 +55,28 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 async function focusOrOpenPage(url) {
-  const clientList = await self.clients.matchAll({ type: "window" });
+  // includeUncontrolled: true で、SW 更新直後など制御外になったウィンドウも探す
+  const clientList = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
+  });
+  // すでに遷移先を開いているウィンドウがあればそのままフォーカスする
+  const samePageClient = clientList.find((client) => client.url === url);
+  if (samePageClient) {
+    await samePageClient.focus();
+    return;
+  }
   const windowClient = clientList[0];
   if (windowClient) {
     await windowClient.focus();
     if (typeof windowClient.navigate === "function") {
-      await windowClient.navigate(url);
+      try {
+        await windowClient.navigate(url);
+        return;
+      } catch {
+        // navigate に失敗した（制御外のウィンドウなど）ときは新規で開く
+      }
     }
-    return;
   }
   await self.clients.openWindow(url);
 }
