@@ -161,3 +161,18 @@ body {
   font-weight: 700;
   color: var(--foreground);
 }
+
+/* イベント一覧ヒーローで画像の上に載る文字。淡色の水彩画の上でも輪郭が読めるよう、
+   1px の白い縁取りと薄いぼかしで控えめに強調する。 */
+.hero-text-outline {
+  text-shadow:
+    1px 0 0 #fff,
+    -1px 0 0 #fff,
+    0 1px 0 #fff,
+    0 -1px 0 #fff,
+    1px 1px 0 #fff,
+    -1px 1px 0 #fff,
+    1px -1px 0 #fff,
+    -1px -1px 0 #fff,
+    0 0 2px rgba(255, 255, 255, 0.75);
+}
