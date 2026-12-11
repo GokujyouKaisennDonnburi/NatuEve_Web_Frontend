@@ -6,6 +6,9 @@ export const EVENT_LIST_HERO_AUTOPLAY_INTERVAL = 7000;
 // 参加者向けスライドからイベント一覧へ移動する際のアンカー ID。
 export const EVENT_LIST_CONTROLS_ID = "event-list";
 
+// 参加者・主催者向けの案内スライド。
+// 背景画像を差し替える際は文字色との明度差を確認すること。
+// 縁取り(.hero-text-outline)は補助であり、淡い画像との組み合わせを前提とする。
 export const EVENT_LIST_HERO_SLIDES = [
   {
     id: "participant",
