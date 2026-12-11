@@ -10,21 +10,24 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 
+// globals.css の hero-wide バリアント(min-width: 560px)と同じ境界。変更時は両方を更新すること。
+const HERO_WIDE_MEDIA = "(min-width: 560px)";
+
 export function EventListHero() {
   // スライド切替時に画像の読み込みを待たせないため、全スライドの画像を事前読み込みする。
   // media を渡すため、表示幅で使う側の画像だけが読み込まれる。
-  // 境界は globals.css の hero-wide バリアント(560px)に揃え、モバイル側はその否定で補集合にする。
+  // モバイル側は hero-wide バリアントの否定を渡し、境界をまたいでも読み漏らさない。
   for (const slide of EVENT_LIST_HERO_SLIDES) {
     if (slide.backgroundImageDesktop) {
       preload(slide.backgroundImageDesktop, {
         as: "image",
-        media: "(min-width: 560px)",
+        media: HERO_WIDE_MEDIA,
       });
     }
     if (slide.backgroundImageMobile) {
       preload(slide.backgroundImageMobile, {
         as: "image",
-        media: "not (min-width: 560px)",
+        media: `not ${HERO_WIDE_MEDIA}`,
       });
     }
   }
