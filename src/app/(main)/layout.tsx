@@ -1,7 +1,6 @@
 import { AuthProvider } from "@/components/layouts/AuthProvider";
 import { SiteFooter } from "@/components/layouts/SiteFooter";
 import { SiteHeader } from "@/components/layouts/SiteHeader";
-import { PwaNotificationGuideModal } from "@/components/organisms/PwaNotificationGuideModal";
 import type { ReactNode } from "react";
 
 // /signin と /auth/callback を除く全ページに
@@ -23,7 +22,6 @@ export default function MainLayout({
           {children}
         </main>
         <SiteFooter />
-        <PwaNotificationGuideModal />
       </div>
     </AuthProvider>
   );
