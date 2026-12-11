@@ -50,7 +50,6 @@ function toAppUrl(value) {
 // 通知のタップ（#501）。既存のウィンドウがあればそこで遷移させ、なければ新規で開く。
 self.addEventListener("notificationclick", (event) => {
   const url = event.notification.data?.url || "/";
-  console.log("[sw-debug] notificationclick: url =", url);
   event.notification.close();
   event.waitUntil(focusOrOpenPage(url));
 });
@@ -61,10 +60,6 @@ async function focusOrOpenPage(url) {
     type: "window",
     includeUncontrolled: true,
   });
-  console.log(
-    "[sw-debug] clients:",
-    JSON.stringify(clientList.map((client) => client.url)),
-  );
   // すでに遷移先を開いているウィンドウがあればそのままフォーカスする
   const samePageClient = clientList.find((client) => client.url === url);
   if (samePageClient) {
