@@ -150,6 +150,7 @@ describe("buildCspHeader", () => {
       "'unsafe-inline'",
     ]);
     expect(directiveSources(csp, "font-src")).toEqual(["'self'"]);
+    expect(directiveSources(csp, "worker-src")).toEqual(["'self'"]);
     expect(directiveSources(csp, "object-src")).toEqual(["'none'"]);
     expect(directiveSources(csp, "base-uri")).toEqual(["'self'"]);
     expect(directiveSources(csp, "form-action")).toEqual(["'self'"]);
@@ -168,14 +169,13 @@ describe("buildCspHeader", () => {
     expect(imgSrc).toContain("https://lh3.googleusercontent.com");
   });
 
-  it("本番では dev 専用の取得元・登録先を含めない", () => {
+  it("本番では dev 専用の取得元を含めず、HMR の ws: も許可しない", () => {
     const csp = buildCspHeader({ nonce: NONCE, isDev: false });
 
     const imgSrc = directiveSources(csp, "img-src");
     expect(imgSrc).not.toContain("https://assets-dev.natuportal.org");
     expect(imgSrc).not.toContain("https://picsum.photos");
     expect(imgSrc).not.toContain("https://i.pravatar.cc");
-    expect(directiveSources(csp, "worker-src")).toBeNull();
     expect(directiveSources(csp, "connect-src")).not.toContain("ws:");
   });
 
