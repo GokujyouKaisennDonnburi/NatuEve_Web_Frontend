@@ -126,6 +126,20 @@ describe("ServiceWorkerRegistrar", () => {
     expect(routerPushMock).not.toHaveBeenCalled();
   });
 
+  it("通知タップの遷移メッセージでもバックスラッシュ形式の URL は無視する", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    stubServiceWorker();
+
+    render(<ServiceWorkerRegistrar />);
+    emitMessage({
+      type: PUSH_NOTIFICATION_NAVIGATION_MESSAGE,
+      url: "/\\example.com/event/event-1",
+    });
+
+    expect(routerPushMock).not.toHaveBeenCalled();
+  });
+
   it("既知のメッセージタイプ以外は無視する", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");

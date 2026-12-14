@@ -28,7 +28,9 @@ export function ServiceWorkerRegistrar() {
     const { serviceWorker } = navigator;
 
     // 通知タップの遷移先を Service Worker から受ける。外部から届くメッセージなので
-    // unknown から絞り込み、相対パスだけを受け付ける（プロトコル相対 URL も弾く多層防御）
+    // unknown から絞り込み、相対パスだけを受け付ける。プロトコル相対 URL（//）と
+    // バックスラッシュ形式（/\。WHATWG URL パーサーは \ を / と同等に扱う）も
+    // 外部遷移になり得るため弾く多層防御
     const onMessage = (event: MessageEvent) => {
       const data: unknown = event.data;
       if (typeof data !== "object" || data === null) {
@@ -41,7 +43,8 @@ export function ServiceWorkerRegistrar() {
       if (
         typeof url !== "string" ||
         !url.startsWith("/") ||
-        url.startsWith("//")
+        url.startsWith("//") ||
+        url.startsWith("/\\")
       ) {
         return;
       }
