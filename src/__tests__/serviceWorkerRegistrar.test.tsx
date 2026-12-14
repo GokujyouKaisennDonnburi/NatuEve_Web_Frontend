@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -28,9 +31,16 @@ const emitMessage = (data: unknown) => {
   const handler = addEventListenerMock.mock.calls.find(
     ([type]) => type === "message",
   )?.[1];
-  if (handler) {
-    handler({ data });
-  }
+  // リスナーの登録自体が壊れても pass しないように、ハンドラの存在を検証する
+  expect(handler).toBeDefined();
+  handler({ data });
+};
+
+// 本番ビルドで MSW が無効のときに SW 関係が有効になる共通セットアップ
+const setupEnabled = () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+  stubServiceWorker();
 };
 
 afterEach(() => {
@@ -44,9 +54,7 @@ afterEach(() => {
 
 describe("ServiceWorkerRegistrar", () => {
   it("本番ビルドで MSW が無効なら /sw.js を updateViaCache: none で登録する", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
-    stubServiceWorker();
+    setupEnabled();
 
     render(<ServiceWorkerRegistrar />);
 
@@ -85,9 +93,7 @@ describe("ServiceWorkerRegistrar", () => {
   });
 
   it("通知タップの遷移メッセージを受けたらその URL に遷移する", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
-    stubServiceWorker();
+    setupEnabled();
 
     render(<ServiceWorkerRegistrar />);
     emitMessage({
@@ -99,9 +105,7 @@ describe("ServiceWorkerRegistrar", () => {
   });
 
   it("通知タップの遷移メッセージでも相対パスでない URL は無視する", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
-    stubServiceWorker();
+    setupEnabled();
 
     render(<ServiceWorkerRegistrar />);
     emitMessage({
@@ -113,9 +117,7 @@ describe("ServiceWorkerRegistrar", () => {
   });
 
   it("通知タップの遷移メッセージでもプロトコル相対 URL は無視する", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
-    stubServiceWorker();
+    setupEnabled();
 
     render(<ServiceWorkerRegistrar />);
     emitMessage({
@@ -127,9 +129,7 @@ describe("ServiceWorkerRegistrar", () => {
   });
 
   it("通知タップの遷移メッセージでもバックスラッシュ形式の URL は無視する", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
-    stubServiceWorker();
+    setupEnabled();
 
     render(<ServiceWorkerRegistrar />);
     emitMessage({
@@ -141,9 +141,7 @@ describe("ServiceWorkerRegistrar", () => {
   });
 
   it("既知のメッセージタイプ以外は無視する", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
-    stubServiceWorker();
+    setupEnabled();
 
     render(<ServiceWorkerRegistrar />);
     emitMessage({ type: "UNKNOWN", url: "/event/event-1" });
@@ -152,9 +150,7 @@ describe("ServiceWorkerRegistrar", () => {
   });
 
   it("登録が失敗しても未処理の拒否にならない", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
-    stubServiceWorker();
+    setupEnabled();
     registerMock.mockRejectedValue(new Error("register failed"));
 
     const rejections: unknown[] = [];
@@ -178,5 +174,18 @@ describe("ServiceWorkerRegistrar", () => {
       process.off("unhandledRejection", onUnhandledRejection);
       warnSpy.mockRestore();
     }
+  });
+});
+
+describe("public/sw.js と pwa.ts のメッセージタイプの対管理", () => {
+  it("sw.js は PUSH_NOTIFICATION_NAVIGATION_MESSAGE と同じリテラルを送る", () => {
+    // sw.js は TS 定数を import できないため、リテラルが一致することを機械的に検証する
+    const swSource = readFileSync(
+      join(process.cwd(), "public", "sw.js"),
+      "utf8",
+    );
+    expect(swSource).toContain(
+      `type: "${PUSH_NOTIFICATION_NAVIGATION_MESSAGE}"`,
+    );
   });
 });

@@ -13,10 +13,10 @@ self.addEventListener("activate", (event) => {
 // プッシュ通知の受信（#501）。ペイロードは ADR-0059（NatuEve_API）の
 // title / body / url の JSON。受信の登録・解除は #506、オン・オフの切り替えは #507 が扱う。
 self.addEventListener("push", (event) => {
-  event.waitUntil(showNotification(event));
+  event.waitUntil(handlePush(event));
 });
 
-async function showNotification(event) {
+async function handlePush(event) {
   let payload = {};
   try {
     payload = event.data ? await event.data.json() : {};
