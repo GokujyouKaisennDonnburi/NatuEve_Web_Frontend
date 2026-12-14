@@ -20,3 +20,8 @@ export const SMARTPHONE_GUIDE_URL_DISPLAY = SMARTPHONE_GUIDE_URL.replace(
 // 「しばらくの間」でよい方針（#475）のため localStorage は使わない。
 export const PWA_INSTALL_SHEET_SUPPRESS_KEY =
   "natueve:pwa-install-sheet-suppressed";
+
+// sw.js の notificationclick が送る遷移依頼のメッセージタイプ（#501）。
+// sw.js は TS 定数を import できないため、public/sw.js と対で管理する。
+export const PUSH_NOTIFICATION_NAVIGATION_MESSAGE =
+  "PUSH_NOTIFICATION_NAVIGATION";
