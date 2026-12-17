@@ -9,6 +9,7 @@
 import { MOCK_PUSH_ENDPOINT_STORAGE_KEY } from "@/constants/push";
 import { isMockAuthEnabled } from "@/services/mockAuth";
 import { unregisterPushSubscription } from "@/services/pushSubscription";
+import { isAppServiceWorkerEnabled } from "@/utils/environment";
 import type { PushSubscriptionPayload } from "@/types/push";
 
 // VAPID 公開鍵。ビルド時に埋め込まれ、ブラウザに渡る前提の値（NatuEve_API ADR-0059）。
@@ -19,15 +20,12 @@ export function getVapidPublicKey(): string {
 
 // このアプリでプッシュ通知の購読の導線を出してよいかどうか。
 // アプリ用 SW を登録するビルド（本番）と、MSW で流れを確認する開発時だけ有効にする。
-// 開発時（next dev）は SW を登録しないため実購読ができない（#438）。
+// 登録の要否の判定（#438 の gating）は utils/environment に寄せている。
 export function isPushFlowEnabled(): boolean {
   if (isMockAuthEnabled()) {
     return true;
   }
-  return (
-    process.env.NODE_ENV === "production" &&
-    process.env.NEXT_PUBLIC_USE_MSW !== "true"
-  );
+  return isAppServiceWorkerEnabled();
 }
 
 // この環境がプッシュ通知の購読に対応しているかどうか。
@@ -142,7 +140,12 @@ export async function subscribePushNotifications(): Promise<PushSubscriptionPayl
     throw new Error("VAPID 公開鍵が設定されていません");
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  // ready は SW が 1 つも登録されないオリジンでは永遠に解決しないため
+  // getRegistration を使い、登録が無い場合は即座に失敗させる（#438）。
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) {
+    throw new Error("Service Worker が登録されていないため購読できません");
+  }
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
@@ -165,7 +168,12 @@ export async function getCurrentPushEndpoint(): Promise<string | null> {
     return readMockPushEndpoint();
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  // ready は SW が 1 つも登録されないオリジンでは永遠に解決しないため
+  // getRegistration を使う（dev の実 API モードでは SW が登録されない。#438）。
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) {
+    return null;
+  }
   const subscription = await registration.pushManager.getSubscription();
   return subscription?.endpoint ?? null;
 }
@@ -191,7 +199,13 @@ export async function unsubscribePushNotifications(): Promise<void> {
     return;
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  // ready は SW が 1 つも登録されないオリジンでは永遠に解決しないため
+  // getRegistration を使う。登録が無い場合は解除すべき購読も無いので何もしない
+  // （登録失敗を「非致命」として続行する ServiceWorkerRegistrar の方の方針と揃える）。
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) {
+    return;
+  }
   const subscription = await registration.pushManager.getSubscription();
   if (!subscription) {
     return;

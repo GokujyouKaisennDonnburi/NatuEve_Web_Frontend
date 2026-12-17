@@ -29,6 +29,7 @@ const mockUnregister = vi.mocked(unregisterPushSubscription);
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   window.localStorage.removeItem(MOCK_PUSH_ENDPOINT_STORAGE_KEY);
   vi.clearAllMocks();
 });
@@ -84,16 +85,26 @@ describe("isPushFlowEnabled", () => {
     expect(isPushFlowEnabled()).toBe(true);
   });
 
-  it("本番ビルド（NEXT_PUBLIC_USE_MSW が false）では有効", () => {
+  it("本番ビルド（NEXT_PUBLIC_USE_MSW が false）で Service Worker が使える navigator では有効", () => {
     vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubGlobal("navigator", { serviceWorker: {} });
 
     expect(isPushFlowEnabled()).toBe(true);
+  });
+
+  it("本番ビルドでも Service Worker 未対応の環境では無効", () => {
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubGlobal("navigator", {});
+
+    expect(isPushFlowEnabled()).toBe(false);
   });
 
   it("本番ビルドで MSW が有効な組み合わせは無効", () => {
     vi.stubEnv("NEXT_PUBLIC_USE_MSW", "true");
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubGlobal("navigator", { serviceWorker: {} });
 
     expect(isPushFlowEnabled()).toBe(false);
   });
@@ -103,6 +114,35 @@ describe("isPushFlowEnabled", () => {
     vi.stubEnv("NODE_ENV", "development");
 
     expect(isPushFlowEnabled()).toBe(false);
+  });
+});
+
+describe("実モード（Service Worker 登録の有無）での動作", () => {
+  it("SW が登録されていないオリジンでは getCurrentPushEndpoint は解決し、解除 API を呼ばない", async () => {
+    // ready だと登録が無いオリジンで永遠に解決せずサインアウトが固まるため、
+    // getRegistration を使い登録が無ければ即座に抜ける（レビュー指摘・#438）。
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    vi.stubGlobal("navigator", {
+      serviceWorker: { getRegistration: vi.fn().mockResolvedValue(undefined) },
+    });
+
+    await expect(getCurrentPushEndpoint()).resolves.toBeNull();
+    await expect(unsubscribePushNotifications()).resolves.toBeUndefined();
+    expect(mockUnregister).not.toHaveBeenCalled();
+  });
+
+  it("SW が登録されているが購読が無い場合も、解除 API を呼ばない", async () => {
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    vi.stubGlobal("navigator", {
+      serviceWorker: {
+        getRegistration: vi.fn().mockResolvedValue({
+          pushManager: { getSubscription: vi.fn().mockResolvedValue(null) },
+        }),
+      },
+    });
+
+    await expect(unsubscribePushNotifications()).resolves.toBeUndefined();
+    expect(mockUnregister).not.toHaveBeenCalled();
   });
 });
 

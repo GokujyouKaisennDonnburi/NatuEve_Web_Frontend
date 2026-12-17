@@ -14,12 +14,12 @@ import {
   MAX_TEXT_LENGTH,
 } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
+import { usePushPermissionPrompt } from "@/hooks/usePushPermissionPrompt";
 import { createEvent } from "@/services/event";
 import { isMockAuthEnabled } from "@/services/mockAuth";
 import { uploadFile, uploadFiles } from "@/services/upload";
 import type { CreateEventRequest } from "@/types/event";
 import type { TagItem } from "@/types/tag";
-import { requestPushPermissionPromptIfPossible } from "@/utils/pushPermissionPrompt";
 import { getExternalUrlError } from "@/utils/validation";
 import { UploadValidationError } from "@/utils/upload";
 import { buildLocation } from "@/utils/regionSearch";
@@ -95,6 +95,10 @@ export function useEventPostForm() {
   const [formState, setFormState] = useState<EventPostFormState>(INITIAL_STATE);
   const [errors, setErrors] = useState<EventPostFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // 投稿成功後にプッシュ通知の許可を促す（#506）。安定化したコールバックを受け取る。
+  const { promptIfPossible: promptPushPermissionIfPossible } =
+    usePushPermissionPrompt();
 
   // フォームの特定のフィールドの値を更新する関数
   const setField = <K extends keyof EventPostFormState>(
@@ -396,7 +400,7 @@ export function useEventPostForm() {
       showCompletionToast("イベントを投稿しました");
       // 投稿成功後には、主催者向けの前日リマインドのプッシュ通知の許可を促す（#506）。
       // イベント投稿はログイン必須のため、ここではログインの有無を確認しない。
-      void requestPushPermissionPromptIfPossible();
+      void promptPushPermissionIfPossible();
       if (isMockAuthEnabled()) {
         // ブラウザ用 MSW と Node.js 用 MSW は状態を共有しないため、
         // 作成直後の詳細画面はサーバー描画時に 404 になる。

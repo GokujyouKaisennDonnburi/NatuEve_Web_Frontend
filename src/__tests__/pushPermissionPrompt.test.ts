@@ -1,9 +1,10 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  requestPushPermissionPromptIfPossible,
   resetPushPermissionPromptForTest,
-} from "@/utils/pushPermissionPrompt";
+  usePushPermissionPrompt,
+} from "@/hooks/usePushPermissionPrompt";
 
 // プッシュ通知の許可を促すトーストの流れ（#506）を検証する。
 // PushManager や Supabase に依存させないため、ユーティリティと Service を差し替える。
@@ -59,25 +60,24 @@ const SUBSCRIPTION_PAYLOAD = {
   expirationTime: null,
 };
 
-// 「受け取る」ボタンに設定された onClick を取り出す
-const acceptAction = () => {
-  const options = mockToast.mock.calls[0]?.[1] as
-    | {
-        action: { label: string; onClick: () => void };
-        cancel: { label: string; onClick: () => void };
-      }
-    | undefined;
-  return options?.action;
+// 「受け取る」「後で」ボタンに設定された onClick を取り出す
+type PromptOptions = {
+  action: { label: string; onClick: () => void };
+  cancel: { label: string; onClick: () => void };
 };
 
-const cancelAction = () => {
-  const options = mockToast.mock.calls[0]?.[1] as
-    | {
-        action: { label: string; onClick: () => void };
-        cancel: { label: string; onClick: () => void };
-      }
-    | undefined;
-  return options?.cancel;
+const promptOptions = (callIndex = 0): PromptOptions | undefined =>
+  mockToast.mock.calls[callIndex]?.[1] as PromptOptions | undefined;
+
+const acceptAction = (callIndex = 0) => promptOptions(callIndex)?.action;
+const cancelAction = (callIndex = 0) => promptOptions(callIndex)?.cancel;
+
+const renderPrompt = () => renderHook(() => usePushPermissionPrompt());
+
+const prompt = async (hook: ReturnType<typeof renderPrompt>) => {
+  await act(async () => {
+    await hook.result.current.promptIfPossible();
+  });
 };
 
 beforeEach(() => {
@@ -100,48 +100,54 @@ afterEach(() => {
 describe("導線を出さないケース", () => {
   it("導線を出せるビルドでない場合は何もしない", async () => {
     mockIsPushFlowEnabled.mockReturnValue(false);
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     expect(mockToast).not.toHaveBeenCalled();
   });
 
   it("プッシュ通知に未対応の環境では何もしない", async () => {
     mockIsPushSupported.mockReturnValue(false);
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     expect(mockToast).not.toHaveBeenCalled();
   });
 
   it("VAPID 公開鍵が未設定の環境では導線を出さない", async () => {
     mockGetVapidPublicKey.mockReturnValue("");
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     expect(mockToast).not.toHaveBeenCalled();
   });
 
   it("許可を拒否している環境では何もしない", async () => {
     mockGetPushPermission.mockReturnValue("denied");
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     expect(mockToast).not.toHaveBeenCalled();
   });
 
   it("同じセッションで「後で」を選んでいる場合は出さない", async () => {
     window.sessionStorage.setItem("natueve:push-permission-suppressed", "1");
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     expect(mockToast).not.toHaveBeenCalled();
   });
 
   it("すでに購読済みの場合は何もしない", async () => {
     mockHasActivePushSubscription.mockResolvedValue(true);
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     expect(mockToast).not.toHaveBeenCalled();
     expect(mockSubscribe).not.toHaveBeenCalled();
@@ -150,8 +156,10 @@ describe("導線を出さないケース", () => {
 
 describe("許可を促すトースト", () => {
   it("許可が未決定のときにトーストを出し、連続して呼んでも 1 つにする", async () => {
-    await requestPushPermissionPromptIfPossible();
-    await requestPushPermissionPromptIfPossible();
+    const hook = renderPrompt();
+
+    await prompt(hook);
+    await prompt(hook);
 
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast.mock.calls[0]?.[0]).toBe(
@@ -160,11 +168,12 @@ describe("許可を促すトースト", () => {
   });
 
   it("「後で」を選ぶとセッション中は再度出さない", async () => {
-    await requestPushPermissionPromptIfPossible();
+    const hook = renderPrompt();
 
+    await prompt(hook);
     cancelAction()?.onClick();
-    resetPushPermissionPromptForTest();
-    await requestPushPermissionPromptIfPossible();
+
+    await prompt(hook);
 
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(
@@ -176,8 +185,9 @@ describe("許可を促すトースト", () => {
     const requestPermission = vi.fn().mockResolvedValue("granted");
     vi.stubGlobal("Notification", { requestPermission });
     mockSubscribe.mockResolvedValueOnce(SUBSCRIPTION_PAYLOAD);
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
     expect(mockToast).toHaveBeenCalledTimes(1);
 
     acceptAction()?.onClick();
@@ -192,8 +202,9 @@ describe("許可を促すトースト", () => {
   it("「受け取る」で拒否された場合は購読せず、セッション中は再度出さない", async () => {
     const requestPermission = vi.fn().mockResolvedValue("denied");
     vi.stubGlobal("Notification", { requestPermission });
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     acceptAction()?.onClick();
     await vi.waitFor(() => expect(requestPermission).toHaveBeenCalled());
@@ -208,8 +219,9 @@ describe("許可を促すトースト", () => {
   it("すでに許可済みで購読が無い場合は、確認なしで購読して登録する", async () => {
     mockGetPushPermission.mockReturnValue("granted");
     mockSubscribe.mockResolvedValueOnce(SUBSCRIPTION_PAYLOAD);
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
 
     expect(mockToast).not.toHaveBeenCalled();
     expect(mockSubscribe).toHaveBeenCalledTimes(1);
@@ -228,8 +240,9 @@ describe("許可を促すトースト", () => {
         503,
       ),
     );
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
     acceptAction()?.onClick();
 
     await vi.waitFor(() =>
@@ -243,8 +256,9 @@ describe("許可を促すトースト", () => {
     const requestPermission = vi.fn().mockResolvedValue("granted");
     vi.stubGlobal("Notification", { requestPermission });
     mockSubscribe.mockRejectedValueOnce(new Error("network error"));
+    const hook = renderPrompt();
 
-    await requestPushPermissionPromptIfPossible();
+    await prompt(hook);
     acceptAction()?.onClick();
 
     await vi.waitFor(() =>

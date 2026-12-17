@@ -1,10 +1,5 @@
-// プッシュ通知の許可を促すトーストの表示と、許可後の購読登録の流れ（#506）。
-//
-// 許可を求めるタイミングは #441 の決定に従い、ログイン参加者の参加申込の成功後と、
-// 主催者のイベント投稿の成功後に出す。初回訪問時には出さない。
-// トーストは sonner（top-right）で出す。参加申込の完了画面では PWA インストールの
-// ボトムシート（#475）が既に出るため、ボトムシートにすると重なる。
-// ブラウザの許可ダイアログはトーストのボタン押下（ユーザー操作の途中）で出す。
+"use client";
+
 import { PUSH_PERMISSION_SUPPRESS_KEY } from "@/constants/push";
 import { registerPushSubscription } from "@/services/pushSubscription";
 import { PushSubscriptionError, PushSubscriptionErrorCode } from "@/types/push";
@@ -16,7 +11,18 @@ import {
   isPushSupported,
   subscribePushNotifications,
 } from "@/utils/pushSubscription";
+import { useCallback } from "react";
 import { toast } from "sonner";
+
+// プッシュ通知の許可を促すトーストの表示と、許可後の購読登録の流れ（#506）。
+//
+// 許可を求めるタイミングは #441 の決定に従い、ログイン参加者の参加申込の成功後と、
+// 主催者のイベント投稿の成功後に出す。初回訪問時には出さない。
+// トーストは sonner（top-right）で出す。参加申込の完了画面では PWA インストールの
+// ボトムシート（#475）が既に出るため、ボトムシートにすると重なる。
+// ブラウザの許可ダイアログはトーストのボタン押下（ユーザー操作の途中）で出す。
+// 表示の要否判定（対応環境・鍵の有無・許可状態など）は utils/pushSubscription に寄せ、
+// このフックはトーストの表示と流れの進行だけを担当する（#475 の usePwaInstall と同じ分業）。
 
 // トーストの文言。
 const PROMPT_TITLE = "イベントのリマインドをプッシュ通知で受け取りますか？";
@@ -34,6 +40,7 @@ const PUSH_UNAVAILABLE_MESSAGE = "この環境ではプッシュ通知を利用�
 const PROMPT_DURATION_MS = 10_000;
 
 // 二重表示の防止。同じセッションで連続して呼ばれてもトーストは 1 つにする。
+// フックをマウントしたコンポーネントが別々でも共有したい値のためモジュールレベルに置く。
 let isPromptVisible = false;
 
 // sessionStorage へのアクセス自体が SecurityError を投げる環境（Safari で
@@ -126,33 +133,38 @@ function showPromptToast(): void {
 // - すでに拒否している（permission が denied）
 // - 同じセッションで「後で」を選んでいる
 // - すでに購読済み
-export async function requestPushPermissionPromptIfPossible(): Promise<void> {
-  if (isPromptVisible || isSuppressed()) {
-    return;
-  }
-  if (!isPushFlowEnabled() || !isPushSupported() || !getVapidPublicKey()) {
-    return;
-  }
+export function usePushPermissionPrompt() {
+  const promptIfPossible = useCallback(async () => {
+    if (isPromptVisible || isSuppressed()) {
+      return;
+    }
+    if (!isPushFlowEnabled() || !isPushSupported() || !getVapidPublicKey()) {
+      return;
+    }
 
-  const permission = getPushPermission();
-  if (permission === "denied") {
-    return;
-  }
+    const permission = getPushPermission();
+    if (permission === "denied") {
+      return;
+    }
 
-  if (await hasActivePushSubscription()) {
-    return;
-  }
+    if (await hasActivePushSubscription()) {
+      return;
+    }
 
-  if (permission === "granted") {
-    // すでに許可済みで購読が無い場合は、確認なしで購読して登録する
-    await subscribeAfterPermission();
-    return;
-  }
+    if (permission === "granted") {
+      // すでに許可済みで購読が無い場合は、確認なしで購読して登録する
+      await subscribeAfterPermission();
+      return;
+    }
 
-  showPromptToast();
+    showPromptToast();
+  }, []);
+
+  return { promptIfPossible };
 }
 
 // テスト間でモジュールレベルの状態（二重表示の防止フラグ）を持ち越さないためのリセット。
+// 本番コードでは使わない。
 export function resetPushPermissionPromptForTest(): void {
   isPromptVisible = false;
 }
