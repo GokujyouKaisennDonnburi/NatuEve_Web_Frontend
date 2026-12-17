@@ -17,6 +17,7 @@ import {
   createInitialCounts,
   resolveParticipationCosts,
 } from "@/utils/participation";
+import { requestPushPermissionPromptIfPossible } from "@/utils/pushPermissionPrompt";
 import { isEmail } from "@/utils/validation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -392,6 +393,11 @@ export function useParticipationForm({
 
         setCurrentStep(ParticipationStepId.Complete);
         onSuccess?.();
+        if (isAuthenticated) {
+          // ログイン申込の成功後には、前日リマインドのプッシュ通知の許可を促す（#506）。
+          // ゲストの申込は購読を持てないため促さない（NatuEve_API ADR-0059）。
+          void requestPushPermissionPromptIfPossible();
+        }
       } catch (error) {
         notifyParticipateError(error);
       } finally {

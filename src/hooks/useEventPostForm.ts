@@ -19,6 +19,7 @@ import { isMockAuthEnabled } from "@/services/mockAuth";
 import { uploadFile, uploadFiles } from "@/services/upload";
 import type { CreateEventRequest } from "@/types/event";
 import type { TagItem } from "@/types/tag";
+import { requestPushPermissionPromptIfPossible } from "@/utils/pushPermissionPrompt";
 import { getExternalUrlError } from "@/utils/validation";
 import { UploadValidationError } from "@/utils/upload";
 import { buildLocation } from "@/utils/regionSearch";
@@ -393,6 +394,9 @@ export function useEventPostForm() {
       await createEvent(payload);
 
       showCompletionToast("イベントを投稿しました");
+      // 投稿成功後には、主催者向けの前日リマインドのプッシュ通知の許可を促す（#506）。
+      // イベント投稿はログイン必須のため、ここではログインの有無を確認しない。
+      void requestPushPermissionPromptIfPossible();
       if (isMockAuthEnabled()) {
         // ブラウザ用 MSW と Node.js 用 MSW は状態を共有しないため、
         // 作成直後の詳細画面はサーバー描画時に 404 になる。
