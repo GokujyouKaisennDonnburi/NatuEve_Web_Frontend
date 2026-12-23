@@ -1,13 +1,55 @@
-import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MAX_PARTICIPATION_PARTY_SIZE } from "@/constants/config";
 import { useParticipationForm } from "@/hooks/useParticipationForm";
+import type { AuthSession } from "@/types/common";
+import type { CurrentUser } from "@/types/user";
 
-// AuthProvider（Supabase セッション）に依存するため、待ち時間ゼロの未ログイン状態へ差し替える。
-vi.mock("@/components/layouts/AuthProvider", () => ({
-  useAuthContext: () => ({ isSessionLoading: false }),
+const mockAuthState = vi.hoisted(() => ({
+  session: null as AuthSession | null,
+  isSessionLoading: false,
+  user: null as CurrentUser | null,
+  isUserLoading: false,
 }));
+
+const mockParticipateEvent = vi.hoisted(() => vi.fn());
+
+// AuthProvider（Supabase セッション・プロフィール）をテストごとに差し替えられるようにする。
+vi.mock("@/components/layouts/AuthProvider", () => ({
+  useAuthContext: () => ({
+    session: mockAuthState.session,
+    isAuthenticated: mockAuthState.session !== null,
+    isSessionLoading: mockAuthState.isSessionLoading,
+  }),
+  useCurrentUserContext: () => ({
+    user: mockAuthState.user,
+    isUserLoading: mockAuthState.isUserLoading,
+    error: null,
+    setUser: vi.fn(),
+  }),
+}));
+
+vi.mock("@/services/participate", () => ({
+  participateEvent: (...args: unknown[]) => mockParticipateEvent(...args),
+}));
+
+beforeEach(() => {
+  mockAuthState.session = null;
+  mockAuthState.isSessionLoading = false;
+  mockAuthState.user = null;
+  mockAuthState.isUserLoading = false;
+  mockParticipateEvent.mockReset();
+  mockParticipateEvent.mockResolvedValue({
+    eventId: "event-1",
+    mailAddress: "user@example.com",
+    username: "テストユーザー",
+    participants: [{ category: "大人", headCount: 1 }],
+    partySize: 1,
+    profileId: "profile-1",
+    createdAt: "2026-01-01T10:00:00+09:00",
+  });
+});
 
 const COSTS = [
   { category: "大人", cost: 1000 },
@@ -128,5 +170,75 @@ describe("useParticipationForm の申し込み人数の上限", () => {
     });
 
     expect(result.current.counts[0]).toBe(5);
+  });
+});
+
+describe("useParticipationForm のサインイン時 username 送信値", () => {
+  const baseSession: AuthSession = {
+    token: "access-token",
+    userId: "profile-1",
+    name: "Google Account Name",
+    email: "user@example.com",
+  };
+
+  it("currentUser.displayName がある場合は session.name ではなく displayName を送信する", async () => {
+    mockAuthState.session = baseSession;
+    mockAuthState.user = {
+      id: "profile-1",
+      displayName: "変更後の表示名",
+      email: "user@example.com",
+      avatarUrl: "",
+      createdAt: "2026-01-01T00:00:00+09:00",
+      updatedAt: "2026-01-02T00:00:00+09:00",
+    };
+
+    const { result } = renderForm();
+
+    act(() => {
+      result.current.submit();
+    });
+
+    await waitFor(() => {
+      expect(mockParticipateEvent).toHaveBeenCalledWith("event-1", {
+        mailAddress: "user@example.com",
+        username: "変更後の表示名",
+        participants: [{ category: "大人", headCount: 1 }],
+      });
+    });
+  });
+
+  it("currentUser が null または displayName が空文字の場合は session.name にフォールバックする", async () => {
+    mockAuthState.session = baseSession;
+    mockAuthState.user = {
+      id: "profile-1",
+      displayName: "",
+      email: "user@example.com",
+      avatarUrl: "",
+      createdAt: "2026-01-01T00:00:00+09:00",
+      updatedAt: "2026-01-02T00:00:00+09:00",
+    };
+
+    const { result } = renderForm();
+
+    act(() => {
+      result.current.submit();
+    });
+
+    await waitFor(() => {
+      expect(mockParticipateEvent).toHaveBeenCalledWith("event-1", {
+        mailAddress: "user@example.com",
+        username: "Google Account Name",
+        participants: [{ category: "大人", headCount: 1 }],
+      });
+    });
+  });
+
+  it("サインイン時にプロフィール取得中（isUserLoading=true）の間は送信できない", () => {
+    mockAuthState.session = baseSession;
+    mockAuthState.isUserLoading = true;
+
+    const { result } = renderForm();
+
+    expect(result.current.canSubmit).toBe(false);
   });
 });

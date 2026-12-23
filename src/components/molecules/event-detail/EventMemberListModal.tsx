@@ -155,11 +155,16 @@ function EventMemberListBody({
           <table className="w-full table-fixed">
             <tbody>
               {data.members.map((member) => {
+                // サインイン参加者はマイページ等で変更された最新の表示名（profile.displayName）を優先する。
+                // 匿名参加（profile === null）や displayName 未設定時（空文字）は申込時の username を使う。
+                const displayName =
+                  member.profile?.displayName || member.username;
+
                 // アバターとユーザー名のセット（サインイン参加者はプロフィールへ遷移できるようにする）
                 const userBlock = (
                   <>
                     <GlobalUserAvatar
-                      name={member.username}
+                      name={displayName}
                       iconUrl={member.profile?.avatarUrl}
                       className="h-10 w-10 transition-all group-hover:ring-2 group-hover:ring-emerald-100"
                     />
@@ -167,7 +172,7 @@ function EventMemberListBody({
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="font-semibold text-slate-900 transition-colors group-hover:text-emerald-600">
-                          {member.username}
+                          {displayName}
                         </p>
 
                         {member.profile === null && (
