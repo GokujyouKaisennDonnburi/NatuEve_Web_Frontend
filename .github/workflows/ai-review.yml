@@ -1,17 +1,18 @@
 name: AI Review
 
-# PR作成時・更新時に OpenCode (OpenCode Go / GLM-5.3 Flash) でコードレビューを実行し、PR へレビューコメントを投稿する。
+# PR作成時・更新時に OpenCode v2 (OpenCode Go / GLM-5.3 Flash) でコードレビューを実行し、PR へレビューコメントを投稿する。
 # レビュー範囲はエージェントが決める。前回のAIレビューコメント末尾の `<!-- reviewed-sha: ... -->` を読み、
 # 無ければPR全体、あれば前回以降の差分をレビューする（.ai/prompts/code-review.md「レビュー範囲」）。
 # 本ワークフローは Branch Protection の必須チェックには含めない（AIサービス障害時のマージブロック回避）。
 #
+# OpenCode v2 では旧 `anomalyco/opencode/github` Action が廃止されたため、
+# CLI を直接インストールして `opencode run --standalone` で実行し、`gh pr comment` で投稿する。
+#
 # AI実行基盤・モデルの変更箇所（将来 Copilot / Claude / Gemini に切替する場合）:
-#   1. `uses:` の Action          -> 各サービスの GitHub Action に差し替え
+#   1. インストール・実行ステップ -> 切替先サービスの CLI / Action に差し替え
 #   2. `env:` の APIキー            -> 切替先プロバイダのAPIキー Secret に変更（OpenCode Go / Zen は OPENCODE_API_KEY）
-#   3. opencode.json              -> provider / agent.code-reviewer.model を更新（CI の with.model は jq で自動取得）。
-#                                    `with.variant` は切替先のモデルが持つ値に変更する
-#   4. .ai/prompts/code-review.md -> `<pull_request>` など OpenCode Action の入力に依存する「レビュー範囲」を見直す
-#   ※ Branch Protection の必須 status check には含めないこと
+#   3. opencode.json              -> provider / agent.code-reviewer.model を更新（CI の --model は jq で自動取得）。
+#                                    variant はモデルごとに値が違うため、下の `--model "${MODEL}#max"` も合わせて更新する
 
 on:
   pull_request:
@@ -24,15 +25,12 @@ concurrency:
 jobs:
   ai-review:
     name: AI Review (OpenCode Go + GLM-5.3 Flash)
-    # forkからのPRでは実行しない。加えて、botが発行したイベントも対象外にする。OpenCode Actionは
-    # イベント発行者の権限をチェックするが、botユーザーはcollaborator権限として解決されず
-    # （permission: none）、実行が失敗するため。
+    # forkからのPRでは実行しない。加えて、botが発行したイベントも対象外にする。
     if: "github.event.pull_request.head.repo.full_name == github.repository && !endsWith(github.actor, '[bot]')"
     runs-on: ubuntu-latest
     # 権限の確認待ちなどで止まったときに、6 時間（既定の上限）待たずに失敗させる
     timeout-minutes: 15
 
-    # use_github_token: true のため OIDC は使われず id-token: write は不要
     permissions:
       contents: read
       pull-requests: write
@@ -41,8 +39,10 @@ jobs:
     steps:
       - name: Checkout
         # SHA 固定（サプライチェーン攻撃対策）。checkout v4.4.0
+        # OpenCode v2 は PR head を自動チェックアウトしないため、HEAD_SHA が PR の head になるよう ref を指定する。
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - name: Resolve review model
@@ -51,21 +51,79 @@ jobs:
         run: |
           echo "model=$(jq -r '.agent["code-reviewer"].model' opencode.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Run OpenCode review
-        # opencode v1.19.3
-        uses: anomalyco/opencode/github@e3c4eb242585dcd77be1a867391b7c25fd47ce52
+      - name: Resolve OpenCode version
+        id: opencode_version
+        shell: bash
+        run: |
+          VERSION=$(curl -sf https://api.github.com/repos/anomalyco/opencode/releases/latest | jq -r '.tag_name // "latest"')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache OpenCode CLI
+        id: opencode_cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.opencode/bin
+          key: opencode-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.opencode_version.outputs.version }}
+
+      - name: Install OpenCode CLI (v2)
+        if: steps.opencode_cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: curl -fsSL https://opencode.ai/v2/install | bash
+
+      - name: Add OpenCode CLI to PATH
+        shell: bash
+        run: echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+
+      - name: Run OpenCode review and post PR comment
+        shell: bash
         env:
           # AIプロバイダ変更時はここを差し替え（例: ANTHROPIC_API_KEY / OPENAI_API_KEY / GOOGLE_GENERATIVE_AI_API_KEY）。
           # OpenCode Go / OpenCode Zen は OPENCODE_API_KEY を使用。
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          GITHUB_TOKEN: ${{ github.token }}
-          # Action は agent 入力を読まず、設定の default_agent（未設定なら build）を使う。
-          # ローカルの既定エージェントを変えないよう、opencode.json ではなくここで指定する。
-          OPENCODE_CONFIG_CONTENT: '{"default_agent":"code-reviewer"}'
-        with:
-          # モデルは opencode.json の agent.code-reviewer.model を単一正とし、jq で解決して渡す。
-          # モデル変更時は opencode.json を更新する（CI / ローカルが常に同期）。variant はモデルごとに値が違うため、ここも合わせて更新する。
-          # 現在: OpenCode Go GLM-5.3 Flash。
-          model: ${{ steps.model.outputs.model }}
-          variant: max
-          use_github_token: true
+          GH_TOKEN: ${{ github.token }}
+          MODEL: ${{ steps.model.outputs.model }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+
+          # PR 本文・既存の AI レビューコメントを gh で取得し、code-review.md が期待する形式で渡す。
+          PR_BODY="$(gh pr view "$PR_NUMBER" --json body --jq '.body // ""')"
+          PR_COMMENTS="$(gh pr view "$PR_NUMBER" --json comments --jq '
+            [.comments[]
+              | select(.author.login == "github-actions" or .author.login == "github-actions[bot]")
+              | select(.body | contains("<!-- reviewed-sha:"))
+              | "Author: \(.author.login)\n\(.body)"
+            ] | join("\n\n---\n\n")
+          ')"
+
+          REVIEW_PROMPT=$(cat <<EOF
+          <pull_request>
+          Number: ${PR_NUMBER}
+          Base Branch: ${BASE_BRANCH}
+          Body:
+          ${PR_BODY}
+          </pull_request>
+
+          <pull_request_comments>
+          ${PR_COMMENTS}
+          </pull_request_comments>
+
+          システムプロンプト（.ai/prompts/code-review.md）の指示に従い、この Pull Request をレビューしてください。
+          EOF
+          )
+
+          # OpenCode v2 では variant を `--model provider/model#variant` で指定する（--variant フラグは存在しない）。
+          opencode run \
+            --standalone \
+            --archived \
+            --agent code-reviewer \
+            --model "${MODEL}#max" \
+            "$REVIEW_PROMPT" > /tmp/opencode-review.md
+
+          if [ ! -s /tmp/opencode-review.md ]; then
+            echo "OpenCode review output is empty." >&2
+            exit 1
+          fi
+
+          gh pr comment "$PR_NUMBER" --body-file /tmp/opencode-review.md

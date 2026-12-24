@@ -1,6 +1,9 @@
 "use client";
 
-import { useAuthContext } from "@/components/layouts/AuthProvider";
+import {
+  useAuthContext,
+  useCurrentUserContext,
+} from "@/components/layouts/AuthProvider";
 import { MAX_PARTICIPATION_PARTY_SIZE } from "@/constants/config";
 import { MOCK_AUTH_SESSION, isMockAuthEnabled } from "@/services/mockAuth";
 import { participateEvent } from "@/services/participate";
@@ -119,9 +122,11 @@ export function useParticipationForm({
   participantCount,
   onSuccess,
 }: UseParticipationFormParams) {
-  // 申し込みに必要なのはセッションの email / name / トークンだけなので、
-  // プロフィール取得を待たない isSessionLoading で判定する。
+  // サインイン時の username には /api/v1/me の displayName を優先して送る。
+  // session.name は Supabase Auth（Google アカウント名）由来の初期値のため、
+  // マイページで表示名を変更していても古い名前になってしまう。
   const { session, isSessionLoading } = useAuthContext();
+  const { user: currentUser, isUserLoading } = useCurrentUserContext();
   const isAuthenticated = Boolean(session?.token);
 
   // 参加費用が未設定でも人数だけは選べるようにフォールバックを挟む。
@@ -223,8 +228,10 @@ export function useParticipationForm({
   const canGoBack = !isAuthenticated && step === ParticipationStepId.Count;
 
   // 申し込みを確定できるか。0名では送信させない。
+  // サインイン時は /api/v1/me の取得完了を待って最新の displayName を送る。
+  const isAuthLoading = isAuthenticated ? isUserLoading : isSessionLoading;
   const canSubmit =
-    !isSubmitting && !isSessionLoading && summary.totalCount >= 1 && canGoNext;
+    !isSubmitting && !isAuthLoading && summary.totalCount >= 1 && canGoNext;
 
   const canIncrement = useCallback(
     () => !isSubmitting && !isAtCapacity,
@@ -359,12 +366,16 @@ export function useParticipationForm({
     void (async () => {
       try {
         if (isAuthenticated) {
+          // サインイン時の表示名は /api/v1/me の displayName を優先し、
+          // 取得失敗・未設定時のみセッションの表示名（Google アカウント名由来）へフォールバックする。
           // モック環境ではセッションに email / name が欠けることがあるため既定値で補う。
           const isMock = isMockAuthEnabled();
           const sessionMailAddress =
             session?.email ?? (isMock ? MOCK_AUTH_SESSION.email : "");
           const sessionUsername =
-            session?.name ?? (isMock ? MOCK_AUTH_SESSION.name : "");
+            currentUser?.displayName ||
+            session?.name ||
+            (isMock ? MOCK_AUTH_SESSION.name : "");
 
           if (!sessionMailAddress || !sessionUsername) {
             toast.error(
@@ -402,6 +413,7 @@ export function useParticipationForm({
     canSubmit,
     isAuthenticated,
     session,
+    currentUser?.displayName,
     eventId,
     resolvedCosts,
     counts,
