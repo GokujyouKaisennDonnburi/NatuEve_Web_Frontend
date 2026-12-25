@@ -42,6 +42,7 @@ describe("検索に載せないページ", () => {
     ["/signin", signInMetadata],
     ["/auth/callback", authCallbackMetadata],
     ["/coming-soon", comingSoonMetadata],
+    ["/docs", docsMetadata],
   ])("%s に noindex を設定する", (_, metadata) => {
     expect(metadata.robots).toEqual({ index: false });
   });
@@ -57,7 +58,6 @@ describe("検索に載せるページ", () => {
   it.each([
     ["/about", aboutMetadata],
     ["/guideline", guidelineMetadata],
-    ["/docs", docsMetadata],
     ["/event-list", eventListMetadata],
   ])("%s に robots を設定しない", (_, metadata) => {
     expect(metadata).not.toHaveProperty("robots");

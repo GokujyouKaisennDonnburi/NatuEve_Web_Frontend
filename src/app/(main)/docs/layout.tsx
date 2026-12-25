@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: PAGE_TITLES.DOCS,
+  // 中身のない仮ページのため検索に載せない。中身ができたら外し、sitemap.ts に戻す（#525）。
+  robots: { index: false },
   ...canonicalMetadata(ROUTES.DOCS),
 };
 

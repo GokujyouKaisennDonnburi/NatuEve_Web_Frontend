@@ -8,6 +8,12 @@ export const EVENT_SEARCH_DESCRIPTION =
 
 export const APP_DESCRIPTION = `なちゅいべは、${EVENT_SEARCH_DESCRIPTION}を「探したい人」と「開催したい人」をつなぐイベントサイトです。`;
 
+// イベント一覧の本文に出すサイトの説明（#525）。トップページを兼ねるため、何のサイトかを伝える。
+export const EVENT_LIST_INTRO = `${APP_NAME}は、生き物観察会や自然観察、釣り、保全活動など、自然に関わるイベントを探して申し込めるサイトです。`;
+
+// /about 専用の description（#525）。
+export const ABOUT_DESCRIPTION = `${APP_NAME}の使い方と目的を紹介します。散らばった自然・生き物のイベントをひとつに集め、参加したい人と主催者をつなぎます。`;
+
 // サイトの公開 URL。metadataBase に使う。
 // 検証環境でも本番の URL を出す（canonical を本番に寄せるため）。
 export const SITE_URL = "https://natueve-web.natuportal.org";

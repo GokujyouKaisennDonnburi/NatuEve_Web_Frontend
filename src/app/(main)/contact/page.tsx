@@ -2,7 +2,15 @@ import { PageHeader } from "@/components/molecules/PageHeader";
 import { ContactForm } from "@/components/organisms/contact/ContactForm";
 import { Card, CardContent } from "@/components/ui/card";
 import { BACK_LINK_LABELS } from "@/constants/labels";
+import { PAGE_TITLES } from "@/constants/pageTitles";
 import { ROUTES } from "@/constants/routes";
+import { canonicalMetadata } from "@/utils/metadata";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: PAGE_TITLES.CONTACT,
+  ...canonicalMetadata(ROUTES.CONTACT),
+};
 
 // お問い合わせページ。フォームの送信は ContactForm が API（POST /api/v1/contact）へ行う。
 export default function ContactPage() {
