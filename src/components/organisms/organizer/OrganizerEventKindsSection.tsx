@@ -9,11 +9,9 @@ import {
   ORGANIZER_H2_CLASS,
   ORGANIZER_H3_CLASS,
   ORGANIZER_LEAD_CLASS,
-} from "@/components/atoms/organizer/organizerStyles";
-import {
   ORGANIZER_SIDE_LAYOUT_CLASS,
-  OrganizerSection,
-} from "@/components/molecules/organizer/OrganizerSection";
+} from "@/components/atoms/organizer/organizerStyles";
+import { OrganizerSection } from "@/components/molecules/organizer/OrganizerSection";
 
 const EVENT_KINDS = [
   { image: "kind-observation", name: "自然観察・生き物調査" },

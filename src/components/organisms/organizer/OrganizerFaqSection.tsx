@@ -3,11 +3,9 @@ import { ChevronDown } from "lucide-react";
 import {
   ORGANIZER_FOCUS_CLASS,
   ORGANIZER_H2_CLASS,
-} from "@/components/atoms/organizer/organizerStyles";
-import {
   ORGANIZER_SIDE_LAYOUT_CLASS,
-  OrganizerSection,
-} from "@/components/molecules/organizer/OrganizerSection";
+} from "@/components/atoms/organizer/organizerStyles";
+import { OrganizerSection } from "@/components/molecules/organizer/OrganizerSection";
 import { cn } from "@/lib/utils";
 
 const FAQ_ITEMS = [

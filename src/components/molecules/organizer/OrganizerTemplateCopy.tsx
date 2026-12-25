@@ -48,9 +48,9 @@ export function OrganizerTemplateCopy() {
 
   return (
     <div className="flex flex-col">
-      <label htmlFor={TEMPLATE_TEXTAREA_ID} className={ORGANIZER_H3_CLASS}>
-        説明文のひな形
-      </label>
+      <h3 className={ORGANIZER_H3_CLASS}>
+        <label htmlFor={TEMPLATE_TEXTAREA_ID}>説明文のひな形</label>
+      </h3>
       <p>何を書くか迷ったら、この7つを埋めてください。</p>
       <textarea
         ref={textareaRef}

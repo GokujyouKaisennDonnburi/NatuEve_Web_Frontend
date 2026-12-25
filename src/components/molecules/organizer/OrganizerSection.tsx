@@ -10,10 +10,6 @@ type OrganizerSectionProps = {
   innerClassName?: string;
 };
 
-// PC で見出しを左、内容を右に置くセクションの並べ方。
-export const ORGANIZER_SIDE_LAYOUT_CLASS =
-  "grid gap-[26px] min-[1000px]:grid-cols-[290px_minmax(0,1fr)] min-[1000px]:gap-16";
-
 export function OrganizerSection({
   children,
   className,

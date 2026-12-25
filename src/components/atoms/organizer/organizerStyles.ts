@@ -14,3 +14,7 @@ export const ORGANIZER_LEAD_CLASS = "mt-3 text-slate-600";
 // 白地に枠線のピル。リンクと「ひな形をコピーする」ボタンで共通。
 export const ORGANIZER_PILL_CLASS =
   "inline-flex items-center rounded-full border border-(--form-border) bg-white px-6 font-bold text-(--brand-green-icon)";
+
+// PC で見出しを左、内容を右に置くセクションの並べ方。
+export const ORGANIZER_SIDE_LAYOUT_CLASS =
+  "grid gap-[26px] min-[1000px]:grid-cols-[290px_minmax(0,1fr)] min-[1000px]:gap-16";

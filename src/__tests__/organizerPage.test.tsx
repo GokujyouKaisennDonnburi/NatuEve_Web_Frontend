@@ -34,15 +34,13 @@ describe("主催者の方へ（#528）", () => {
   it("サイト内のリンクが正しい先を指す", () => {
     render(<OrganizerPage />);
 
-    expect(getHrefs("イベントを投稿する →")).toEqual([
+    expect(getHrefs("イベントを投稿する")).toEqual([
       "/event-post",
       "/event-post",
     ]);
     expect(getHrefs("お問い合わせ")).toEqual(["/contact", "/contact"]);
-    expect(getHrefs("投稿ガイドラインを読む →")).toEqual(["/guideline"]);
-    expect(getHrefs("投稿前チェックリスト →")).toEqual([
-      "/guideline#checklist",
-    ]);
+    expect(getHrefs("投稿ガイドラインを読む")).toEqual(["/guideline"]);
+    expect(getHrefs("投稿前チェックリスト")).toEqual(["/guideline#checklist"]);
   });
 
   it("チェックリストのリンク先の id がガイドラインにある", () => {
@@ -54,7 +52,7 @@ describe("主催者の方へ（#528）", () => {
   it.each([
     ["動画で概要を見る", "https://www.youtube.com/watch?v=FAv3_o5Gfao"],
     [
-      "使い方の動画をまとめて見る →",
+      "使い方の動画をまとめて見る",
       "https://youtube.com/playlist?list=PLLNQxiP4zvhM",
     ],
     [/^投稿画面の使い方/, "https://youtube.com/shorts/Sosiewe0pNg"],
@@ -75,6 +73,17 @@ describe("主催者の方へ（#528）", () => {
     expect(html).toContain("【緊急時の連絡先】");
     expect(html).toContain("登録なしでも申し込めます。");
     expect(html).not.toContain("<details open");
+  });
+
+  it("ひな形の見出しが、入力欄のラベルを兼ねる", () => {
+    render(<OrganizerPage />);
+
+    expect(
+      screen.getByRole("heading", { level: 3, name: "説明文のひな形" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: "説明文のひな形" }),
+    ).toBeInTheDocument();
   });
 
   it("ひな形をコピーし、結果を伝える", async () => {

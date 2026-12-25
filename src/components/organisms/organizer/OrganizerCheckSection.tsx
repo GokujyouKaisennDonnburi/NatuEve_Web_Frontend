@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { OrganizerArrowText } from "@/components/atoms/organizer/OrganizerArrowText";
 import {
   OrganizerBadMark,
   OrganizerGoodMark,
@@ -116,7 +117,7 @@ export function OrganizerCheckSection() {
             ORGANIZER_FOCUS_CLASS,
           )}
         >
-          投稿ガイドラインを読む →
+          <OrganizerArrowText>投稿ガイドラインを読む</OrganizerArrowText>
         </Link>
         <Link
           href={`${ROUTES.GUIDELINE}#${GUIDELINE_CHECKLIST_SECTION_ID}`}
@@ -126,7 +127,7 @@ export function OrganizerCheckSection() {
             ORGANIZER_FOCUS_CLASS,
           )}
         >
-          投稿前チェックリスト →
+          <OrganizerArrowText>投稿前チェックリスト</OrganizerArrowText>
         </Link>
       </div>
     </OrganizerSection>

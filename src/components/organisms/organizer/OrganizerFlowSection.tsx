@@ -1,16 +1,15 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
+import { OrganizerArrowText } from "@/components/atoms/organizer/OrganizerArrowText";
 import {
   ORGANIZER_FOCUS_CLASS,
   ORGANIZER_H2_CLASS,
   ORGANIZER_H3_CLASS,
   ORGANIZER_LEAD_CLASS,
-} from "@/components/atoms/organizer/organizerStyles";
-import {
   ORGANIZER_SIDE_LAYOUT_CLASS,
-  OrganizerSection,
-} from "@/components/molecules/organizer/OrganizerSection";
+} from "@/components/atoms/organizer/organizerStyles";
+import { OrganizerSection } from "@/components/molecules/organizer/OrganizerSection";
 import { OrganizerShortVideoLink } from "@/components/molecules/organizer/OrganizerShortVideoLink";
 import { ORGANIZER_PAGE_VIDEOS } from "@/constants/config";
 import { cn } from "@/lib/utils";
@@ -55,7 +54,7 @@ export function OrganizerFlowSection() {
               ORGANIZER_FOCUS_CLASS,
             )}
           >
-            使い方の動画をまとめて見る →
+            <OrganizerArrowText>使い方の動画をまとめて見る</OrganizerArrowText>
           </a>
         </p>
       </div>
