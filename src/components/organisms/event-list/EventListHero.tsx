@@ -24,9 +24,9 @@ const HERO_WIDE_MEDIA = "(min-width: 560px)";
 const FOCUS_OUTLINE_CLASS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5F8530]";
 
-// スライド全体のリンク。下端 27px は検索の行が重なるため、フォーカスの枠が隠れないよう手前で止める。
+// スライド全体のリンク。下端は検索の行が入力欄の高さの半分だけ重なるため、フォーカスの枠が隠れないよう手前で止める。
 const SLIDE_LINK_CLASS =
-  "absolute inset-x-0 top-0 bottom-[27px] z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#5F8530]";
+  "absolute inset-x-0 top-0 bottom-[calc(var(--search-bar-height)/2)] z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#5F8530]";
 
 const SECONDARY_LINK_CLASS = `inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#CDD4C8] bg-white pr-4 pl-[13px] text-[14px] font-bold text-[#272E24] transition-colors hover:bg-[#F8FAF6] ${FOCUS_OUTLINE_CLASS}`;
 

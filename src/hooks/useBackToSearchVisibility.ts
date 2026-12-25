@@ -16,13 +16,13 @@ export const BACK_TO_SEARCH_SCROLL_THRESHOLD = 24;
 // イベント一覧の「検索に戻る」ボタンを出すかどうかを返す。
 // listStartRef(見出しと件数の行)の上端がヘッダーの下端より上に行ったら「一覧の中にいる」とみなし、
 // その間だけ、上へ続けて閾値以上スクロールしたら出し、下へ続けて閾値以上スクロールしたら隠す。
-// 一覧の中にいないとき(件数表示が見えている、またはそれより上)と、ページを開いた直後は隠す。
+// 一覧の中にいないとき(見出しと件数の行が見えている、またはそれより上)と、ページを開いた直後は隠す。
 // scroll は passive で受け、処理は requestAnimationFrame で1フレームにまとめる。
 // state は表示が変わるときだけ更新し、スクロールのたびに描画し直さないようにする。
 //
 // hideUntilAboveList は、ページ送りのように画面側が上へスクロールさせるときに呼ぶ。
 // 呼んでから一覧より上に戻るまでは、上へのスクロールでも出さない。
-// 呼ばないと、件数表示が見えるまでの上への移動を人の操作と区別できず、ボタンが一瞬出てすぐ消える。
+// 呼ばないと、見出しと件数の行が見えるまでの上への移動を人の操作と区別できず、ボタンが一瞬出てすぐ消える。
 export function useBackToSearchVisibility(
   listStartRef: RefObject<HTMLElement | null>,
 ): { visible: boolean; hideUntilAboveList: () => void } {

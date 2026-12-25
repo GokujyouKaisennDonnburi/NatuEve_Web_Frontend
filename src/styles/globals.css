@@ -103,6 +103,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* 動きを減らす設定のときは、ページ内リンクでの移動も一瞬で行う */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   min-height: 100vh;
   color: var(--foreground);

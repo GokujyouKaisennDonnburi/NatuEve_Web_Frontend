@@ -35,7 +35,7 @@ type EventListControlsProps = {
 // 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
 // ただし幅の狭い横長画面(スマホの横向きなど)で入力欄が潰れないよう、「入力欄＋検索」に最小幅を付け、
 // 1行に収まらないときはそれ以外のボタンを次の行へ折り返して中央に揃える。
-// ヒーローの下端に 27px(入力欄の高さの半分)重ね、重なった部分も押せるようヒーローより手前に置く。固定ヘッダー(z-40)よりは奥にする。
+// ヒーローの下端に入力欄の高さの半分だけ重ね、重なった部分も押せるようヒーローより手前に置く。固定ヘッダー(z-40)よりは奥にする。
 // 縦長比率で地域・活動レポートあり・絞り込みボタンを行の幅いっぱいに等分するための上書き。
 // スマホ幅(sm 未満)では等分すると短いラベルのボタンにも同じ幅を取られて「レポートあり」が収まらないため、
 // 左右の余白を詰め、ラベルの長さに応じた幅を基準に残りの幅を分け合う。
@@ -79,7 +79,7 @@ export function EventListControls({
       ref={ref}
       tabIndex={-1}
       aria-label="イベントの検索と絞り込み"
-      className="relative z-10 -mt-[27px] mb-3.5 block scroll-mt-[calc(var(--site-header-height)+16px)] outline-none sm:mb-5 desktop:mb-[22px]"
+      className="relative z-10 -mt-[calc(var(--search-bar-height)/2)] mb-3.5 block scroll-mt-[calc(var(--site-header-height)+16px)] outline-none sm:mb-5 desktop:mb-[22px]"
     >
       <div className="flex flex-col gap-2.5 sm:gap-3 desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-center desktop:gap-4">
         {/* 入力欄と検索ボタンはセットで扱い、どの画面サイズでも折り返さず横に並べる。
