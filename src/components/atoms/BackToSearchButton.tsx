@@ -40,7 +40,7 @@ export function BackToSearchButton({
     ).matches;
     window.scrollTo({
       top: Math.max(0, top),
-      // html に scroll-behavior: smooth を指定しているため、"auto" ではなく "instant" で一瞬で移動させる
+      // html の scroll-behavior に左右されないよう、"auto" ではなく "instant" を明示して一瞬で移動させる
       behavior: prefersReducedMotion ? "instant" : "smooth",
     });
     // 読み上げとキーボードの位置も検索の行へ戻す。スクロールは上の scrollTo に任せる

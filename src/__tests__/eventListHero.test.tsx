@@ -32,6 +32,19 @@ describe("EventListHero（#530）", () => {
     expect(screen.getAllByRole("link")).toHaveLength(3);
   });
 
+  // jsdom には Tailwind の CSS が無いため、クリックや Tab の対象から外す invisible はクラスの有無で確かめる。
+  it("表示していないスライドだけを invisible で隠す", () => {
+    const { container } = render(<EventListHero />);
+    const getHiddenStates = () =>
+      Array.from(container.querySelectorAll('[role="group"]')).map((slide) =>
+        slide.classList.contains("invisible"),
+      );
+
+    expect(getHiddenStates()).toEqual([false, true]);
+    fireEvent.click(screen.getByRole("button", { name: "次の案内" }));
+    expect(getHiddenStates()).toEqual([true, false]);
+  });
+
   it("「次の案内」で主催者向けのリンクに切り替わる", () => {
     render(<EventListHero />);
     fireEvent.click(screen.getByRole("button", { name: "次の案内" }));

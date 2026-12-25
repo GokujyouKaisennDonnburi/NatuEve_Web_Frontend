@@ -184,7 +184,8 @@ export function EventListHero() {
               {slide.title}
             </h2>
 
-            <p className="hero-text-outline mb-2.5 max-w-[760px] text-center text-[14px] leading-[1.6] text-[#4F584B] sm:text-[15px] sm:leading-[1.8]">
+            {/* 375px 未満では 14px だと主催者向けだけ3行になり、黄色のボタンが矢印とずれるため、幅に合わせて縮める(下限 12px) */}
+            <p className="hero-text-outline mb-2.5 max-w-[760px] text-center text-[clamp(12px,calc((100vw-32px)/24.5),14px)] leading-[22.4px] text-[#4F584B] sm:text-[15px] sm:leading-[1.8]">
               {slide.description}
             </p>
 
