@@ -41,7 +41,7 @@ const SIGNIN_LINK_LABEL = "サインイン";
 // PC表示とモバイルメニューで共通の主要ナビゲーション
 const HEADER_NAV_ITEMS = [
   { href: ROUTES.EVENT_LIST, label: NAVIGATION_LABELS.EVENT_LIST },
-  { href: ROUTES.COMING_SOON, label: NAVIGATION_LABELS.ORGANIZER },
+  { href: ROUTES.ORGANIZER, label: NAVIGATION_LABELS.ORGANIZER },
   { href: ROUTES.ABOUT, label: NAVIGATION_LABELS.ABOUT },
 ] as const;
 

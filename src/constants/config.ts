@@ -14,6 +14,9 @@ export const EVENT_LIST_INTRO = `${APP_NAME}は、生き物観察会や自然観
 // /about 専用の description（#525）。
 export const ABOUT_DESCRIPTION = `${APP_NAME}の使い方と目的を紹介します。散らばった自然・生き物のイベントをひとつに集め、参加したい人と主催者をつなぎます。`;
 
+// /for-organizers 専用の description（#528）。
+export const ORGANIZER_DESCRIPTION = `${APP_NAME}では、自然・生き物のイベントを無料で掲載できます。載せられるイベント、投稿の流れ、準備するもの、投稿前の確認をまとめました。`;
+
 // サイトの公開 URL。metadataBase に使う。
 // 検証環境でも本番の URL を出す（canonical を本番に寄せるため）。
 export const SITE_URL = "https://natueve-web.natuportal.org";
@@ -38,6 +41,15 @@ export const SOCIAL_LINKS = {
 export const GUIDE_VIDEOS = {
   participant: "https://youtu.be/5kplyxWwgtM?si=f2c1HNxrFSbnU93x",
   organizer: "https://youtu.be/UuDstPFLQdk?si=6qPvoKo5W8tcPuqD",
+} as const;
+
+// 「主催者の方へ」ページ（#528）から案内する動画URL。
+// GUIDE_VIDEOS.organizer はイベント一覧のヒーローで使う別の動画のため、分けて持つ。
+export const ORGANIZER_PAGE_VIDEOS = {
+  overview: "https://www.youtube.com/watch?v=FAv3_o5Gfao",
+  playlist: "https://youtube.com/playlist?list=PLLNQxiP4zvhM",
+  eventPost: "https://youtube.com/shorts/Sosiewe0pNg",
+  reportPost: "https://youtube.com/shorts/PCDPhAcqMH0",
 } as const;
 
 // イベント投稿画面のタグ入力欄の上限値。
