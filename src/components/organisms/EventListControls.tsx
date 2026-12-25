@@ -4,10 +4,12 @@ import { FilterPillButton } from "@/components/atoms/FilterPillButton";
 import { SortButton, type SortOption } from "@/components/atoms/SortButton";
 import { SearchBar } from "@/components/molecules/SearchBar";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 
 type EventListControlsProps = {
   id?: string;
+  // 「検索に戻る」の戻り先として、スクロール位置の計算とフォーカスに使う
+  ref?: Ref<HTMLElement>;
   searchInitialValue: string;
   onSearch: (query: string) => void;
   // 「地域」ボタンの押下で地域選択モーダルを開く
@@ -33,7 +35,7 @@ type EventListControlsProps = {
 // 横長比率(desktop バリアント)では1行に収め、入力欄に最大幅を付けて行全体を中央に揃える。
 // ただし幅の狭い横長画面(スマホの横向きなど)で入力欄が潰れないよう、「入力欄＋検索」に最小幅を付け、
 // 1行に収まらないときはそれ以外のボタンを次の行へ折り返して中央に揃える。
-// 下の件数表示との間は、検索まわりとひと続きに見えるよう狭め(モバイル 24px / デスクトップ 32px)にする。
+// ヒーローの下端に 27px(入力欄の高さの半分)重ね、重なった部分も押せるようヒーローより手前に置く。固定ヘッダー(z-40)よりは奥にする。
 // 縦長比率で地域・活動レポートあり・絞り込みボタンを行の幅いっぱいに等分するための上書き。
 // スマホ幅(sm 未満)では等分すると短いラベルのボタンにも同じ幅を取られて「レポートあり」が収まらないため、
 // 左右の余白を詰め、ラベルの長さに応じた幅を基準に残りの幅を分け合う。
@@ -46,6 +48,7 @@ const STRETCH_PILL_CLASS =
 
 export function EventListControls({
   id,
+  ref,
   searchInitialValue,
   onSearch,
   onRegionClick,
@@ -69,8 +72,16 @@ export function EventListControls({
   };
 
   return (
-    <div id={id} className="mb-6 desktop:mb-8">
-      <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-center desktop:gap-4">
+    // 「検索に戻る」でフォーカスを受け取るため tabIndex={-1} を付ける。操作できる要素ではないため、フォーカス枠は出さない。
+    // scroll-margin は、ヒーローの「イベント一覧を見る」で移動したときに固定ヘッダーへ隠れないようにするため
+    <search
+      id={id}
+      ref={ref}
+      tabIndex={-1}
+      aria-label="イベントの検索と絞り込み"
+      className="relative z-10 -mt-[27px] mb-3.5 block scroll-mt-[calc(var(--site-header-height)+16px)] outline-none sm:mb-5 desktop:mb-[22px]"
+    >
+      <div className="flex flex-col gap-2.5 sm:gap-3 desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-center desktop:gap-4">
         {/* 入力欄と検索ボタンはセットで扱い、どの画面サイズでも折り返さず横に並べる。
             縦長比率では検索ボタンの高さを入力欄に揃える */}
         <div className="flex w-full min-w-0 items-center gap-3 desktop:min-w-[400px] desktop:max-w-[640px] desktop:flex-1">
@@ -123,6 +134,6 @@ export function EventListControls({
           />
         </div>
       </div>
-    </div>
+    </search>
   );
 }
