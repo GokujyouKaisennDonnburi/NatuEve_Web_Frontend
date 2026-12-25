@@ -58,7 +58,7 @@ export const EVENT_LIST_HERO_SLIDES = [
       {
         label: "説明を読む",
         ariaLabel: "説明を読む（主催者向け）",
-        href: ROUTES.GUIDELINE,
+        href: ROUTES.ORGANIZER,
         external: false,
       },
       {

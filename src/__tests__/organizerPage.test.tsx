@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { metadata } from "@/app/(main)/for-organizers/layout";
 import OrganizerPage from "@/app/(main)/for-organizers/page";
 import { GuidelineChecklistSection } from "@/components/organisms/guideline/GuidelineChecklistSection";
+import { EVENT_LIST_HERO_SLIDES } from "@/constants/eventListHero";
 
 // jsdom には navigator.clipboard が無いため、書き込みを記録するスタブに差し替える。
 const writeText = vi.fn();
@@ -29,6 +30,15 @@ describe("主催者の方へ（#528）", () => {
     expect(metadata.description).toContain("なちゅいべでは");
     expect(metadata.alternates?.canonical).toBe("/for-organizers");
     expect(metadata.robots).toBeUndefined();
+  });
+
+  it("イベント一覧のヒーローの「説明を読む（主催者向け）」がこのページを指す", () => {
+    const slide = EVENT_LIST_HERO_SLIDES.find(({ id }) => id === "organizer");
+
+    expect(slide?.secondaryLinks[0]).toMatchObject({
+      ariaLabel: "説明を読む（主催者向け）",
+      href: "/for-organizers",
+    });
   });
 
   it("サイト内のリンクが正しい先を指す", () => {
@@ -71,7 +81,9 @@ describe("主催者の方へ（#528）", () => {
 
     expect(html).toContain("自然が好きなみんなへ。");
     expect(html).toContain("【緊急時の連絡先】");
-    expect(html).toContain("登録なしでも申し込めます。");
+    expect(html).toContain(
+      "確認メールのリンクから申し込みを確定してもらいます。",
+    );
     expect(html).not.toContain("<details open");
   });
 
@@ -96,6 +108,21 @@ describe("主催者の方へ（#528）", () => {
     expect(writeText).toHaveBeenCalledWith(
       screen.getByRole<HTMLTextAreaElement>("textbox").value,
     );
+  });
+
+  it("もう一度コピーするときは、結果をいったん消してから伝え直す", async () => {
+    render(<OrganizerPage />);
+    const button = screen.getByRole("button", { name: "ひな形をコピーする" });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("コピーしました");
+    });
+
+    fireEvent.click(button);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("コピーしました");
+    });
   });
 
   it("コピーに失敗したら、ひな形を選択した状態にして案内する", async () => {

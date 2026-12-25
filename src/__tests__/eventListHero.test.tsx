@@ -37,7 +37,7 @@ describe("EventListHero（#530）", () => {
     fireEvent.click(screen.getByRole("button", { name: "次の案内" }));
 
     expect(getHref("イベントを投稿する")).toBe("/event-post");
-    expect(getHref("説明を読む（主催者向け）")).toBe("/guideline");
+    expect(getHref("説明を読む（主催者向け）")).toBe("/for-organizers");
     expect(getHref("動画で使い方を見る（YouTube）")).toBe(
       GUIDE_VIDEOS.organizer,
     );
