@@ -8,6 +8,7 @@ import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
+import { EVENT_LIST_INTRO } from "@/constants/config";
 import { EVENT_LIST_CONTROLS_ID } from "@/constants/eventListHero";
 import { useBackToSearchVisibility } from "@/hooks/useBackToSearchVisibility";
 import { useEventList } from "@/hooks/useEventList";
@@ -153,10 +154,13 @@ export default function EventListPage() {
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="mb-6 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-8 sm:text-[40px] sm:leading-[58px] outline-none"
+        className="mb-2 text-center text-[32px] font-normal leading-[46px] text-black sm:mb-3 sm:text-[40px] sm:leading-[58px] outline-none"
       >
         イベントを探す
       </h1>
+      <p className="mx-auto mb-6 max-w-[880px] text-center text-sm leading-6 text-[#4F584B] sm:mb-8">
+        {EVENT_LIST_INTRO}
+      </p>
 
       {/* Controls (Search + Sort + Filter toggle)
           検索バー・絞り込みボタン・並び替えを見出しの下に置く。スクロールには追従させない。

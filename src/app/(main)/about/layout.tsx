@@ -1,3 +1,4 @@
+import { ABOUT_DESCRIPTION } from "@/constants/config";
 import { PAGE_TITLES } from "@/constants/pageTitles";
 import { ROUTES } from "@/constants/routes";
 import { canonicalMetadata } from "@/utils/metadata";
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
   title: {
     absolute: PAGE_TITLES.ABOUT,
   },
+  description: ABOUT_DESCRIPTION,
   ...canonicalMetadata(ROUTES.ABOUT),
 };
 
