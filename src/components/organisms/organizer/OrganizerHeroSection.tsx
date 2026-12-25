@@ -12,7 +12,7 @@ export function OrganizerHeroSection() {
     <section className="overflow-hidden bg-[#EEF5DF]">
       <div className="px-5 pt-9 min-[1000px]:mx-auto min-[1000px]:grid min-[1000px]:max-w-[1480px] min-[1000px]:grid-cols-[minmax(0,41fr)_minmax(0,59fr)] min-[1000px]:items-center min-[1000px]:gap-6 min-[1000px]:pt-0 min-[1000px]:pr-0 min-[1000px]:pl-10">
         <div className="min-[1000px]:py-12">
-          <p className="font-bold text-[#4B7324]">主催者の方へ</p>
+          <p className="font-bold text-(--brand-green-icon)">主催者の方へ</p>
           <h1 className="mt-2 text-[30px] leading-[46px] font-bold min-[1000px]:text-[clamp(34px,3.4vw,50px)] min-[1000px]:leading-normal">
             あなたのイベントを、
             <br />
@@ -28,7 +28,7 @@ export function OrganizerHeroSection() {
               target="_blank"
               rel="noopener noreferrer"
               className={cn(
-                "inline-flex min-h-12 items-center gap-2.5 font-bold text-[#315E26] hover:underline",
+                "inline-flex min-h-12 items-center gap-2.5 font-bold text-(--brand-green-icon) hover:underline",
                 ORGANIZER_FOCUS_CLASS,
               )}
             >

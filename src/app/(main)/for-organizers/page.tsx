@@ -12,7 +12,7 @@ import { OrganizerPreparationSection } from "@/components/organisms/organizer/Or
 // レイアウトの padding を変更するときは、この打ち消しも合わせて更新する。
 export default function OrganizerPage() {
   return (
-    <div className="-mx-(--main-inline-padding) -mt-4 -mb-(--main-bottom-padding) bg-white text-[16px] leading-[1.85] text-[#272E24] min-[1000px]:text-[17px]">
+    <div className="-mx-(--main-inline-padding) -mt-4 -mb-(--main-bottom-padding) bg-white text-[16px] leading-[1.85] min-[1000px]:text-[17px]">
       <OrganizerHeroSection />
       <OrganizerEventKindsSection />
       <OrganizerBenefitsSection />

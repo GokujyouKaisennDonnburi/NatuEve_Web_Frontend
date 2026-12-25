@@ -10,7 +10,7 @@ export function OrganizerCtaLink() {
     <Link
       href={ROUTES.EVENT_POST}
       className={cn(
-        "inline-flex min-h-[60px] items-center justify-center rounded-full border border-[#E0A63A] bg-(--brand-orange) px-[34px] text-[18px] font-bold text-[#5A3714] hover:bg-[#F3B84E]",
+        "inline-flex min-h-[60px] items-center justify-center rounded-full border border-[#E0A63A] bg-(--brand-orange) px-[34px] text-[18px] font-bold text-slate-900 hover:bg-[#F3B84E]",
         ORGANIZER_FOCUS_CLASS,
       )}
     >

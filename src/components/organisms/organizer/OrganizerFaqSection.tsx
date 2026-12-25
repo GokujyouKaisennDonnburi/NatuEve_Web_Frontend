@@ -68,7 +68,7 @@ export function OrganizerFaqSection() {
               <ChevronDown
                 aria-hidden="true"
                 strokeWidth={2.2}
-                className="size-[22px] shrink-0 text-[#5F6A58] group-open:rotate-180"
+                className="size-[22px] shrink-0 text-slate-500 group-open:rotate-180"
               />
             </summary>
             <p className="pb-5">{item.answer}</p>

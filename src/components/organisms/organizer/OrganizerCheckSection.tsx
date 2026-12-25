@@ -75,7 +75,7 @@ export function OrganizerCheckSection() {
       <div
         aria-hidden="true"
         className={cn(
-          "mt-8 hidden pb-3 text-[15px] font-bold text-[#4F584B] min-[1000px]:grid",
+          "mt-8 hidden pb-3 text-[15px] font-bold text-slate-600 min-[1000px]:grid",
           COLUMNS_CLASS,
         )}
       >
@@ -94,7 +94,7 @@ export function OrganizerCheckSection() {
           >
             <div>
               <h3 className={ORGANIZER_H3_CLASS}>{item.title}</h3>
-              <p className="text-[15px] text-[#4F584B]">{item.note}</p>
+              <p className="text-[15px] text-slate-600">{item.note}</p>
             </div>
             <p className={ANSWER_CLASS}>
               <OrganizerGoodMark label={GOOD_LABEL} />

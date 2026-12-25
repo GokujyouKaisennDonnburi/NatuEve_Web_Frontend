@@ -51,7 +51,7 @@ export function OrganizerFlowSection() {
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              "inline-flex min-h-12 items-center font-bold text-[#315E26] underline",
+              "inline-flex min-h-12 items-center font-bold text-(--brand-green-icon) underline",
               ORGANIZER_FOCUS_CLASS,
             )}
           >
@@ -78,7 +78,7 @@ export function OrganizerFlowSection() {
         </FlowStep>
         <FlowStep number={3} title="申し込みを受け付ける">
           なちゅいべの中で受け付けられます。今お使いの申し込みフォームがあれば、そのURLも設定できます。
-          <span className="mt-2 block text-[14px] leading-[1.75] text-[#4F584B]">
+          <span className="mt-2 block text-[14px] leading-[1.75] text-slate-600">
             ※
             なちゅいべで受け付けた場合は、集合場所の案内や内容の変更を「全体連絡」で参加者全員にメールで伝えられます。
           </span>

@@ -10,7 +10,7 @@ export function OrganizerContactLink() {
     <Link
       href={ROUTES.CONTACT}
       className={cn(
-        "font-bold text-[#315E26] underline",
+        "font-bold text-(--brand-green-icon) underline",
         ORGANIZER_FOCUS_CLASS,
       )}
     >

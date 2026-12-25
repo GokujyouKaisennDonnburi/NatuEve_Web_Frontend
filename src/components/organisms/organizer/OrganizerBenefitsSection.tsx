@@ -45,7 +45,7 @@ export function OrganizerBenefitsSection() {
           <ReportSample />
         </Benefit>
       </div>
-      <p className="mt-5 text-[14px] text-[#4F584B]">
+      <p className="mt-5 text-[14px] text-slate-600">
         ※ 画面は見本です。イベントや人物は架空のものです。
       </p>
     </OrganizerSection>
@@ -67,7 +67,7 @@ function Benefit({
 }: Readonly<BenefitProps>) {
   return (
     <div>
-      <span className="block text-[15px] font-bold text-[#4B7324]">
+      <span className="block text-[15px] font-bold text-(--brand-green-icon)">
         {timing}
       </span>
       <h3 className={ORGANIZER_H3_CLASS}>{title}</h3>
@@ -91,7 +91,7 @@ function EventSample() {
           sizes={SAMPLE_IMAGE_SIZES}
           className="aspect-3/2 w-full object-cover"
         />
-        <span className="absolute top-3 left-3 rounded-full bg-[#DCEBF9] px-3 py-0.5 text-[14px] font-bold text-[#234E80]">
+        <span className="absolute top-3 left-3 rounded-full bg-[#DCEBF9] px-3 py-0.5 text-[14px] font-bold text-sky-700">
           受付中
         </span>
       </div>
@@ -104,7 +104,7 @@ function EventSample() {
           </p>
           <p className="leading-normal font-bold">里山の生き物観察会</p>
         </div>
-        <p className="mt-2 text-[14px] text-[#4F584B]">
+        <p className="mt-2 text-[14px] text-slate-600">
           なちゅ自然クラブ　兵庫県神戸市
         </p>
       </div>
@@ -121,13 +121,13 @@ function ParticipantListSample() {
           label="参加組数"
           value={6}
           unit="組"
-          className="bg-[#EEF5DF] text-[#3F6212]"
+          className="bg-[#EEF5DF] text-(--brand-green-icon)"
         />
         <SampleCount
           label="合計人数"
           value={14}
           unit="名"
-          className="bg-[#DCEBF9] text-[#234E80]"
+          className="bg-[#DCEBF9] text-sky-700"
         />
       </div>
       <ul className="mt-2 divide-y divide-[#E3E8DF] text-[15px]">
@@ -184,7 +184,7 @@ function ReportSample() {
         className="aspect-3/2 w-full object-cover"
       />
       <div className="px-4 pt-3.5 pb-4">
-        <span className="inline-block rounded-full bg-[#EEF5DF] px-3 py-px text-[14px] font-bold text-[#3F6212]">
+        <span className="inline-block rounded-full bg-[#EEF5DF] px-3 py-px text-[14px] font-bold text-(--brand-green-icon)">
           活動レポート
         </span>
         <p className="mt-1.5 text-[15px] leading-[1.7]">

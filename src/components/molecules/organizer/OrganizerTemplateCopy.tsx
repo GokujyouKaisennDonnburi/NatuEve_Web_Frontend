@@ -59,11 +59,11 @@ export function OrganizerTemplateCopy() {
         rows={14}
         value={DESCRIPTION_TEMPLATE}
         className={cn(
-          "mt-3 min-h-[430px] w-full flex-1 resize-none rounded-xl border border-[#8E9C86] bg-white p-4 text-[16px] leading-[1.75]",
+          "mt-3 min-h-[430px] w-full flex-1 resize-none rounded-xl border border-(--form-border) bg-white p-4 text-[16px] leading-[1.75]",
           ORGANIZER_FOCUS_CLASS,
         )}
       />
-      <p className="mt-2 text-[14px] leading-[1.75] text-[#4F584B]">
+      <p className="mt-2 text-[14px] leading-[1.75] text-slate-600">
         ※
         説明文はだれでも見られます。公開してよい連絡先を書いてください（個人の電話番号の掲載にはご注意ください）。
       </p>

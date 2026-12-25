@@ -26,17 +26,17 @@ export function OrganizerShortVideoLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "group flex items-center gap-4 text-[#315E26] hover:underline",
+        "group flex items-center gap-4 text-(--brand-green-icon) hover:underline",
         ORGANIZER_FOCUS_CLASS,
       )}
     >
       <span
         aria-hidden="true"
-        className="relative block h-[190px] w-28 shrink-0 overflow-hidden rounded-[14px] border border-[#8E9C86] bg-[#FAFCF7] px-[9px] py-3"
+        className="relative block h-[190px] w-28 shrink-0 overflow-hidden rounded-[14px] border border-(--form-border) bg-[#FAFCF7] px-[9px] py-3"
       >
         {screenFields.map((field) => (
           <span key={field.label} className="block">
-            <span className="block text-[10px] leading-[14px] font-bold text-[#3A4237]">
+            <span className="block text-[10px] leading-[14px] font-bold text-slate-600">
               {field.label}
             </span>
             <span
@@ -53,7 +53,7 @@ export function OrganizerShortVideoLink({
       </span>
       <span className="leading-[1.6]">
         <span className="block font-bold">{title}</span>
-        <span className="text-[15px] text-[#4F584B]">ショート動画で見る</span>
+        <span className="text-[15px] text-slate-600">ショート動画で見る</span>
       </span>
     </a>
   );
