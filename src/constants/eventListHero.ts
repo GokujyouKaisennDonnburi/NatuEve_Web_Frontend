@@ -53,7 +53,7 @@ export const EVENT_LIST_HERO_SLIDES = [
     secondaryLinks: [
       {
         label: "主催者向けの説明を見る →",
-        href: ROUTES.GUIDELINE,
+        href: ROUTES.ORGANIZER,
       },
       {
         label: "YouTubeで使い方を見る →",

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { metadata } from "@/app/(main)/for-organizers/layout";
 import OrganizerPage from "@/app/(main)/for-organizers/page";
 import { GuidelineChecklistSection } from "@/components/organisms/guideline/GuidelineChecklistSection";
+import { EVENT_LIST_HERO_SLIDES } from "@/constants/eventListHero";
 
 // jsdom には navigator.clipboard が無いため、書き込みを記録するスタブに差し替える。
 const writeText = vi.fn();
@@ -29,6 +30,15 @@ describe("主催者の方へ（#528）", () => {
     expect(metadata.description).toContain("なちゅいべでは");
     expect(metadata.alternates?.canonical).toBe("/for-organizers");
     expect(metadata.robots).toBeUndefined();
+  });
+
+  it("イベント一覧のヒーローの「主催者向けの説明を見る」がこのページを指す", () => {
+    const slide = EVENT_LIST_HERO_SLIDES.find(({ id }) => id === "organizer");
+
+    expect(slide?.secondaryLinks[0]).toEqual({
+      label: "主催者向けの説明を見る →",
+      href: "/for-organizers",
+    });
   });
 
   it("サイト内のリンクが正しい先を指す", () => {
