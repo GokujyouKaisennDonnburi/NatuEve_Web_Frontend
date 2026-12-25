@@ -32,6 +32,8 @@ export function OrganizerTemplateCopy() {
   const [statusMessage, setStatusMessage] = useState("");
 
   const copyTemplate = async () => {
+    // 同じ文言のままだと2回目以降の結果が読み上げられないため、いったん空にする。
+    setStatusMessage("");
     try {
       await navigator.clipboard.writeText(DESCRIPTION_TEMPLATE);
       setStatusMessage("コピーしました");

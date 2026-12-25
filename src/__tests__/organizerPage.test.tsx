@@ -71,7 +71,9 @@ describe("主催者の方へ（#528）", () => {
 
     expect(html).toContain("自然が好きなみんなへ。");
     expect(html).toContain("【緊急時の連絡先】");
-    expect(html).toContain("登録なしでも申し込めます。");
+    expect(html).toContain(
+      "確認メールのリンクから申し込みを確定してもらいます。",
+    );
     expect(html).not.toContain("<details open");
   });
 
@@ -96,6 +98,21 @@ describe("主催者の方へ（#528）", () => {
     expect(writeText).toHaveBeenCalledWith(
       screen.getByRole<HTMLTextAreaElement>("textbox").value,
     );
+  });
+
+  it("もう一度コピーするときは、結果をいったん消してから伝え直す", async () => {
+    render(<OrganizerPage />);
+    const button = screen.getByRole("button", { name: "ひな形をコピーする" });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("コピーしました");
+    });
+
+    fireEvent.click(button);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("コピーしました");
+    });
   });
 
   it("コピーに失敗したら、ひな形を選択した状態にして案内する", async () => {

@@ -4,6 +4,7 @@ import {
 } from "@/components/atoms/organizer/organizerStyles";
 import { OrganizerSection } from "@/components/molecules/organizer/OrganizerSection";
 import { OrganizerTemplateCopy } from "@/components/molecules/organizer/OrganizerTemplateCopy";
+import { MAX_EVENT_PDF_COUNT } from "@/constants/config";
 import { cn } from "@/lib/utils";
 
 const REQUIRED_ITEMS = [
@@ -36,8 +37,7 @@ export function OrganizerPreparationSection() {
           </ul>
           <h3 className={cn(ORGANIZER_H3_CLASS, "mt-7")}>あるとよいもの</h3>
           <p className="mt-1.5">
-            写真1枚（JPG /
-            PNG）、定員、申し込み締切、持ち物、案内のPDF（3つまで）
+            {`写真1枚（JPG / PNG）、定員、申し込み締切、持ち物、案内のPDF（${MAX_EVENT_PDF_COUNT}つまで）`}
           </p>
         </div>
         <OrganizerTemplateCopy />
