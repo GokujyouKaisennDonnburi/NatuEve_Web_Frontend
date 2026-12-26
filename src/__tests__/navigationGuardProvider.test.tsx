@@ -201,6 +201,8 @@ describe("NavigationGuardProvider", () => {
     click("キャンセル");
     expect(dialog()).toBeInTheDocument();
     click("破棄して移動");
+    // 画面が切り替わる前にもう一度押しても、重ねて戻らない
+    click("キャンセル");
     await settle();
 
     expect(window.location.pathname).toBe("/event/1");

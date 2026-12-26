@@ -134,6 +134,9 @@ export function NavigationGuardProvider({
   }, [syncBeforeUnload]);
 
   const leaveBack = useCallback(() => {
+    // 離れることが決まったあと、画面が切り替わる前にもう一度押されても重ねて戻らない
+    if (isLeavingRef.current) return;
+
     const entry = guardEntryRef.current;
     if (!entry) {
       router.back();
