@@ -248,11 +248,40 @@ describe("sitemap のキャッシュ", () => {
     expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
   });
 
-  it("前回の内容がなければ例外が伝わり、何も保存しない", async () => {
+  it("前回の内容がなければ例外が伝わり、1 分は API を呼ばない", async () => {
     stubFailure(429);
-
     await expect(sitemap()).rejects.toThrow("Status: 429");
-    expect(cache.put).not.toHaveBeenCalled();
+
+    const fetchMock = stubSitemapApi(EVENTS);
+    await expect(sitemap()).rejects.toThrow("取得を見合わせています");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+  });
+
+  it("遅れて失敗しても、同時に取得できた新しい内容を古い内容で上書きしない", async () => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+    vi.setSystemTime(Date.now() + HOUR_MS);
+
+    let fail: (error: Error) => void = () => {};
+    const slowFetch = vi.fn(
+      () =>
+        new Promise<Response>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    vi.stubGlobal("fetch", slowFetch);
+    const slow = eventUrls();
+    await vi.waitFor(() => expect(slowFetch).toHaveBeenCalled());
+
+    stubSitemapApi(NEW_EVENTS);
+    await sitemap();
+    fail(new Error("timeout"));
+
+    expect(await slow).toEqual([`${SITE_URL}/event/b`]);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
   });
 
   it("前回の内容の保存期間（7 日）を過ぎていれば例外が伝わる", async () => {
