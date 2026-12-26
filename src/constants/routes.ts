@@ -13,10 +13,14 @@ export const ROUTES = {
   ABOUT: "/about",
   GUIDELINE: "/guideline",
   CONTACT: "/contact",
+  ORGANIZER: "/for-organizers",
   GUIDE_SMARTPHONE: "/guide/smartphone",
 
   COMING_SOON: "/coming-soon", // ダミーページ（開発中）
 } as const;
+
+// 投稿ガイドラインの「投稿前チェックリスト」へのページ内リンクに使う id
+export const GUIDELINE_CHECKLIST_SECTION_ID = "checklist";
 
 // 公開ルートと保護されたルートを定義
 export const PUBLIC_ROUTES = [
@@ -29,6 +33,7 @@ export const PUBLIC_ROUTES = [
   ROUTES.ABOUT,
   ROUTES.GUIDELINE,
   ROUTES.CONTACT,
+  ROUTES.ORGANIZER,
   ROUTES.GUIDE_SMARTPHONE,
   ROUTES.COMING_SOON,
 ] as const;

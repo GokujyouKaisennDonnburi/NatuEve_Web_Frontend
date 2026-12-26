@@ -62,6 +62,7 @@ describe("sitemap", () => {
 
     expect(result).toEqual([
       { url: `${SITE_URL}/about` },
+      { url: `${SITE_URL}/for-organizers` },
       { url: `${SITE_URL}/guideline` },
       { url: `${SITE_URL}/event-list` },
       {
@@ -85,8 +86,8 @@ describe("sitemap", () => {
     const result = await sitemap();
 
     expect(result).toHaveLength(50_000);
-    expect(result.at(-1)?.url).toBe(`${SITE_URL}/event/event-49996`);
-    expect(result.some((entry) => entry.url.endsWith("/event-49997"))).toBe(
+    expect(result.at(-1)?.url).toBe(`${SITE_URL}/event/event-49995`);
+    expect(result.some((entry) => entry.url.endsWith("/event-49996"))).toBe(
       false,
     );
   });

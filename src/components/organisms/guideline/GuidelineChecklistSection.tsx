@@ -4,6 +4,7 @@ import { SectionBadge } from "@/components/atoms/about/SectionBadge";
 import { SectionTitle } from "@/components/atoms/about/SectionTitle";
 import { AboutCard } from "@/components/molecules/about/AboutCard";
 import { ChecklistGroup } from "@/components/molecules/guideline/ChecklistGroup";
+import { GUIDELINE_CHECKLIST_SECTION_ID } from "@/constants/routes";
 
 const CHECKLIST_GROUPS = [
   {
@@ -49,7 +50,11 @@ const CHECKLIST_GROUPS = [
 // 9. 投稿前チェックリスト
 export function GuidelineChecklistSection() {
   return (
-    <AboutCard>
+    // 固定ヘッダーに見出しが隠れないよう、ヘッダーの高さ分を空けて止める。
+    <AboutCard
+      id={GUIDELINE_CHECKLIST_SECTION_ID}
+      className="scroll-mt-[calc(var(--site-header-height)+16px)]"
+    >
       <SectionBadge icon={ClipboardCheck}>9</SectionBadge>
       <SectionTitle>投稿前チェックリスト</SectionTitle>
       <p className="mb-6 text-base leading-[1.8] text-[#333]">

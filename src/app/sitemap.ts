@@ -18,7 +18,12 @@ const EVENTS_RETAIN_SECONDS = 7 * 24 * 60 * 60;
 // API の制限は平均 1 回/分のため、失敗したら少なくとも 1 分は空ける。
 const EVENTS_RETRY_SECONDS = 60;
 
-const STATIC_PATHS = [ROUTES.ABOUT, ROUTES.GUIDELINE, ROUTES.EVENT_LIST];
+const STATIC_PATHS = [
+  ROUTES.ABOUT,
+  ROUTES.ORGANIZER,
+  ROUTES.GUIDELINE,
+  ROUTES.EVENT_LIST,
+];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // API には同一 IP あたりの回数制限があるため、取得結果をキャッシュする（#537）。
