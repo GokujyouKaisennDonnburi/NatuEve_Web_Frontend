@@ -18,13 +18,15 @@ export type NavigationGuard = {
   push: (href: string) => void;
   // 入力中なら確認してから前の画面へ戻る
   back: () => void;
+  // 入力中なら確認してから action を行う（サインアウトなど、遷移の前に処理があるとき）
+  confirm: (action: () => void) => void;
   // 確認せずに遷移する（サインインが切れたときなど、とどまれないとき）
   pushWithoutConfirm: (href: string) => void;
   // 確認せずに、今の画面を履歴に残さず遷移する
   replaceWithoutConfirm: (href: string) => void;
 };
 
-type UnsavedChangesStatus = {
+export type UnsavedChangesStatus = {
   isDirty: boolean;
   isSubmitting: boolean;
 };
@@ -50,6 +52,7 @@ export function useNavigationGuard(): NavigationGuard {
         isActive: () => false,
         push: (href) => router.push(href),
         back: () => router.back(),
+        confirm: (action) => action(),
         pushWithoutConfirm: (href) => router.push(href),
         replaceWithoutConfirm: (href) => router.replace(href),
       },

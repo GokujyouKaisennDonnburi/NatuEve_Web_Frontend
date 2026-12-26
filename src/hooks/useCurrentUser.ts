@@ -3,7 +3,7 @@
 import { fetchCurrentUser } from "@/services/user";
 import type { AuthSession } from "@/types/common";
 import type { CurrentUser } from "@/types/user";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 // カスタムフック: 現在のユーザー情報を取得する
 type UseCurrentUserState = {
@@ -88,10 +88,16 @@ export function useCurrentUser(
     };
   }, [userId]);
 
+  // 保存中にサインアウトやユーザーの切り替えがあると、遅れて届いた保存の結果で、
+  // 破棄したユーザー情報が戻ってしまう。表示中のユーザー本人の結果だけを反映する。
+  const updateUser = useCallback((nextUser: CurrentUser) => {
+    setUser((current) => (current?.id === nextUser.id ? nextUser : current));
+  }, []);
+
   return {
     user,
     isLoading,
     error,
-    setUser,
+    setUser: updateUser,
   };
 }

@@ -201,6 +201,7 @@ export function NavigationGuardProvider({
         confirmLeave(() => pushWithoutConfirm(href));
       },
       back: () => confirmLeave(leaveBack),
+      confirm: confirmLeave,
       pushWithoutConfirm,
       replaceWithoutConfirm,
       leaveAfterSave: (id, href) => {
@@ -233,6 +234,10 @@ export function NavigationGuardProvider({
         toggle(submittingIdsRef.current, id, status.isSubmitting);
         setIsSubmitting(submittingIdsRef.current.size > 0);
 
+        // 確認を出している間に保存が終わったら、失う入力が無いため確認も閉じる
+        if (dirtyIdsRef.current.size === 0) {
+          setPendingLeave(null);
+        }
         if (isDirty() && !guardEntryRef.current) {
           addGuardEntry();
         }
@@ -349,7 +354,10 @@ export function NavigationGuardProvider({
         confirmLabel={isSubmitting ? "移動する" : "破棄して移動"}
         cancelLabel={isSubmitting ? "この画面で待つ" : "入力を続ける"}
         closeLabel="移動の確認を閉じる"
-        onConfirm={() => pendingLeave?.proceed()}
+        onConfirm={() => {
+          setPendingLeave(null);
+          pendingLeave?.proceed();
+        }}
         onClose={() => setPendingLeave(null)}
       >
         {isSubmitting
