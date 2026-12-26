@@ -1,13 +1,22 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEventDetail } from "@/__tests__/fixtures/event";
+import { createPngFile } from "@/__tests__/imageTestFiles";
 import { stubMatchMedia } from "@/__tests__/matchMediaStub";
 import ReportPostPage from "@/app/(main)/report-post/page";
 import { EventDetailError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
+import { createReport } from "@/services/report";
+import { uploadFile } from "@/services/upload";
 
 const EVENT_ID = "00000000-0000-4000-8000-000000000002";
 
@@ -127,5 +136,113 @@ describe("ReportPostPage", () => {
       ),
     );
     expect(screen.queryByText("このイベントは削除されました。")).toBeNull();
+  });
+
+  describe("外部URLへの切り替え", () => {
+    // jsdom には URL.createObjectURL / revokeObjectURL が無いため差し替える
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+
+    beforeEach(() => {
+      URL.createObjectURL = () => "blob:stub";
+      URL.revokeObjectURL = () => {};
+    });
+
+    afterEach(() => {
+      // 画面の破棄時にも revokeObjectURL が呼ばれるため、元に戻す前に破棄する
+      cleanup();
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    });
+
+    const externalUrlSwitch = () =>
+      screen.getByRole("switch", { name: "外部サイトのレポートを使う" });
+
+    // 本文・画像・PDF を入力した状態にする
+    const renderWithInput = async () => {
+      mockGetEventDetail.mockResolvedValue(
+        buildEventDetail({ id: EVENT_ID, title: "テストイベント" }),
+      );
+      const { container } = render(<ReportPostPage />);
+      await screen.findByRole("heading", { level: 2, name: "テストイベント" });
+
+      fireEvent.change(screen.getByPlaceholderText(/当日の様子、観察できた/), {
+        target: { value: "川で魚を観察しました" },
+      });
+      fireEvent.change(
+        container.querySelector("#report-images") as HTMLInputElement,
+        { target: { files: [createPngFile(100, 100)] } },
+      );
+      await screen.findByText("test.png");
+      fireEvent.change(
+        container.querySelector("#report-pdfs") as HTMLInputElement,
+        {
+          target: {
+            files: [
+              new File(["%PDF-"], "資料.pdf", { type: "application/pdf" }),
+            ],
+          },
+        },
+      );
+      await screen.findByText("資料.pdf");
+    };
+
+    it("オンにしてからオフに戻しても、本文・画像・PDF が残っている", async () => {
+      await renderWithInput();
+
+      fireEvent.click(externalUrlSwitch());
+      expect(screen.queryByText("test.png")).toBeNull();
+      expect(screen.queryByText("資料.pdf")).toBeNull();
+
+      fireEvent.click(externalUrlSwitch());
+      expect(
+        screen.getByDisplayValue("川で魚を観察しました"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("test.png")).toBeInTheDocument();
+      expect(screen.getByText("資料.pdf")).toBeInTheDocument();
+    });
+
+    it("オンのまま投稿すると、残っている本文・画像・PDF は送信しない", async () => {
+      await renderWithInput();
+
+      fireEvent.click(externalUrlSwitch());
+      fireEvent.change(screen.getByLabelText(/外部URL/), {
+        target: { value: "https://example.com/report" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "レポートを投稿" }));
+
+      await waitFor(() => expect(createReport).toHaveBeenCalledTimes(1));
+      expect(createReport).toHaveBeenCalledWith({
+        eventId: EVENT_ID,
+        content: "外部サイトでレポートを公開しています。",
+        externalUrls: ["https://example.com/report"],
+      });
+      expect(uploadFile).not.toHaveBeenCalled();
+    });
+
+    it("オフに戻して投稿すると、残っていた内容を送信し、外部URLは送信しない", async () => {
+      vi.mocked(uploadFile).mockImplementation(async (file) => ({
+        objectKey: `key/${file.name}`,
+        filename: file.name,
+      }));
+      await renderWithInput();
+
+      fireEvent.click(externalUrlSwitch());
+      fireEvent.change(screen.getByLabelText(/外部URL/), {
+        target: { value: "https://example.com/report" },
+      });
+      fireEvent.click(externalUrlSwitch());
+      fireEvent.click(screen.getByRole("button", { name: "レポートを投稿" }));
+
+      await waitFor(() => expect(createReport).toHaveBeenCalledTimes(1));
+      expect(createReport).toHaveBeenCalledWith({
+        eventId: EVENT_ID,
+        content: "川で魚を観察しました",
+        imageObjectKeys: ["key/test.png"],
+        imageFilenames: ["test.png"],
+        pdfObjectKeys: ["key/資料.pdf"],
+        pdfFilenames: ["資料.pdf"],
+      });
+    });
   });
 });

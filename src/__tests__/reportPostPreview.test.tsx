@@ -107,4 +107,34 @@ describe("ReportPostPreview", () => {
       screen.getByRole("button", { name: "レポートを投稿" }),
     ).toBeEnabled();
   });
+
+  it.each([
+    ["URL の入力前", ""],
+    ["URL の入力後", "https://example.com/report"],
+  ])("外部URLがオンの間は、残っている本文・画像・PDF を出さない（%s）", (_, externalUrl) => {
+    const { container } = render(
+      <ReportPostPreview
+        formState={{
+          ...formState,
+          externalUrlEnabled: true,
+          externalUrl,
+          reportImages: [new File(["i"], "活動.png", { type: "image/png" })],
+          reportPdfs: [
+            new File(["p"], "資料.pdf", { type: "application/pdf" }),
+          ],
+        }}
+        event={null}
+        imageUrls={["blob:image"]}
+        pdfUrls={["blob:pdf"]}
+        onSubmit={() => {}}
+        onCancel={() => {}}
+        isSubmitting={false}
+      />,
+    );
+
+    expect(screen.queryByText("当日の活動の本文")).toBeNull();
+    expect(screen.queryByText("資料.pdf")).toBeNull();
+    expect(container.querySelector('[src="blob:image"]')).toBeNull();
+    expect(container.querySelector('[href="blob:pdf"]')).toBeNull();
+  });
 });
