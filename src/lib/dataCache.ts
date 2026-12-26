@@ -48,7 +48,14 @@ const readEntry = async <T>(
 ): Promise<CacheEntry<T> | undefined> => {
   try {
     const response = await cache.match(url);
-    return response && ((await response.json()) as CacheEntry<T>);
+    if (!response) return undefined;
+    const entry = (await response.json()) as CacheEntry<T>;
+    // 取得時刻がないと新しさを判定できないため、保存されていないものとして扱う。
+    // 失敗だけを記録したエントリー（success なし）は有効。
+    if (entry.success && typeof entry.success.fetchedAt !== "number") {
+      return undefined;
+    }
+    return entry;
   } catch (error) {
     console.error("キャッシュの読み込みに失敗しました", error);
     return undefined;
@@ -149,6 +156,8 @@ async function loadWithCache<T>({
   } catch (error) {
     // 待っている間に、別の isolate のリクエストが取得できていれば、それを使う。
     // 古い内容で上書きしないよう、書き込む前に読み直す。
+    // Cache API では読み直しと書き込みを不可分にできないため、その間に保存された新しい内容は
+    // 上書きしうる。その場合も、retrySeconds を過ぎれば取得し直す。
     const latest = (await readEntry<T>(cache, url))?.success ?? previous;
     if (latest && latest.fetchedAt !== previous?.fetchedAt) return latest.data;
 

@@ -156,8 +156,10 @@ export type EventListResponse = {
 // イベント一覧取得 API のリクエストパラメータ DTO。
 export type EventListStatus = "upcoming" | "ongoing" | "ended";
 
+export type EventListSort = "created_at" | "event_date";
+
 export type EventListRequest = {
-  sort?: "created_at" | "event_date";
+  sort?: EventListSort;
   order?: "asc" | "desc";
   limit?: number;
   offset?: number;

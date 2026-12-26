@@ -1,3 +1,5 @@
+import type { EventListSort } from "@/types/event";
+
 export const APP_NAME = "なちゅいべ";
 // manifest.ts と layout.tsx の themeColor に使用。globals.css の --surface-strong と同じ値にし、変更時は同期する。
 export const THEME_COLOR = "#ffffff";
@@ -9,7 +11,7 @@ export const EVENT_SEARCH_DESCRIPTION =
 export const APP_DESCRIPTION = `なちゅいべは、${EVENT_SEARCH_DESCRIPTION}を「探したい人」と「開催したい人」をつなぐイベントサイトです。`;
 
 // イベント一覧の見出し（h1）。ヘッダーのメニュー名（NAVIGATION_LABELS.EVENT_LIST）とは別の文言にする（#530）。
-export const EVENT_LIST_HEADING = "自然・生き物のイベント";
+export const EVENT_LIST_HEADING = "イベント一覧";
 
 // /about 専用の description（#525）。
 export const ABOUT_DESCRIPTION = `${APP_NAME}の使い方と目的を紹介します。散らばった自然・生き物のイベントをひとつに集め、参加したい人と主催者をつなぎます。`;
@@ -90,6 +92,10 @@ export const MAX_CONTACT_MESSAGE_LENGTH = 2000;
 // 同じ判定にそろえる。
 export const CURRENT_SECTION_BAND_TOP_PX = 96;
 export const CURRENT_SECTION_BAND_BOTTOM_PERCENT = 30;
+
+// イベント一覧（/event-list）の 1 ページの件数と、最初の並び順。サーバーでの描画とブラウザでの取得で共有する。
+export const EVENT_LIST_PAGE_SIZE = 15;
+export const EVENT_LIST_DEFAULT_SORT: EventListSort = "event_date";
 
 // マイページ・プロフィールのイベント一覧取得の1ページあたりの件数。
 // バックエンドのページネーション上限（NatuEve_API internal/service/event_query.go の

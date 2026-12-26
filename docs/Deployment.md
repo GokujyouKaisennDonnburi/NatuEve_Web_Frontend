@@ -384,7 +384,7 @@ OpenNext の `populateProcessEnv` が Worker の文字列のバインディン�
   - `preview` はモックに対応しない。`NODE_ENV=production` でビルドされるため MSW（ブラウザ用・Node.js 用とも）は起動せず、
     Workers ランタイムでは Node.js 用の MSW（`msw/node`）も動かない。MSW を本番ビルドで有効にする経路は作らない。
     本番ビルドでは `NEXT_PUBLIC_USE_MSW=true` でもモック認証・モックの通信を無効にする（`src/services/mockAuth.ts` の `isMockAuthEnabled`）。
-    `.env.local` が `true` のまま `preview` しても、一覧（ブラウザ）と詳細（SSR）の両方がローカル API から取る
+    `.env.local` が `true` のまま `preview` しても、一覧（SSR とブラウザ）と詳細（SSR）の両方がローカル API から取る
     （以前はブラウザだけ MSW で応答し、モックのイベントの詳細が SSR で 404 になっていた）。
   - `preview` から実 API（検証・本番）には接続しない。実 API の `CORS_ALLOW_ORIGINS` は各環境の Web のオリジンだけを許可しており、
     `http://localhost:8787` からのブラウザの通信は CORS で止まる。
@@ -641,6 +641,14 @@ OpenNext の `populateProcessEnv` が Worker の文字列のバインディン�
 - 参加人数など変わりやすい値はクライアント側でも再取得する。
 - OGP はイベント名・説明文の冒頭・先頭の画像を出力する（#380）。画像がなければ既定の OGP 画像を使う。認証なしで呼べる API が返す項目だけを使う。
 - 存在しないイベント ID ではイベント名・説明文・画像を出さず、サイト共通の説明文と既定の OGP 画像のまま 404 を返す。canonical と `og:url` は layout の値のまま（404 は検索に載らないため問題ない）。
+
+## イベント一覧の SSR
+
+- `/event-list` は、初期条件の 1 ページ目だけをサーバーで描画する（`src/app/(main)/event-list/initialEventList.ts`。ADR-0009）。検索・絞り込み・並び替え・ページ送りはブラウザで取得する。
+- `GET /api/v1/events` の結果を、sitemap と同じ `src/lib/dataCache.ts` で Cache API に 60 秒保存する。サーバーからの呼び出しは API の IP 制限の枠が利用者ごとに分かれないため、毎回は呼ばない。
+- 60 秒を過ぎて API が失敗（429・5xx・5 秒のタイムアウト等）したら、1 時間以内の前回の内容を使い、30 秒は API を呼ばない。前回の内容もなければ、500 にせずブラウザでの取得に任せる（このときも 30 秒は API を呼ばない）。
+- ブラウザは、サーバーの内容を表示したまま 1 回取り直す。投稿・取りやめの直後に古い内容が残らないようにするため。
+- `loading.tsx` は置かない。本文が JavaScript で差し込まれる形になり、JavaScript なしではイベントが見えなくなる。
 
 ## sitemap.xml
 
