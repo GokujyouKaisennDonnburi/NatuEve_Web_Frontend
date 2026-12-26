@@ -326,8 +326,10 @@ export function NavigationGuardProvider({
       window.history.back();
     };
 
-    // Next.js の popstate の処理より先に受けるため capture で登録する。
-    // window 自身が対象のイベントでも、登録順によらず capture が先に呼ばれる（DOM 仕様）
+    // Next.js の popstate の処理より先に受ける必要がある。
+    // 子の effect は親（App Router）の effect より先に実行されるため、ここで登録すれば先に呼ばれる。
+    // Chrome は window の popstate を登録順に呼ぶため、capture だけでは順番を保証できない。
+    // capture を先に呼ぶブラウザでも順番が変わらないよう、capture も付けておく
     window.addEventListener("popstate", handlePopState, true);
     return () => window.removeEventListener("popstate", handlePopState, true);
   }, [adoptGuardEntry, isDirty, leaveBack]);
