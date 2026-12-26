@@ -8,7 +8,7 @@ import { EventListControls } from "@/components/organisms/EventListControls";
 import { EventThumbnailCard } from "@/components/organisms/EventThumbnailCard";
 import { FilterModal } from "@/components/organisms/FilterModal";
 import { RegionFilterModal } from "@/components/organisms/RegionFilterModal";
-import { EVENT_LIST_HEADING, EVENT_LIST_INTRO } from "@/constants/config";
+import { EVENT_LIST_HEADING } from "@/constants/config";
 import { EVENT_LIST_CONTROLS_ID } from "@/constants/eventListHero";
 import { useBackToSearchVisibility } from "@/hooks/useBackToSearchVisibility";
 import { useEventList } from "@/hooks/useEventList";
@@ -230,11 +230,6 @@ export default function EventListPage() {
             </div>
           )}
         </div>
-
-        {/* サイトの説明（#525）。最初の画面でカードを見せるため、一覧の下に置く */}
-        <p className="mx-auto mt-10 max-w-[880px] text-center text-sm leading-6 text-[#4F584B]">
-          {EVENT_LIST_INTRO}
-        </p>
 
         {/* 一覧を下まで見た人が検索の行へ戻るためのボタン。画面右下に固定し、
           一覧の中で上へスクロールしたときだけ出す */}

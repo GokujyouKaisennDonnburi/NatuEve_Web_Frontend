@@ -11,9 +11,6 @@ export const APP_DESCRIPTION = `なちゅいべは、${EVENT_SEARCH_DESCRIPTION}
 // イベント一覧の見出し（h1）。ヘッダーのメニュー名（NAVIGATION_LABELS.EVENT_LIST）とは別の文言にする（#530）。
 export const EVENT_LIST_HEADING = "自然・生き物のイベント";
 
-// イベント一覧の本文に出すサイトの説明（#525）。トップページを兼ねるため、何のサイトかを伝える。
-export const EVENT_LIST_INTRO = `${APP_NAME}は、生き物観察会や自然観察、釣り、保全活動など、自然に関わるイベントを探して申し込めるサイトです。`;
-
 // /about 専用の description（#525）。
 export const ABOUT_DESCRIPTION = `${APP_NAME}の使い方と目的を紹介します。散らばった自然・生き物のイベントをひとつに集め、参加したい人と主催者をつなぎます。`;
 
