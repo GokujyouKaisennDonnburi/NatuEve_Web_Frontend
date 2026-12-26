@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { PUSH_NOTIFICATION_NAVIGATION_MESSAGE } from "@/constants/pwa";
 
 // アプリ用の Service Worker（public/sw.js、#437）を登録するコンポーネント。
@@ -19,7 +19,7 @@ function isServiceWorkerEnabled() {
 }
 
 export function ServiceWorkerRegistrar() {
-  const router = useRouter();
+  const navigationGuard = useNavigationGuard();
 
   useEffect(() => {
     if (!isServiceWorkerEnabled()) {
@@ -48,11 +48,11 @@ export function ServiceWorkerRegistrar() {
       ) {
         return;
       }
-      router.push(url);
+      navigationGuard.push(url);
     };
     serviceWorker.addEventListener("message", onMessage);
     return () => serviceWorker.removeEventListener("message", onMessage);
-  }, [router]);
+  }, [navigationGuard]);
 
   useEffect(() => {
     if (!isServiceWorkerEnabled()) {
