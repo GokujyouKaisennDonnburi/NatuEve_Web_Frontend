@@ -195,9 +195,12 @@ export function EventListContent({
             <h1 className="w-full text-[26px] font-bold leading-[38px] text-[#315E26] sm:w-auto sm:text-[30px] sm:leading-[42px] desktop:text-[32px] desktop:leading-[46px]">
               {EVENT_LIST_HEADING}
             </h1>
-            <p className="text-base font-bold leading-[22px] text-[#3A4237] desktop:text-lg desktop:leading-[22px]">
-              {totalCount}件
-            </p>
+            {/* 表示できる内容がまだない間は、「0件」と誤って伝えないよう件数を出さない */}
+            {!(loading && events.length === 0) && (
+              <p className="text-base font-bold leading-[22px] text-[#3A4237] desktop:text-lg desktop:leading-[22px]">
+                {totalCount}件
+              </p>
+            )}
             <p className="text-sm leading-[22px] text-[#4F584B] desktop:hidden">
               <span className="sr-only">並び替え：</span>
               {selectedSortLabel}

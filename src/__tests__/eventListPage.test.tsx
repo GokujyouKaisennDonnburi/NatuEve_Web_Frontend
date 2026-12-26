@@ -131,5 +131,6 @@ describe("EventListContent の最初の HTML", () => {
   it("サーバーで取得できなかったときは、読み込み中を出してブラウザに任せる", () => {
     const html = renderToString(<EventListContent initialData={null} />);
     expect(html).toContain("イベントを読み込み中");
+    expect(html.replaceAll("<!-- -->", "")).not.toContain(">0件<");
   });
 });
