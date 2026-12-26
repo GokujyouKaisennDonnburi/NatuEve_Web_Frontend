@@ -128,8 +128,10 @@ export function useEventList({
           const view = toEventListView(data, sortBy, Date.now());
           setEvents(view.events);
           setTotalCount(view.totalCount);
+          setLoading(false);
         }
       } catch (err) {
+        // 再試行を待つ間は読み込み中のままにする。解除すると「0件」が一瞬出るため。
         if (!cancelled && attempt < 5) {
           setTimeout(() => void fetchEvents(attempt + 1), 200 * (attempt + 1));
           return;
@@ -140,9 +142,6 @@ export function useEventList({
               ? err.message
               : "イベント一覧の取得に失敗しました",
           );
-        }
-      } finally {
-        if (!cancelled) {
           setLoading(false);
         }
       }

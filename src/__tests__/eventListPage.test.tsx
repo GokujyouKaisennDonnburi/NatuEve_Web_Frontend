@@ -73,6 +73,28 @@ describe("loadInitialEventList", () => {
     expect(view?.events[0]).not.toHaveProperty("createdAt");
   });
 
+  it("60 秒は API を呼ばず、保存した内容からも開催状況を現在時刻で計算する", async () => {
+    let stored: Response | undefined;
+    const cache = {
+      match: async () => stored?.clone(),
+      put: async (_: string, response: Response) => {
+        stored = response;
+      },
+    };
+    vi.stubGlobal("caches", { open: async () => cache });
+    const fetchMock = stubApi({ events: [upcoming], totalCount: 1 });
+
+    vi.setSystemTime(new Date("2026-06-20T02:59:30Z"));
+    expect((await loadInitialEventList())?.events[0].status).toBe("open");
+    vi.setSystemTime(new Date("2026-06-20T03:00:20Z"));
+    expect((await loadInitialEventList())?.events[0].status).toBe("closed");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(new Date("2026-06-20T03:00:30Z"));
+    await loadInitialEventList();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it.each([429, 503])("API が %d のときは例外にせず null を返す", async (s) => {
     stubApi({}, s);
     await expect(loadInitialEventList()).resolves.toBeNull();
