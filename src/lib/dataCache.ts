@@ -1,3 +1,5 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
 // Cloudflare の Cache API に、API から取得したデータ（JSON にできる値）を保存する。
 // Cache API は拠点（データセンター）ごとに分かれ、保存期間内でも消えることがある。
 // 必ず残る前提の用途には使わない。
@@ -74,12 +76,51 @@ const writeEntry = async <T>(
   }
 };
 
+// waitUntil で処理を続けられる上限。これより古い取得は打ち切られていて、待っても終わらない可能性がある。
+const IN_FLIGHT_MAX_MS = 30_000;
+
+// 実行中の取得。同じ isolate に同時に来たリクエストで共有する。
+const inFlight = new Map<
+  string,
+  { promise: Promise<unknown>; startedAt: number }
+>();
+
+// 取得を始めたリクエストが切断されても、結果を待つ別のリクエストのために処理を続ける。
+const keepAlive = (promise: Promise<unknown>): void => {
+  try {
+    getCloudflareContext().ctx.waitUntil(promise.catch(() => {}));
+  } catch {
+    // next dev・テストなど、Workers 以外では不要。
+  }
+};
+
+// 読み込みから保存までを、キーごとに 1 つずつ実行する。
+// 同時に来たリクエストが API の回数制限を使い切ることと、古い内容で上書きし合うことを防ぐ。
+// 別の isolate・拠点とは共有されない。
+// 返す値は同時に来たリクエストで同じオブジェクトになるため、呼び出し側で書き換えない。
+export function fetchWithDataCache<T>(
+  options: CachedFetchOptions<T>,
+): Promise<T> {
+  const { key } = options;
+  const running = inFlight.get(key);
+  if (running && Date.now() - running.startedAt < IN_FLIGHT_MAX_MS) {
+    return running.promise as Promise<T>;
+  }
+
+  const promise = loadWithCache(options).finally(() => {
+    if (inFlight.get(key)?.promise === promise) inFlight.delete(key);
+  });
+  inFlight.set(key, { promise, startedAt: Date.now() });
+  keepAlive(promise);
+  return promise;
+}
+
 // 保存した内容が新しければそれを返し、なければ fetcher で取得して保存する。
 // 取得に失敗したときは、前回の内容が残っていればそれを返し、なければ例外を伝播させる。
 //
 // Cache API は期限切れの内容を返さず、stale-if-error にも対応しない。
 // そのため max-age は retainSeconds にし、新しいかどうかは一緒に保存した取得時刻で判定する。
-export async function fetchWithDataCache<T>({
+async function loadWithCache<T>({
   key,
   freshSeconds,
   retainSeconds,
@@ -104,7 +145,7 @@ export async function fetchWithDataCache<T>({
   try {
     data = await fetcher();
   } catch (error) {
-    // 待っている間に、同時に来た別のリクエストが取得できていれば、それを使う。
+    // 待っている間に、別の isolate のリクエストが取得できていれば、それを使う。
     // 古い内容で上書きしないよう、書き込む前に読み直す。
     const latest = (await readEntry<T>(cache, url))?.success ?? previous;
     if (latest && latest.fetchedAt !== previous?.fetchedAt) return latest.data;
