@@ -10,7 +10,7 @@ const CACHE_NAME = "natueve-data";
 const CACHE_KEY_ORIGIN = "http://cache.local";
 
 type CacheEntry<T> = {
-  // 最後に取得できた内容。一度も取得できていなければない。
+  // 最後に取得できた内容と、その取得を始めた時刻。一度も取得できていなければない。
   success?: { fetchedAt: number; data: T };
   // 取得に失敗したあと、次に fetcher を呼んでよい時刻。
   retryAt?: number;
@@ -141,6 +141,8 @@ async function loadWithCache<T>({
     throw new Error("直前の取得に失敗したため、取得を見合わせています");
   }
 
+  // 応答の内容がいつの時点のものかを表すため、保存した時刻ではなく取得を始めた時刻を使う。
+  const startedAt = Date.now();
   let data: T;
   try {
     data = await fetcher();
@@ -168,11 +170,15 @@ async function loadWithCache<T>({
     return latest.data;
   }
 
+  // 待っている間に、あとから始まった取得が新しい内容を保存していれば、上書きせずそれを使う。
+  const latest = (await readEntry<T>(cache, url))?.success;
+  if (latest && latest.fetchedAt > startedAt) return latest.data;
+
   // waitUntil で応答後に回さず、保存を待つ。直後に続けて来たリクエストからキャッシュを使えるようにするため。
   await writeEntry(
     cache,
     url,
-    { success: { fetchedAt: Date.now(), data } },
+    { success: { fetchedAt: startedAt, data } },
     retainSeconds,
   );
   return data;

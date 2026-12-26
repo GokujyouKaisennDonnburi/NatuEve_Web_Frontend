@@ -334,6 +334,46 @@ describe("sitemap のキャッシュ", () => {
     expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
   });
 
+  it("遅れて成功しても、あとから始まった取得の新しい内容を上書きしない", async () => {
+    let succeed: (response: Response) => void = () => {};
+    const slowFetch = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          succeed = resolve;
+        }),
+    );
+    vi.stubGlobal("fetch", slowFetch);
+    const slow = eventUrls();
+    await vi.waitFor(() => expect(slowFetch).toHaveBeenCalled());
+
+    // 30 秒を過ぎると実行中の取得は共有されず、新しい取得が始まる。
+    vi.setSystemTime(Date.now() + 30_000);
+    stubSitemapApi(NEW_EVENTS);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
+
+    vi.setSystemTime(Date.now() + 1000);
+    succeed({ ok: true, status: 200, json: async () => EVENTS } as Response);
+
+    expect(await slow).toEqual([`${SITE_URL}/event/b`]);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
+  });
+
+  it("応答が遅れても、取得を始めた時刻から 1 時間で取得し直す", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        vi.setSystemTime(Date.now() + 9000);
+        return { ok: true, status: 200, json: async () => EVENTS } as Response;
+      }),
+    );
+    const startedAt = Date.now();
+    await sitemap();
+
+    stubSitemapApi(NEW_EVENTS);
+    vi.setSystemTime(startedAt + HOUR_MS);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
+  });
+
   it("前回の内容の保存期間（7 日）を過ぎていれば例外が伝わる", async () => {
     stubSitemapApi(EVENTS);
     await sitemap();
