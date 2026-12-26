@@ -653,7 +653,7 @@ OpenNext の `populateProcessEnv` が Worker の文字列のバインディン�
   - キャッシュは拠点（データセンター）ごとに分かれ、拠点ごとに最初の 1 回は API を呼ぶ。保存期間内でも、使われないと消えることがある。
   - `next dev` など Cache API がない環境や、キャッシュの読み書きに失敗したときは、API から取得して返す。
 - `revalidate` は使わない。使うとビルド時にプリレンダリングされ、`NEXT_PUBLIC_API_BASE_URL` が空の PR の CI では `resolveUrl` が例外を投げてビルドが失敗する。OpenNext は現状 dummy incremental cache のためキャッシュも効かない。incremental cache を有効にすると、イベント詳細の `unstable_cache` も効き始めるため、sitemap のためには有効にしない。
-- API が失敗し、前回の内容も残っていない場合は、例外を投げて `/sitemap.xml` を 500 にする。静的ページだけの部分的な sitemap は返さない。失敗した応答は保存しない。
+- API が失敗し、前回の内容も残っていない場合は、例外を投げて `/sitemap.xml` を 500 にする。静的ページだけの部分的な sitemap は返さない。失敗した応答は保存しないが、失敗したことは 1 分覚えておき、その間は API を呼ばずに 500 を返す。
 - 1 ファイルの上限は 50,000 URL。静的ページとの合計がこれを超えないよう、API が返す更新日時の降順の先頭から残し、古いイベントを切り詰める。超えるようになったら `generateSitemaps` で分割する。API も応答の上限が 50,000 件でページングがないため、分割には API 側の変更も要る。
 
 ## robots.txt / noindex

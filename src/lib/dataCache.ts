@@ -8,10 +8,10 @@ const CACHE_NAME = "natueve-data";
 const CACHE_KEY_ORIGIN = "http://cache.local";
 
 type CacheEntry<T> = {
-  fetchedAt: number;
+  // 最後に取得できた内容。一度も取得できていなければない。
+  success?: { fetchedAt: number; data: T };
   // 取得に失敗したあと、次に fetcher を呼んでよい時刻。
   retryAt?: number;
-  data: T;
 };
 
 type CachedFetchOptions<T> = {
@@ -22,7 +22,7 @@ type CachedFetchOptions<T> = {
   freshSeconds: number;
   // freshSeconds を過ぎたあとも、fetcher が失敗したときに返せるよう保存しておく期間。
   retainSeconds: number;
-  // 取得に失敗したあと、この間は fetcher を呼ばずに前回の内容を返す。
+  // 取得に失敗したあと、この間は fetcher を呼ばない。前回の内容があれば返し、なければ例外にする。
   // 障害中に毎回タイムアウトまで待つことと、制限中の API を呼び続けることを防ぐ。
   retrySeconds: number;
   // 失敗は例外で表す。例外のときは取得結果を保存しない。
@@ -91,37 +91,48 @@ export async function fetchWithDataCache<T>({
 
   const url = `${CACHE_KEY_ORIGIN}/${encodeURIComponent(key)}`;
   const cached = await readEntry<T>(cache, url);
-  if (
-    cached &&
-    (Date.now() - cached.fetchedAt < freshSeconds * 1000 ||
-      Date.now() < (cached.retryAt ?? 0))
-  ) {
-    return cached.data;
+  const previous = cached?.success;
+  if (previous && Date.now() - previous.fetchedAt < freshSeconds * 1000) {
+    return previous.data;
+  }
+  if (cached?.retryAt !== undefined && Date.now() < cached.retryAt) {
+    if (previous) return previous.data;
+    throw new Error("直前の取得に失敗したため、取得を見合わせています");
   }
 
   let data: T;
   try {
     data = await fetcher();
   } catch (error) {
-    if (!cached) throw error;
-    console.error("取得に失敗したため、前回の内容を返します", error);
+    // 待っている間に、同時に来た別のリクエストが取得できていれば、それを使う。
+    // 古い内容で上書きしないよう、書き込む前に読み直す。
+    const latest = (await readEntry<T>(cache, url))?.success ?? previous;
+    if (latest && latest.fetchedAt !== previous?.fetchedAt) return latest.data;
+
     const now = Date.now();
-    // 保存し直しても保存期限が延びないよう、残りの期間だけ保存する。
-    const remainingSeconds = Math.floor(
-      (cached.fetchedAt + retainSeconds * 1000 - now) / 1000,
-    );
-    if (remainingSeconds > 0) {
-      await writeEntry(
+    // 保存し直しても前回の内容の期限が延びないよう、残りの期間だけ保存する。
+    const seconds = latest
+      ? Math.floor((latest.fetchedAt + retainSeconds * 1000 - now) / 1000)
+      : retrySeconds;
+    if (seconds > 0) {
+      await writeEntry<T>(
         cache,
         url,
-        { ...cached, retryAt: now + retrySeconds * 1000 },
-        remainingSeconds,
+        { success: latest, retryAt: now + retrySeconds * 1000 },
+        seconds,
       );
     }
-    return cached.data;
+    if (!latest) throw error;
+    console.error("取得に失敗したため、前回の内容を返します", error);
+    return latest.data;
   }
 
   // waitUntil で応答後に回さず、保存を待つ。直後に続けて来たリクエストからキャッシュを使えるようにするため。
-  await writeEntry(cache, url, { fetchedAt: Date.now(), data }, retainSeconds);
+  await writeEntry(
+    cache,
+    url,
+    { success: { fetchedAt: Date.now(), data } },
+    retainSeconds,
+  );
   return data;
 }
