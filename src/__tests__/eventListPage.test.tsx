@@ -126,13 +126,14 @@ describe("EventListContent の最初の HTML", () => {
     expect(html).toContain("6/20");
     expect(html).toContain("東京都新宿区");
     expect(html).toContain('href="/event/upcoming"');
-    expect(html).not.toContain("イベントを読み込み中");
+    expect(html).not.toContain("読み込み中");
     expect(html.replaceAll("<!-- -->", "")).toContain(">1件<");
   });
 
   it("サーバーで取得できなかったときは、読み込み中を出してブラウザに任せる", () => {
     const html = renderToString(<EventListContent initialData={null} />);
-    expect(html).toContain("イベントを読み込み中");
+    expect(html).toContain("イベント一覧</h1>");
+    expect(html).toContain(">読み込み中...<");
     expect(html.replaceAll("<!-- -->", "")).not.toContain(">0件<");
   });
 });
