@@ -20,6 +20,7 @@ import {
   createInitialCounts,
   resolveParticipationCosts,
 } from "@/utils/participation";
+import { usePushPermissionPrompt } from "@/hooks/usePushPermissionPrompt";
 import { isEmail } from "@/utils/validation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -164,6 +165,10 @@ export function useParticipationForm({
     mailAddress: false,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // 申込成功後にプッシュ通知の許可を促す（#506）。安定化したコールバックを受け取る。
+  const { promptIfPossible: promptPushPermissionIfPossible } =
+    usePushPermissionPrompt();
 
   // 定員が未設定・0以下のイベントは上限なしとして扱う。
   // 定員がある場合は、現在の参加人数（participantCount）を差し引いた残り枠を上限にする。
@@ -403,6 +408,11 @@ export function useParticipationForm({
 
         setCurrentStep(ParticipationStepId.Complete);
         onSuccess?.();
+        if (isAuthenticated) {
+          // ログイン申込の成功後には前日リマインドのプッシュ通知の許可を促す（#506）。
+          // ゲストの申込は購読を持てないため促さない（NatuEve_API ADR-0059）。
+          void promptPushPermissionIfPossible();
+        }
       } catch (error) {
         notifyParticipateError(error);
       } finally {
@@ -421,6 +431,7 @@ export function useParticipationForm({
     mailAddress,
     username,
     onSuccess,
+    promptPushPermissionIfPossible,
   ]);
 
   return {
