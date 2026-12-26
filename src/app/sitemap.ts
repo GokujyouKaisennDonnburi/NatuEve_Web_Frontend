@@ -10,7 +10,12 @@ export const dynamic = "force-dynamic";
 // sitemap 1 ファイルあたりの URL 数の上限（プロトコル仕様）。
 const MAX_SITEMAP_URLS = 50_000;
 
-const STATIC_PATHS = [ROUTES.ABOUT, ROUTES.GUIDELINE, ROUTES.EVENT_LIST];
+const STATIC_PATHS = [
+  ROUTES.ABOUT,
+  ROUTES.ORGANIZER,
+  ROUTES.GUIDELINE,
+  ROUTES.EVENT_LIST,
+];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 失敗時は例外を伝播させ、部分的な sitemap を返さず 500 にする。
