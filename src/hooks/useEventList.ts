@@ -136,7 +136,10 @@ export function useEventList({
           setTimeout(() => void fetchEvents(attempt + 1), 200 * (attempt + 1));
           return;
         }
-        if (!cancelled && !isBackground) {
+        if (cancelled) return;
+        if (isBackground) {
+          console.error("イベント一覧の取り直しに失敗しました", err);
+        } else {
           setError(
             err instanceof Error
               ? err.message

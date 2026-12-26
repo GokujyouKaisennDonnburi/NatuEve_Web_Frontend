@@ -195,8 +195,8 @@ export function EventListContent({
             <h1 className="w-full text-[26px] font-bold leading-[38px] text-[#315E26] sm:w-auto sm:text-[30px] sm:leading-[42px] desktop:text-[32px] desktop:leading-[46px]">
               {EVENT_LIST_HEADING}
             </h1>
-            {/* 表示できる内容がまだない間は、「0件」と誤って伝えないよう件数を出さない */}
-            {!(loading && events.length === 0) && (
+            {/* 読み込み中や取得の失敗で表示できる内容がないときは、「0件」と誤って伝えないよう件数を出さない */}
+            {!((loading || error) && events.length === 0) && (
               <p className="text-base font-bold leading-[22px] text-[#3A4237] desktop:text-lg desktop:leading-[22px]">
                 {totalCount}件
               </p>
@@ -229,7 +229,7 @@ export function EventListContent({
               events.map((event) => (
                 <EventThumbnailCard key={event.id} event={event} />
               ))}
-            {!loading && events.length === 0 && (
+            {!loading && !error && events.length === 0 && (
               <p className="col-span-full text-center text-sm text-slate-400 py-8">
                 表示するイベントがありません。
               </p>

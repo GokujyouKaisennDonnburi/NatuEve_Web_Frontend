@@ -1,6 +1,8 @@
 import { buildEvent } from "@/__tests__/eventListFixtures";
 import { loadInitialEventList } from "@/app/(main)/event-list/initialEventList";
 import { EventListContent } from "@/components/organisms/EventListContent";
+import * as eventService from "@/services/event";
+import { act, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -132,5 +134,29 @@ describe("EventListContent の最初の HTML", () => {
     const html = renderToString(<EventListContent initialData={null} />);
     expect(html).toContain("イベントを読み込み中");
     expect(html.replaceAll("<!-- -->", "")).not.toContain(">0件<");
+  });
+});
+
+describe("EventListContent の取得失敗時", () => {
+  it("エラーだけを出し、0 件やイベントなしとは表示しない", async () => {
+    // beforeEach の Date だけの差し替えを外し、再試行の setTimeout も進められるようにする
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: NOW });
+    // jsdom には matchMedia がない
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    vi.spyOn(eventService, "fetchEventList").mockRejectedValue(
+      new Error("Status: 503"),
+    );
+
+    render(<EventListContent initialData={null} />);
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+
+    expect(screen.getByText("Status: 503")).toBeTruthy();
+    expect(screen.queryByText("0件")).toBeNull();
+    expect(screen.queryByText("表示するイベントがありません。")).toBeNull();
   });
 });
