@@ -7,10 +7,7 @@ import { toast } from "sonner";
 import { showCompletionToast } from "@/components/molecules/CompletionToast";
 import type { PriceCategory } from "@/components/molecules/event-post/PriceCategoryField";
 import type { RequiredItem } from "@/components/molecules/event-post/RequiredItemField";
-import {
-  useNavigationGuard,
-  useUnsavedChanges,
-} from "@/hooks/useNavigationGuard";
+import { useUnsavedChanges } from "@/hooks/useNavigationGuard";
 import {
   MAX_TAG_COUNT,
   MAX_TAG_LENGTH,
@@ -116,9 +113,7 @@ const hasInput = (formState: EventPostFormState) =>
 // イベント投稿フォームの状態・検証・送信をまとめて扱うフック。
 // 画面側は表示に専念できるよう、API 呼び出しまでをここに閉じる。
 export function useEventPostForm() {
-  const navigationGuard = useNavigationGuard();
   const [formState, setFormState] = useState<EventPostFormState>(INITIAL_STATE);
-  useUnsavedChanges(hasInput(formState));
   const [errors, setErrors] = useState<EventPostFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -148,6 +143,11 @@ export function useEventPostForm() {
     // URL 入力のたびに先頭のエラー項目へジャンプしてしまうため、送信時の validate 結果に一本化する。
     // 定員のエラーは、定員入力欄が非表示の間は見えず、次回送信時に再検証されて消える。
   };
+
+  const leaveAfterSave = useUnsavedChanges({
+    isDirty: hasInput(formState),
+    isSubmitting,
+  });
 
   // 画像を presign → R2 直 PUT し、イベント作成に渡す objectKey を返す。
   // presign の有効期限は 5 分のため、送信直前（submit 内）に呼ぶ。
@@ -428,7 +428,7 @@ export function useEventPostForm() {
           { duration: 8000 },
         );
       }
-      navigationGuard.pushWithoutConfirm(ROUTES.EVENT_LIST);
+      leaveAfterSave(ROUTES.EVENT_LIST);
     } catch (error) {
       console.error("イベント情報の登録に失敗しました。", error);
       // ファイルは FileDropZone が選択時点で弾くため、uploadFile の検証に

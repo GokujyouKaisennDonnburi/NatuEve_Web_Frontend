@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 
+import { GuardedLink } from "@/components/atoms/GuardedLink";
 import { BACK_LINK_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
 
@@ -47,12 +47,12 @@ export function EventGoneNotice({
           {description}
         </p>
       ) : null}
-      <Link
+      <GuardedLink
         href={ROUTES.EVENT_LIST}
         className="text-sm text-emerald-700 underline transition hover:opacity-80"
       >
         {BACK_LINK_LABELS.EVENT_LIST}
-      </Link>
+      </GuardedLink>
     </div>
   );
 }

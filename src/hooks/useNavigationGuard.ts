@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useId, useMemo } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+} from "react";
 
 // 入力中に画面を離れるときの確認（#543）。状態は NavigationGuardProvider が持つ。
 export type NavigationGuard = {
@@ -11,13 +18,19 @@ export type NavigationGuard = {
   push: (href: string) => void;
   // 入力中なら確認してから前の画面へ戻る
   back: () => void;
-  // 確認せずに遷移する（投稿の完了後など、入力を残す必要がないとき）
+  // 確認せずに遷移する（サインインが切れたときなど、とどまれないとき）
   pushWithoutConfirm: (href: string) => void;
+};
+
+type UnsavedChangesStatus = {
+  isDirty: boolean;
+  isSubmitting: boolean;
 };
 
 export type NavigationGuardContextValue = NavigationGuard & {
   register: (id: string) => () => void;
-  setDirty: (id: string, isDirty: boolean) => void;
+  setStatus: (id: string, status: UnsavedChangesStatus) => void;
+  leaveAfterSave: (id: string, href: string) => void;
 };
 
 export const NavigationGuardContext =
@@ -42,13 +55,29 @@ export function useNavigationGuard(): NavigationGuard {
 }
 
 // 入力欄を持つ画面で呼ぶ。isDirty が true の間、画面を離れる前に確認ダイアログを出す。
-export function useUnsavedChanges(isDirty: boolean) {
+// 返す関数は保存の完了後の遷移に使う。確認は出さず、送信中に離れていたら何もしない。
+export function useUnsavedChanges({
+  isDirty,
+  isSubmitting,
+}: UnsavedChangesStatus): (href: string) => void {
   const id = useId();
   const guard = useContext(NavigationGuardContext);
+  const router = useRouter();
 
   useEffect(() => guard?.register(id), [guard, id]);
 
   useEffect(() => {
-    guard?.setDirty(id, isDirty);
-  }, [guard, id, isDirty]);
+    guard?.setStatus(id, { isDirty, isSubmitting });
+  }, [guard, id, isDirty, isSubmitting]);
+
+  return useCallback(
+    (href) => {
+      if (guard) {
+        guard.leaveAfterSave(id, href);
+      } else {
+        router.push(href);
+      }
+    },
+    [guard, id, router],
+  );
 }

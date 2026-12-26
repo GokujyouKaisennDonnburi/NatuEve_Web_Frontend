@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,13 +21,35 @@ import {
 // 「戻る」を受け止めるために足した履歴
 type GuardEntry = {
   url: string;
-  state: unknown;
+  // history.state に入れる値。Next.js の状態と、足した履歴だと分かる目印を持つ
+  state: Record<string, unknown>;
   // 足した履歴の1つ下に、元の投稿画面の履歴があるか
   hasOriginBelow: boolean;
 };
 
+// 足した履歴の history.state に付ける目印。再読み込みすると変数は消えるが履歴は残るため、
+// これで見分けて引き継ぐ（引き継がないと二重に足し、「破棄して移動」で離れられなくなる）
+const GUARD_ENTRY_KEY = "__natueveNavigationGuard";
+
+type GuardEntryMark = Pick<GuardEntry, "hasOriginBelow">;
+
+const readGuardEntryMark = (): GuardEntryMark | undefined =>
+  window.history.state?.[GUARD_ENTRY_KEY];
+
+// Next.js は読み込みの完了時に history.state を書き直して目印を消すため、その前に控えておく
+let markOnLoad =
+  typeof window === "undefined" ? undefined : readGuardEntryMark();
+
 const handleBeforeUnload = (event: BeforeUnloadEvent) => {
   event.preventDefault();
+};
+
+const toggle = (ids: Set<string>, id: string, isIncluded: boolean) => {
+  if (isIncluded) {
+    ids.add(id);
+  } else {
+    ids.delete(id);
+  }
 };
 
 const isCurrentPage = (href: string) => {
@@ -52,10 +75,12 @@ export function NavigationGuardProvider({
   // ダイアログの「破棄して移動」で実行する処理。null の間はダイアログを閉じている
   const [pendingLeave, setPendingLeave] = useState<{
     proceed: () => void;
+    isSubmitting: boolean;
   } | null>(null);
 
   const registeredIdsRef = useRef(new Set<string>());
   const dirtyIdsRef = useRef(new Set<string>());
+  const submittingIdsRef = useRef(new Set<string>());
   const guardEntryRef = useRef<GuardEntry | null>(null);
   // 「戻る」を受け止めたあと、足した履歴へ進み直している間 true
   const isReturningRef = useRef(false);
@@ -75,6 +100,37 @@ export function NavigationGuardProvider({
       window.removeEventListener("beforeunload", handleBeforeUnload);
     }
   }, [isDirty]);
+
+  const openDialog = useCallback((proceed: () => void) => {
+    setPendingLeave({
+      proceed,
+      isSubmitting: submittingIdsRef.current.size > 0,
+    });
+  }, []);
+
+  // 今の履歴が、再読み込みの前などに足したものなら引き継ぐ
+  const adoptGuardEntry = useCallback(() => {
+    const mark = readGuardEntryMark();
+    if (guardEntryRef.current || !mark) return;
+
+    guardEntryRef.current = {
+      url: window.location.href,
+      state: window.history.state,
+      hasOriginBelow: mark.hasOriginBelow,
+    };
+  }, []);
+
+  const addGuardEntry = useCallback((hasOriginBelow: boolean) => {
+    // Next.js が履歴に持たせている状態もそのまま写す。
+    // 写さないと、この履歴に戻ったときに Next.js が画面を復元できない
+    const state = {
+      ...window.history.state,
+      [GUARD_ENTRY_KEY]: { hasOriginBelow } satisfies GuardEntryMark,
+    };
+    const url = window.location.href;
+    window.history.pushState(state, "", url);
+    guardEntryRef.current = { url, state, hasOriginBelow };
+  }, []);
 
   const startLeaving = useCallback(() => {
     isLeavingRef.current = true;
@@ -116,7 +172,7 @@ export function NavigationGuardProvider({
   const contextValue = useMemo<NavigationGuardContextValue>(() => {
     const confirmLeave = (proceed: () => void) => {
       if (isDirty()) {
-        setPendingLeave({ proceed });
+        openDialog(proceed);
       } else {
         proceed();
       }
@@ -131,12 +187,19 @@ export function NavigationGuardProvider({
       },
       back: () => confirmLeave(leaveBack),
       pushWithoutConfirm,
+      leaveAfterSave: (id, href) => {
+        // 送信中に離れていたら、移動先の画面から勝手に移さない
+        if (!registeredIdsRef.current.has(id) || isLeavingRef.current) return;
+        pushWithoutConfirm(href);
+      },
       register: (id) => {
         registeredIdsRef.current.add(id);
+        adoptGuardEntry();
 
         return () => {
           registeredIdsRef.current.delete(id);
           dirtyIdsRef.current.delete(id);
+          submittingIdsRef.current.delete(id);
           // 入力欄のある画面が無くなったら、次の画面に状態を持ち越さない
           if (registeredIdsRef.current.size === 0) {
             guardEntryRef.current = null;
@@ -147,25 +210,56 @@ export function NavigationGuardProvider({
           syncBeforeUnload();
         };
       },
-      setDirty: (id, dirty) => {
-        if (dirty) {
-          dirtyIdsRef.current.add(id);
-        } else {
-          dirtyIdsRef.current.delete(id);
-        }
+      setStatus: (id, status) => {
+        toggle(dirtyIdsRef.current, id, status.isDirty);
+        toggle(submittingIdsRef.current, id, status.isSubmitting);
 
         if (isDirty() && !guardEntryRef.current) {
-          // Next.js が履歴に持たせている状態もそのまま写す。
-          // 写さないと、この履歴に戻ったときに Next.js が画面を復元できない
-          const { state } = window.history;
-          const url = window.location.href;
-          window.history.pushState(state, "", url);
-          guardEntryRef.current = { url, state, hasOriginBelow: true };
+          addGuardEntry(true);
         }
         syncBeforeUnload();
       },
     };
-  }, [isDirty, leaveBack, pushWithoutConfirm, syncBeforeUnload]);
+  }, [
+    addGuardEntry,
+    adoptGuardEntry,
+    isDirty,
+    leaveBack,
+    openDialog,
+    pushWithoutConfirm,
+    syncBeforeUnload,
+  ]);
+
+  // 入力欄の登録（useEffect）より先に、消された目印を付け直す
+  useLayoutEffect(() => {
+    if (markOnLoad && !readGuardEntryMark()) {
+      window.history.replaceState(
+        { ...window.history.state, [GUARD_ENTRY_KEY]: markOnLoad },
+        "",
+      );
+    }
+    markOnLoad = undefined;
+  }, []);
+
+  useEffect(() => {
+    // 外部サイトなどへ離れたあと、ブラウザが画面を入力ごと復元したとき（bfcache）。
+    // 離れる前の状態が残っているため、今いる履歴に合わせて取り直す
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || registeredIdsRef.current.size === 0) return;
+
+      guardEntryRef.current = null;
+      isReturningRef.current = false;
+      isLeavingRef.current = false;
+      adoptGuardEntry();
+      if (isDirty() && !guardEntryRef.current) {
+        addGuardEntry(true);
+      }
+      syncBeforeUnload();
+    };
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [addGuardEntry, adoptGuardEntry, isDirty, syncBeforeUnload]);
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
@@ -180,10 +274,14 @@ export function NavigationGuardProvider({
         }
         event.stopImmediatePropagation();
         // 何件戻ったか分からず進み直せないため、移った先の上に履歴を足し直す
-        window.history.pushState(entry.state, "", entry.url);
         entry.hasOriginBelow = false;
+        entry.state = {
+          ...entry.state,
+          [GUARD_ENTRY_KEY]: { hasOriginBelow: false } satisfies GuardEntryMark,
+        };
+        window.history.pushState(entry.state, "", entry.url);
         isReturningRef.current = false;
-        setPendingLeave({ proceed: leaveBack });
+        openDialog(leaveBack);
         return;
       }
 
@@ -198,7 +296,7 @@ export function NavigationGuardProvider({
       if (isDirty()) {
         isReturningRef.current = true;
         window.history.go(1);
-        setPendingLeave({ proceed: leaveBack });
+        openDialog(leaveBack);
         return;
       }
 
@@ -210,21 +308,30 @@ export function NavigationGuardProvider({
     // Next.js の popstate の処理より先に受けるため capture で登録する
     window.addEventListener("popstate", handlePopState, true);
     return () => window.removeEventListener("popstate", handlePopState, true);
-  }, [isDirty, leaveBack]);
+  }, [isDirty, leaveBack, openDialog]);
+
+  // 送信は離れても止まらないため、「保存されません」とは案内しない
+  const isSubmitting = pendingLeave?.isSubmitting ?? false;
 
   return (
     <NavigationGuardContext.Provider value={contextValue}>
       {children}
       <ConfirmModal
         isOpen={pendingLeave !== null}
-        title="入力内容を破棄して移動しますか？"
-        confirmLabel="破棄して移動"
-        cancelLabel="入力を続ける"
+        title={
+          isSubmitting
+            ? "投稿の途中です。移動しますか？"
+            : "入力内容を破棄して移動しますか？"
+        }
+        confirmLabel={isSubmitting ? "移動する" : "破棄して移動"}
+        cancelLabel={isSubmitting ? "この画面で待つ" : "入力を続ける"}
         closeLabel="移動の確認を閉じる"
         onConfirm={() => pendingLeave?.proceed()}
         onClose={() => setPendingLeave(null)}
       >
-        入力した内容は保存されません。
+        {isSubmitting
+          ? "移動しても、投稿が完了することがあります。"
+          : "入力した内容は保存されません。"}
       </ConfirmModal>
     </NavigationGuardContext.Provider>
   );

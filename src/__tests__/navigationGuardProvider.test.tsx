@@ -47,10 +47,18 @@ vi.mock("next/link", () => ({
 
 const TITLE = "入力内容を破棄して移動しますか？";
 
+// 画面が無くなったあとに送信が完了した場合を試すため、最後に渡された関数を控える
+let latestLeaveAfterSave: (href: string) => void;
+
 function Form() {
   const [value, setValue] = useState("");
   const navigationGuard = useNavigationGuard();
-  useUnsavedChanges(value !== "");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const leaveAfterSave = useUnsavedChanges({
+    isDirty: value !== "",
+    isSubmitting,
+  });
+  latestLeaveAfterSave = leaveAfterSave;
 
   return (
     <>
@@ -62,14 +70,14 @@ function Form() {
       <button type="button" onClick={() => navigationGuard.back()}>
         キャンセル
       </button>
-      <button
-        type="button"
-        onClick={() => navigationGuard.pushWithoutConfirm("/event-list")}
-      >
+      <button type="button" onClick={() => leaveAfterSave("/event-list")}>
         投稿完了
       </button>
       <button type="button" onClick={() => navigationGuard.push("/event-post")}>
         投稿ボタン
+      </button>
+      <button type="button" onClick={() => setIsSubmitting(true)}>
+        送信開始
       </button>
       <GuardedLink href="/about">リンク</GuardedLink>
     </>
@@ -279,6 +287,104 @@ describe("NavigationGuardProvider", () => {
     expect(dialog()).toBeNull();
     expect(router.replace).toHaveBeenCalledWith("/event-list");
     expect(isUnloadBlocked()).toBe(false);
+  });
+
+  it("送信中に離れるときは、投稿が完了しうることを伝え、完了後に移動先から移さない", async () => {
+    const { unmount } = renderForm();
+    type("本文");
+    click("送信開始");
+
+    await pressBack();
+    expect(
+      screen.getByRole("dialog", { name: "投稿の途中です。移動しますか？" }),
+    ).toHaveTextContent("移動しても、投稿が完了することがあります。");
+    expect(screen.queryByText("入力した内容は保存されません。")).toBeNull();
+
+    click("移動する");
+    latestLeaveAfterSave("/event-list");
+    await settle();
+    expect(window.location.pathname).toBe("/event/1");
+
+    unmount();
+    latestLeaveAfterSave("/event-list");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  // 再読み込みでは変数だけが消えて履歴は残る。モジュールごと読み直して同じ状態を作る。
+  // Next.js は読み込みの完了時に history.state を書き直して目印を消すため、それも再現する。
+  describe("再読み込みしたあと", () => {
+    const reload = async (unmount: () => void) => {
+      unmount();
+      vi.resetModules();
+      const provider = await import(
+        "@/components/layouts/NavigationGuardProvider"
+      );
+      const hooks = await import("@/hooks/useNavigationGuard");
+      window.history.replaceState({ page: "post" }, "");
+
+      function ReloadedForm() {
+        const [value, setValue] = useState("");
+        hooks.useUnsavedChanges({ isDirty: value !== "", isSubmitting: false });
+        return (
+          <input
+            aria-label="入力"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        );
+      }
+      render(
+        <provider.NavigationGuardProvider>
+          <ReloadedForm />
+        </provider.NavigationGuardProvider>,
+      );
+    };
+
+    it("入力し直しても履歴を二重に足さず、破棄すると前の画面へ1回で戻る", async () => {
+      const { unmount } = renderForm();
+      type("本文");
+      const { length } = window.history;
+      await reload(unmount);
+
+      type("書き直し");
+      expect(window.history.length).toBe(length);
+      await pressBack();
+      click("破棄して移動");
+      await settle();
+
+      expect(window.location.pathname).toBe("/event/1");
+    });
+
+    it("未入力なら、確認せず1回で前の画面へ戻る", async () => {
+      const { unmount } = renderForm();
+      type("本文");
+      await reload(unmount);
+
+      await pressBack();
+
+      expect(dialog()).toBeNull();
+      expect(window.location.pathname).toBe("/event/1");
+    });
+  });
+
+  it("離れたあとにブラウザが画面を復元したら、もう一度確認を出せる状態に戻す", async () => {
+    renderForm();
+    type("本文");
+    click("キャンセル");
+    click("破棄して移動");
+    await settle();
+    expect(isUnloadBlocked()).toBe(false);
+
+    window.history.forward();
+    await settle();
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+
+    expect(isUnloadBlocked()).toBe(true);
+    await pressBack();
+    expect(dialog()).toBeInTheDocument();
   });
 
   it("入力中だけ、タブを閉じる・再読み込みでブラウザ標準の警告を出す", () => {
