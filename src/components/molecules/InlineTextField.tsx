@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { UnsavedChangesStatus } from "@/hooks/useNavigationGuard";
 import { Check, Pencil, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -18,6 +19,8 @@ type InlineTextFieldProps = {
   forceEdit?: boolean;
   /** forceEdit を消費したことを親に通知する */
   onConsumeForceEdit?: () => void;
+  /** 未保存の変更の有無・保存中かどうかが変わったことを親に通知する */
+  onStatusChange?: (status: UnsavedChangesStatus) => void;
 };
 
 export function InlineTextField({
@@ -30,6 +33,7 @@ export function InlineTextField({
   editTrigger,
   forceEdit,
   onConsumeForceEdit,
+  onStatusChange,
 }: InlineTextFieldProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(initialValue);
@@ -45,6 +49,12 @@ export function InlineTextField({
       onConsumeForceEdit?.();
     }
   }, [forceEdit, onConsumeForceEdit]);
+
+  const isDirty = isEditing && value !== initialValue;
+  useEffect(() => {
+    onStatusChange?.({ isDirty, isSubmitting: isLoading });
+  }, [isDirty, isLoading, onStatusChange]);
+
   const handleSave = async () => {
     // 空欄、または変更がない場合は何もしない（元の値に戻して閉じる）
     if (!value.trim() || value === initialValue) {

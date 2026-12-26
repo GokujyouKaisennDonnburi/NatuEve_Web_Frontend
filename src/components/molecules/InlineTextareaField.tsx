@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import type { UnsavedChangesStatus } from "@/hooks/useNavigationGuard";
 import { Check, Pencil, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -18,6 +19,8 @@ type InlineTextareaFieldProps = {
   forceEdit?: boolean;
   /** forceEdit による編集モード開始を消費したことを親に通知する */
   onConsumeForceEdit?: () => void;
+  /** 未保存の変更の有無・保存中かどうかが変わったことを親に通知する */
+  onStatusChange?: (status: UnsavedChangesStatus) => void;
 };
 
 export function InlineTextareaField({
@@ -30,6 +33,7 @@ export function InlineTextareaField({
   editTrigger,
   forceEdit,
   onConsumeForceEdit,
+  onStatusChange,
 }: InlineTextareaFieldProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(initialValue);
@@ -45,6 +49,12 @@ export function InlineTextareaField({
       onConsumeForceEdit?.();
     }
   }, [forceEdit, onConsumeForceEdit]);
+
+  const isDirty = isEditing && value !== initialValue;
+  useEffect(() => {
+    onStatusChange?.({ isDirty, isSubmitting: isLoading });
+  }, [isDirty, isLoading, onStatusChange]);
+
   const handleSave = async () => {
     // 変更がない場合は何もしない（閉じるだけ）
     if (value === initialValue) {

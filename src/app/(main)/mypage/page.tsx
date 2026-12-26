@@ -8,6 +8,10 @@ import { UserEventTabs } from "@/components/organisms/UserEventTabs";
 import { MESSAGES } from "@/constants/messages";
 import { ROUTES } from "@/constants/routes";
 import { useMyEvents } from "@/hooks/useMyEvents";
+import {
+  useNavigationGuard,
+  useUnsavedChanges,
+} from "@/hooks/useNavigationGuard";
 import { signOut } from "@/services/auth";
 import { updateMyProfile } from "@/services/user";
 import Link from "next/link";
@@ -22,6 +26,13 @@ export default function MyPage() {
   // （フラグを戻すと session クリアにより profile が null になり、
   // 遷移完了前に「サインインし直してください」が一瞬表示されるため）。
   const [isSigningOut, setIsSigningOut] = useState(false);
+  // 名前・自己紹介の編集中に離れるとき、確認ダイアログを出す（#544）
+  const navigationGuard = useNavigationGuard();
+  const [editStatus, setEditStatus] = useState({
+    isDirty: false,
+    isSubmitting: false,
+  });
+  useUnsavedChanges(editStatus);
   const {
     user: profile,
     isUserLoading,
@@ -142,7 +153,7 @@ export default function MyPage() {
     // 万一遷移が失敗したときに操作不能なデッドエンドを避けるため、
     // フルリロードによる遷移へフォールバックする
     try {
-      router.replace(ROUTES.EVENT_LIST);
+      navigationGuard.replaceWithoutConfirm(ROUTES.EVENT_LIST);
     } catch (error) {
       console.error("Navigation after sign-out failed", error);
       window.location.href = ROUTES.EVENT_LIST;
@@ -158,7 +169,10 @@ export default function MyPage() {
           マイページ
         </h1>
 
-        <SignOutButton onClick={handleSignOut} disabled={isSigningOut} />
+        <SignOutButton
+          onClick={() => navigationGuard.confirm(() => void handleSignOut())}
+          disabled={isSigningOut}
+        />
       </div>
 
       <ProfileHeader
@@ -170,6 +184,7 @@ export default function MyPage() {
         onUpdateName={handleUpdateName}
         onUpdateDescription={handleUpdateDescription}
         isSigningOut={isSigningOut}
+        onEditStatusChange={setEditStatus}
       />
 
       <section>
