@@ -201,6 +201,7 @@ export function NavigationGuardProvider({
         confirmLeave(() => pushWithoutConfirm(href));
       },
       back: () => confirmLeave(leaveBack),
+      confirm: confirmLeave,
       pushWithoutConfirm,
       replaceWithoutConfirm,
       leaveAfterSave: (id, href) => {
@@ -347,7 +348,10 @@ export function NavigationGuardProvider({
         confirmLabel={isSubmitting ? "移動する" : "破棄して移動"}
         cancelLabel={isSubmitting ? "この画面で待つ" : "入力を続ける"}
         closeLabel="移動の確認を閉じる"
-        onConfirm={() => pendingLeave?.proceed()}
+        onConfirm={() => {
+          setPendingLeave(null);
+          pendingLeave?.proceed();
+        }}
         onClose={() => setPendingLeave(null)}
       >
         {isSubmitting
