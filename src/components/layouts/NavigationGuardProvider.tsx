@@ -234,6 +234,10 @@ export function NavigationGuardProvider({
         toggle(submittingIdsRef.current, id, status.isSubmitting);
         setIsSubmitting(submittingIdsRef.current.size > 0);
 
+        // 確認を出している間に保存が終わったら、失う入力が無いため確認も閉じる
+        if (dirtyIdsRef.current.size === 0) {
+          setPendingLeave(null);
+        }
         if (isDirty() && !guardEntryRef.current) {
           addGuardEntry();
         }

@@ -6,8 +6,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stubMatchMedia } from "@/__tests__/matchMediaStub";
 import MyPage from "@/app/(main)/mypage/page";
 import { NavigationGuardProvider } from "@/components/layouts/NavigationGuardProvider";
 import { ProfileHeaderExample } from "@/components/organisms/guideline/fieldExamples/ProfileHeaderExample";
@@ -61,7 +62,18 @@ vi.mock("@/components/layouts/AuthProvider", () => ({
 }));
 vi.mock("@/hooks/useMyEvents", () => ({
   useMyEvents: () => ({
-    events: [],
+    events: [
+      {
+        id: "event-1",
+        title: "観察会",
+        eventDate: "2026-12-01T00:00:00Z",
+        location: "東京都",
+        tags: [],
+        hostName: "主催者",
+        profileId: "profile-1",
+        status: "open",
+      },
+    ],
     counts: undefined,
     isLoading: false,
     error: null,
@@ -103,7 +115,12 @@ const editName = (value: string) => {
   });
 };
 
+// イベントカードが画面幅を見るため matchMedia を差し替える（テスト後に戻す）
+let restoreMatchMedia: () => void;
+afterEach(() => restoreMatchMedia());
+
 beforeEach(() => {
+  restoreMatchMedia = stubMatchMedia();
   vi.clearAllMocks();
   window.history.pushState(null, "", "/event-list");
   window.history.pushState(null, "", "/mypage");
@@ -133,6 +150,40 @@ describe("マイページの編集中に離れるとき", () => {
     fireEvent.click(screen.getByRole("link", { name: "前の画面にもどる" }));
 
     expect(dialog()).toBeInTheDocument();
+  });
+
+  it("イベントカードのリンクでも確認する", () => {
+    renderMyPage();
+    editName("田中 太郎");
+
+    const cardLink = screen
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === "/event/event-1");
+    fireEvent.click(cardLink as HTMLElement);
+
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it("保存中に離れようとして確認が出ている間に保存が終わったら、確認を閉じる", async () => {
+    let finishSave = () => {};
+    vi.mocked(updateMyProfile).mockReturnValue(
+      new Promise((resolve) => {
+        finishSave = () => resolve({ ...profile, displayName: "田中 太郎" });
+      }),
+    );
+    renderMyPage();
+    editName("田中 太郎");
+    click("保存する");
+    await pressBack();
+    expect(
+      screen.getByRole("dialog", { name: "送信の途中です。移動しますか？" }),
+    ).toBeInTheDocument();
+
+    finishSave();
+    await settle();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.location.pathname).toBe("/mypage");
   });
 
   it("サインアウトでも確認し、「入力を続ける」ならサインアウトしない", () => {
