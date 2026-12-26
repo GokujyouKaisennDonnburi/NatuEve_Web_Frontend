@@ -28,7 +28,8 @@ export function Pagination({
   if (totalPages <= 1) return null;
 
   const handlePageChange = (page: number) => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // 動きは html の scroll-behavior に任せる（動きを減らす設定のときは一瞬で移動する）
+    window.scrollTo({ top: 0 });
     onPageChange(page);
   };
 

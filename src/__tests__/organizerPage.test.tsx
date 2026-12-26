@@ -32,11 +32,11 @@ describe("主催者の方へ（#528）", () => {
     expect(metadata.robots).toBeUndefined();
   });
 
-  it("イベント一覧のヒーローの「主催者向けの説明を見る」がこのページを指す", () => {
+  it("イベント一覧のヒーローの「説明を読む（主催者向け）」がこのページを指す", () => {
     const slide = EVENT_LIST_HERO_SLIDES.find(({ id }) => id === "organizer");
 
-    expect(slide?.secondaryLinks[0]).toEqual({
-      label: "主催者向けの説明を見る →",
+    expect(slide?.secondaryLinks[0]).toMatchObject({
+      ariaLabel: "説明を読む（主催者向け）",
       href: "/for-organizers",
     });
   });

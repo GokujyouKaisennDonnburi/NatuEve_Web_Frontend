@@ -5,17 +5,17 @@ import { getSiteHeaderHeight } from "@/utils/scroll";
 import { ArrowUp } from "lucide-react";
 import type { RefObject } from "react";
 
-// 戻った先の見出しの上端と、ヘッダーの下端との間に空ける余白(px)
+// 戻った先の検索の行の上端と、ヘッダーの下端との間に空ける余白(px)
 const LANDING_GAP = 16;
 
 type BackToSearchButtonProps = {
-  // 戻り先の見出し。フォーカスを受け取れるよう tabIndex={-1} を付けておく
+  // 戻り先の検索の行。フォーカスを受け取れるよう tabIndex={-1} を付けておく
   targetRef: RefObject<HTMLElement | null>;
   // 出すかどうか。useBackToSearchVisibility の結果を渡す
   visible: boolean;
 };
 
-// イベント一覧を下まで見た人が、検索条件を変えるために見出し「イベントを探す」へ戻るための、
+// イベント一覧を下まで見た人が、検索条件を変えるために検索の行へ戻るための、
 // 画面右下に固定したボタン。
 // 隠すときは位置を動かさず opacity と pointer-events だけを切り替える。
 // display や visibility では隠さず、隠れている間も Tab で到達でき、フォーカスが来たら表示する。
@@ -40,10 +40,10 @@ export function BackToSearchButton({
     ).matches;
     window.scrollTo({
       top: Math.max(0, top),
-      // html に scroll-behavior: smooth を指定しているため、"auto" ではなく "instant" で一瞬で移動させる
+      // html の scroll-behavior に左右されないよう、"auto" ではなく "instant" を明示して一瞬で移動させる
       behavior: prefersReducedMotion ? "instant" : "smooth",
     });
-    // 読み上げとキーボードの位置も見出しへ戻す。スクロールは上の scrollTo に任せる
+    // 読み上げとキーボードの位置も検索の行へ戻す。スクロールは上の scrollTo に任せる
     target.focus({ preventScroll: true });
   };
 

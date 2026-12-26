@@ -35,10 +35,11 @@ export function SearchBar({
 
   return (
     // 高さは globals.css の --search-bar-height が単一のソース。
-    // TSX のクラスと二重管理しないため直接の数値指定はしない
+    // TSX のクラスと二重管理しないため直接の数値指定はしない。
+    // 入力欄自体の枠は消しているため、フォーカスの枠はピル側に出す
     <div
       className={cn(
-        "flex items-center h-(--search-bar-height) w-full bg-white border border-[#E3E8DF] shadow-[0px_1px_2px_rgba(39,46,36,0.05)] rounded-full",
+        "flex items-center h-(--search-bar-height) w-full bg-white border border-[#E3E8DF] shadow-[0_6px_18px_rgba(60,90,60,0.14)] rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#5F8530]",
         className,
       )}
     >
@@ -60,7 +61,7 @@ export function SearchBar({
           // w-auto で ui/input の w-full を打ち消さないと absolute 時に
           // right-[10px] が無視され、テキストボックスがピルの右端まで
           // 広がりすぎてネイティブのクリアボタン(×)が枠に食い込むための余白
-          className="absolute left-[47px] right-[10px] w-auto top-1/2 -translate-y-1/2 h-[23px] border-0 bg-transparent p-0 text-[15px] leading-[22px] text-[#757575] placeholder:text-[#757575] shadow-none focus-visible:ring-0 [&::-webkit-search-decoration]:hidden"
+          className="absolute left-[47px] right-[10px] w-auto top-1/2 -translate-y-1/2 h-[23px] text-ellipsis border-0 bg-transparent p-0 text-[15px] leading-[22px] text-[#757575] placeholder:text-[#757575] shadow-none focus-visible:ring-0 [&::-webkit-search-decoration]:hidden"
           autoComplete="off"
         />
       </div>
