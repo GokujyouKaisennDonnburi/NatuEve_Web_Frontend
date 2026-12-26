@@ -330,6 +330,8 @@ describe("NavigationGuardProvider", () => {
 
     fireEvent.keyDown(window, { key: "Tab" });
     expect(leaveButton).toHaveFocus();
+    // 端でないときは止めず、ブラウザの通常の移動に任せる（止められていなければ true が返る）
+    expect(fireEvent.keyDown(window, { key: "Tab" })).toBe(true);
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
     expect(stayButton).toHaveFocus();
     fireEvent.keyDown(window, { key: "Tab" });
