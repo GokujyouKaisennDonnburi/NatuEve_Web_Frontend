@@ -82,6 +82,8 @@ export function NavigationGuardProvider({
   const guardEntryRef = useRef<GuardEntry | null>(null);
   // 「戻る」を受け止めたあと、足した履歴へ進み直している間 true
   const isReturningRef = useRef(false);
+  // 足した履歴を1つ戻って取り除いたあとに行う処理
+  const afterRemoveEntryRef = useRef<(() => void) | null>(null);
   // 離れることが決まってから、画面が切り替わるまでの間 true
   const isLeavingRef = useRef(false);
 
@@ -167,6 +169,21 @@ export function NavigationGuardProvider({
     [router, startLeaving],
   );
 
+  const replaceWithoutConfirm = useCallback(
+    (href: string) => {
+      if (isLeavingRef.current) return;
+      if (!guardEntryRef.current?.hasOriginBelow) {
+        router.replace(href);
+        return;
+      }
+      // 足した履歴だけでなく元の投稿画面も残さないよう、1つ戻ってから置き換える
+      startLeaving();
+      afterRemoveEntryRef.current = () => router.replace(href);
+      window.history.back();
+    },
+    [router, startLeaving],
+  );
+
   const contextValue = useMemo<NavigationGuardContextValue>(() => {
     const confirmLeave = (proceed: () => void) => {
       if (isDirty()) {
@@ -185,6 +202,7 @@ export function NavigationGuardProvider({
       },
       back: () => confirmLeave(leaveBack),
       pushWithoutConfirm,
+      replaceWithoutConfirm,
       leaveAfterSave: (id, href) => {
         // 送信中に離れていたら、移動先の画面から勝手に移さない
         if (!registeredIdsRef.current.has(id) || isLeavingRef.current) return;
@@ -204,6 +222,7 @@ export function NavigationGuardProvider({
             guardEntryRef.current = null;
             isReturningRef.current = false;
             isLeavingRef.current = false;
+            afterRemoveEntryRef.current = null;
             setPendingLeave(null);
           }
           syncBeforeUnload();
@@ -226,6 +245,7 @@ export function NavigationGuardProvider({
     isDirty,
     leaveBack,
     pushWithoutConfirm,
+    replaceWithoutConfirm,
     syncBeforeUnload,
   ]);
 
@@ -252,6 +272,12 @@ export function NavigationGuardProvider({
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
       const entry = guardEntryRef.current;
+      if (afterRemoveEntryRef.current) {
+        event.stopImmediatePropagation();
+        afterRemoveEntryRef.current();
+        afterRemoveEntryRef.current = null;
+        return;
+      }
       if (isLeavingRef.current) return;
       if (!entry) {
         // 投稿画面を開いたまま「進む」で、前に足した履歴へ移ったときは引き継ぐ
@@ -300,7 +326,8 @@ export function NavigationGuardProvider({
       window.history.back();
     };
 
-    // Next.js の popstate の処理より先に受けるため capture で登録する
+    // Next.js の popstate の処理より先に受けるため capture で登録する。
+    // window 自身が対象のイベントでも、登録順によらず capture が先に呼ばれる（DOM 仕様）
     window.addEventListener("popstate", handlePopState, true);
     return () => window.removeEventListener("popstate", handlePopState, true);
   }, [adoptGuardEntry, isDirty, leaveBack]);
@@ -308,12 +335,13 @@ export function NavigationGuardProvider({
   return (
     <NavigationGuardContext.Provider value={contextValue}>
       {children}
-      {/* 送信は離れても止まらないため、送信中は「保存されません」と案内しない */}
+      {/* 送信は離れても止まらないため、送信中は「保存されません」と案内しない。
+          送信中でも移動は選べるようにするため、ConfirmModal の isSubmitting（操作を止める）は使わない */}
       <ConfirmModal
         isOpen={pendingLeave !== null}
         title={
           isSubmitting
-            ? "投稿の途中です。移動しますか？"
+            ? "送信の途中です。移動しますか？"
             : "入力内容を破棄して移動しますか？"
         }
         confirmLabel={isSubmitting ? "移動する" : "破棄して移動"}
@@ -323,7 +351,7 @@ export function NavigationGuardProvider({
         onClose={() => setPendingLeave(null)}
       >
         {isSubmitting
-          ? "移動しても、投稿が完了することがあります。"
+          ? "移動しても、送信が完了することがあります。"
           : "入力した内容は保存されません。"}
       </ConfirmModal>
     </NavigationGuardContext.Provider>

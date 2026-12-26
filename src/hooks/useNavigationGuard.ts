@@ -20,6 +20,8 @@ export type NavigationGuard = {
   back: () => void;
   // 確認せずに遷移する（サインインが切れたときなど、とどまれないとき）
   pushWithoutConfirm: (href: string) => void;
+  // 確認せずに、今の画面を履歴に残さず遷移する
+  replaceWithoutConfirm: (href: string) => void;
 };
 
 type UnsavedChangesStatus = {
@@ -49,6 +51,7 @@ export function useNavigationGuard(): NavigationGuard {
         push: (href) => router.push(href),
         back: () => router.back(),
         pushWithoutConfirm: (href) => router.push(href),
+        replaceWithoutConfirm: (href) => router.replace(href),
       },
     [guard, router],
   );

@@ -82,6 +82,12 @@ function Form() {
       <button type="button" onClick={() => setIsSubmitting(false)}>
         送信失敗
       </button>
+      <button
+        type="button"
+        onClick={() => navigationGuard.replaceWithoutConfirm("/signin")}
+      >
+        サインイン切れ
+      </button>
       <GuardedLink href="/about">リンク</GuardedLink>
     </>
   );
@@ -295,15 +301,54 @@ describe("NavigationGuardProvider", () => {
     expect(isUnloadBlocked()).toBe(false);
   });
 
-  it("送信中に離れるときは、投稿が完了しうることを伝え、完了後に移動先から移さない", async () => {
+  it("履歴に残さず遷移するときは、足した履歴を取り除いてから今の画面を置き換える", async () => {
+    renderForm();
+    type("本文");
+    router.replace.mockImplementation((href: string) =>
+      window.history.replaceState(null, "", href),
+    );
+
+    click("サインイン切れ");
+    await settle();
+    router.replace.mockReset();
+
+    expect(dialog()).toBeNull();
+    expect(window.location.pathname).toBe("/signin");
+    await pressBack();
+    expect(window.location.pathname).toBe("/event/1");
+  });
+
+  it("ダイアログの中でフォーカスを循環させ、閉じたら元の要素へ戻す", () => {
+    renderForm();
+    type("本文");
+    const cancelButton = screen.getByRole("button", { name: "キャンセル" });
+    cancelButton.focus();
+    click("キャンセル");
+    const leaveButton = screen.getByRole("button", { name: "破棄して移動" });
+    const stayButton = screen.getByRole("button", { name: "入力を続ける" });
+    expect(dialog()).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(leaveButton).toHaveFocus();
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(stayButton).toHaveFocus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(leaveButton).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(dialog()).toBeNull();
+    expect(cancelButton).toHaveFocus();
+  });
+
+  it("送信中に離れるときは、送信が完了しうることを伝え、完了後に移動先から移さない", async () => {
     const { unmount } = renderForm();
     type("本文");
     click("送信開始");
 
     await pressBack();
     expect(
-      screen.getByRole("dialog", { name: "投稿の途中です。移動しますか？" }),
-    ).toHaveTextContent("移動しても、投稿が完了することがあります。");
+      screen.getByRole("dialog", { name: "送信の途中です。移動しますか？" }),
+    ).toHaveTextContent("移動しても、送信が完了することがあります。");
     expect(screen.queryByText("入力した内容は保存されません。")).toBeNull();
 
     click("移動する");

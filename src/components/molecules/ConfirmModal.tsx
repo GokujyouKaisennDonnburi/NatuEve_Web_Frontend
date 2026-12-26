@@ -54,11 +54,15 @@ export function ConfirmModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-
+    const previousFocus = document.activeElement;
     dialogRef.current?.focus();
+
+    // 閉じたあと、キーボードの操作を元の位置から続けられるようにする
+    return () => {
+      if (previousFocus instanceof HTMLElement) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -67,6 +71,24 @@ export function ConfirmModal({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         handleClose();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+
+      // 背景の要素へフォーカスが移らないよう、モーダルの中で循環させる
+      const buttons = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          "button:not(:disabled)",
+        ),
+      );
+      const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
+      const next = event.shiftKey ? buttons.at(-1) : buttons[0];
+      const active = document.activeElement;
+      const isInside =
+        active !== dialogRef.current && dialogRef.current.contains(active);
+      if (!isInside || active === edge) {
+        event.preventDefault();
+        (next ?? dialogRef.current).focus();
       }
     };
 

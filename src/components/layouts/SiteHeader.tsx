@@ -1,6 +1,7 @@
 "use client";
 
 import natuEveLogo from "@/assets/images/NatuEve_logo.png";
+// このヘッダーの Link は、すべて入力中の確認が付いた GuardedLink（#543）
 import { GuardedLink as Link } from "@/components/atoms/GuardedLink";
 import {
   useAuthContext,

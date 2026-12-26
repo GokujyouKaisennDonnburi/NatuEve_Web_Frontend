@@ -10,10 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ReportPostPage from "@/app/(main)/report-post/page";
 import { NavigationGuardProvider } from "@/components/layouts/NavigationGuardProvider";
-import {
-  type EventPostFormState,
-  useEventPostForm,
-} from "@/hooks/useEventPostForm";
+import { useEventPostForm } from "@/hooks/useEventPostForm";
 
 vi.mock("next/navigation", () => {
   const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
@@ -48,25 +45,29 @@ beforeEach(() => {
 describe("投稿画面で入力中とみなす条件", () => {
   const file = new File(["a"], "a.png", { type: "image/png" });
 
-  it.each<[keyof EventPostFormState, Partial<EventPostFormState>]>([
-    ["eventName", { eventName: "観察会" }],
-    ["capacity", { capacity: "10" }],
-    ["eventImage", { eventImage: file }],
-    ["eventDocuments", { eventDocuments: [file] }],
+  type SetField = ReturnType<typeof useEventPostForm>["setField"];
+
+  it.each<[string, (setField: SetField) => void]>([
+    ["タイトル", (setField) => setField("eventName", "観察会")],
+    ["定員", (setField) => setField("capacity", "10")],
+    ["画像", (setField) => setField("eventImage", file)],
+    ["PDF", (setField) => setField("eventDocuments", [file])],
     [
-      "feeCategoryGroups",
-      { feeCategoryGroups: [{ category: "大人", amount: "" }] },
+      "参加費用",
+      (setField) =>
+        setField("feeCategoryGroups", [{ category: "大人", amount: "" }]),
     ],
     [
-      "requiredItems",
-      { requiredItems: [{ itemName: "帽子", isRequired: false }] },
+      "持ち物",
+      (setField) =>
+        setField("requiredItems", [{ itemName: "帽子", isRequired: false }]),
     ],
-    ["tags", { tags: [{ id: "1", name: "野鳥" }] }],
-  ])("イベント投稿: %s の入力があれば入力中とみなす", (key, value) => {
+    ["タグ", (setField) => setField("tags", [{ id: "1", name: "野鳥" }])],
+  ])("イベント投稿: %sの入力があれば入力中とみなす", (_, input) => {
     const { result } = renderHook(() => useEventPostForm(), { wrapper });
     expect(isGuarded()).toBe(false);
 
-    act(() => result.current.setField(key, value[key] as never));
+    act(() => input(result.current.setField));
 
     expect(isGuarded()).toBe(true);
   });

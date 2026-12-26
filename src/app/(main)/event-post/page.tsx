@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 
 import { PillButton } from "@/components/atoms/PillButton";
@@ -28,7 +27,6 @@ import { preventImplicitSubmit } from "@/utils/form";
 // イベント投稿ページ。認証ガードと画面の骨組みを持ち、
 // 入力/プレビューの切り替えとフォーム状態の共有を行う。
 export default function EventPostPage() {
-  const router = useRouter();
   const navigationGuard = useNavigationGuard();
   // リダイレクト判定に必要なのは認証状態だけなので、
   // プロフィール取得を待たない isSessionLoading を使う。
@@ -53,9 +51,9 @@ export default function EventPostPage() {
   // 認証状態がロードされ、かつ未認証の場合はサインインページにリダイレクト
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
-      router.replace(ROUTES.SIGNIN);
+      navigationGuard.replaceWithoutConfirm(ROUTES.SIGNIN);
     }
-  }, [isAuthLoading, isAuthenticated, router]);
+  }, [isAuthLoading, isAuthenticated, navigationGuard]);
 
   const hasPdf = formState.eventDocuments.length > 0;
 

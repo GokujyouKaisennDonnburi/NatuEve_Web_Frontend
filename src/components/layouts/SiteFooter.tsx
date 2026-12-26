@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { GuardedLink as Link } from "@/components/atoms/GuardedLink";
+import { GuardedLink } from "@/components/atoms/GuardedLink";
 import { APP_NAME, SOCIAL_LINKS } from "@/constants/config";
 import { NAVIGATION_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
@@ -15,7 +15,7 @@ export function SiteFooter() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-6 lg:gap-8">
           {/* サイト名 */}
           <div className="col-span-2 flex flex-col gap-2">
-            <Link
+            <GuardedLink
               href={ROUTES.HOME}
               className="-m-1 inline-flex items-center gap-2 rounded-md p-1 transition-colors duration-200 hover:bg-[#F2F7E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
@@ -27,7 +27,7 @@ export function SiteFooter() {
                   by NatuPortal
                 </span>
               </div>
-            </Link>
+            </GuardedLink>
             {/* キャッチコピー */}
             <p className="text-[13px] leading-relaxed text-slate-600">
               散らばっていた自然観察イベントを一箇所に。
@@ -60,20 +60,20 @@ export function SiteFooter() {
             <p className="text-xs font-semibold text-slate-900">さがす</p>
             <ul className="space-y-1">
               <li>
-                <Link
+                <GuardedLink
                   href={ROUTES.EVENT_LIST}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   {NAVIGATION_LABELS.EVENT_LIST}
-                </Link>
+                </GuardedLink>
               </li>
               <li>
-                <Link
+                <GuardedLink
                   href={ROUTES.GUIDE_SMARTPHONE}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   ホーム画面に追加
-                </Link>
+                </GuardedLink>
               </li>
             </ul>
           </div>
@@ -83,20 +83,20 @@ export function SiteFooter() {
             <p className="text-xs font-semibold text-slate-900">主催者の方へ</p>
             <ul className="space-y-1">
               <li>
-                <Link
+                <GuardedLink
                   href={ROUTES.EVENT_POST}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   イベントを投稿する
-                </Link>
+                </GuardedLink>
               </li>
               <li>
-                <Link
+                <GuardedLink
                   href={ROUTES.GUIDELINE}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   ガイドライン
-                </Link>
+                </GuardedLink>
               </li>
             </ul>
           </div>
@@ -106,17 +106,20 @@ export function SiteFooter() {
             <p className="text-xs font-semibold text-slate-900">質問</p>
             <ul className="space-y-1">
               <li>
-                <Link
+                <GuardedLink
                   href={ROUTES.COMING_SOON}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   よくある質問
-                </Link>
+                </GuardedLink>
               </li>
               <li>
-                <Link href={ROUTES.CONTACT} className={FOOTER_LINK_CLASS_NAME}>
+                <GuardedLink
+                  href={ROUTES.CONTACT}
+                  className={FOOTER_LINK_CLASS_NAME}
+                >
                   お問い合わせ
-                </Link>
+                </GuardedLink>
               </li>
             </ul>
           </div>
@@ -126,20 +129,20 @@ export function SiteFooter() {
             <p className="text-xs font-semibold text-slate-900">運営</p>
             <ul className="space-y-1">
               <li>
-                <Link
+                <GuardedLink
                   href={ROUTES.COMING_SOON}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   なちゅぽーたるへ
-                </Link>
+                </GuardedLink>
               </li>
               <li>
-                <Link
+                <GuardedLink
                   href={ROUTES.COMING_SOON}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   運営団体について
-                </Link>
+                </GuardedLink>
               </li>
             </ul>
           </div>
