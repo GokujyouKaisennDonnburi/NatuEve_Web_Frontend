@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { ComponentPropsWithoutRef } from "react";
+import { type ComponentPropsWithoutRef, useContext } from "react";
 
-import { useNavigationGuard } from "@/hooks/useNavigationGuard";
+import { NavigationGuardContext } from "@/hooks/useNavigationGuard";
 
 type GuardedLinkProps = Omit<
   ComponentPropsWithoutRef<typeof Link>,
@@ -15,18 +15,20 @@ type GuardedLinkProps = Omit<
 // 入力中に押されたとき、確認してから遷移する Link（#543）。
 // 新しいタブで開く操作では onNavigate が呼ばれないため、確認は出ない。
 export function GuardedLink({ href, ...props }: Readonly<GuardedLinkProps>) {
-  const navigationGuard = useNavigationGuard();
+  const navigationGuard = useContext(NavigationGuardContext);
 
   return (
     <Link
       {...props}
       href={href}
-      onNavigate={(event) => {
-        if (!navigationGuard.isActive()) return;
+      {...(navigationGuard && {
+        onNavigate: (event: { preventDefault: () => void }) => {
+          if (!navigationGuard.isActive()) return;
 
-        event.preventDefault();
-        navigationGuard.push(href);
-      }}
+          event.preventDefault();
+          navigationGuard.push(href);
+        },
+      })}
     />
   );
 }

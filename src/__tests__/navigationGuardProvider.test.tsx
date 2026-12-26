@@ -79,6 +79,9 @@ function Form() {
       <button type="button" onClick={() => setIsSubmitting(true)}>
         送信開始
       </button>
+      <button type="button" onClick={() => setIsSubmitting(false)}>
+        送信失敗
+      </button>
       <GuardedLink href="/about">リンク</GuardedLink>
     </>
   );
@@ -204,14 +207,15 @@ describe("NavigationGuardProvider", () => {
   });
 
   it("投稿画面を直接開いて戻り先が無いときは、破棄するとイベント一覧へ移る", () => {
+    const lengthSpy = vi.spyOn(window.history, "length", "get");
+    // 投稿画面の履歴1件に、確認のための履歴を足した状態
+    lengthSpy.mockReturnValue(2);
     renderForm();
     type("本文");
-    const lengthSpy = vi.spyOn(window.history, "length", "get");
-    lengthSpy.mockReturnValue(2);
+    lengthSpy.mockRestore();
 
     click("キャンセル");
     click("破棄して移動");
-    lengthSpy.mockRestore();
 
     expect(router.replace).toHaveBeenCalledWith("/event-list");
   });
@@ -311,61 +315,67 @@ describe("NavigationGuardProvider", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  // 再読み込みでは変数だけが消えて履歴は残る。モジュールごと読み直して同じ状態を作る。
-  // Next.js は読み込みの完了時に history.state を書き直して目印を消すため、それも再現する。
-  describe("再読み込みしたあと", () => {
-    const reload = async (unmount: () => void) => {
-      unmount();
-      vi.resetModules();
-      const provider = await import(
-        "@/components/layouts/NavigationGuardProvider"
-      );
-      const hooks = await import("@/hooks/useNavigationGuard");
-      window.history.replaceState({ page: "post" }, "");
+  it("確認を出している間に送信が失敗したら、入力が消えることを伝える文言に変える", () => {
+    renderForm();
+    type("本文");
+    click("送信開始");
+    click("キャンセル");
 
-      function ReloadedForm() {
-        const [value, setValue] = useState("");
-        hooks.useUnsavedChanges({ isDirty: value !== "", isSubmitting: false });
-        return (
-          <input
-            aria-label="入力"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          />
-        );
-      }
-      render(
-        <provider.NavigationGuardProvider>
-          <ReloadedForm />
-        </provider.NavigationGuardProvider>,
-      );
-    };
+    click("送信失敗");
 
-    it("入力し直しても履歴を二重に足さず、破棄すると前の画面へ1回で戻る", async () => {
-      const { unmount } = renderForm();
-      type("本文");
-      const { length } = window.history;
-      await reload(unmount);
+    expect(dialog()).toHaveTextContent("入力した内容は保存されません。");
+  });
 
-      type("書き直し");
-      expect(window.history.length).toBe(length);
-      await pressBack();
-      click("破棄して移動");
-      await settle();
+  // 再読み込みすると変数は消えるが、履歴と history.state は残る。画面を作り直して同じ状態にする
+  it("再読み込みのあとに入力し直しても履歴を二重に足さず、破棄すると前の画面へ1回で戻る", async () => {
+    const { unmount } = renderForm();
+    type("本文");
+    const { length } = window.history;
+    unmount();
+    renderForm();
 
-      expect(window.location.pathname).toBe("/event/1");
-    });
+    type("書き直し");
+    expect(window.history.length).toBe(length);
+    await pressBack();
+    click("破棄して移動");
+    await settle();
 
-    it("未入力なら、確認せず1回で前の画面へ戻る", async () => {
-      const { unmount } = renderForm();
-      type("本文");
-      await reload(unmount);
+    expect(window.location.pathname).toBe("/event/1");
+  });
 
-      await pressBack();
+  it("再読み込みのあとに未入力なら、確認せず1回で前の画面へ戻る", async () => {
+    const { unmount } = renderForm();
+    type("本文");
+    unmount();
+    renderForm();
 
-      expect(dialog()).toBeNull();
-      expect(window.location.pathname).toBe("/event/1");
-    });
+    await pressBack();
+
+    expect(dialog()).toBeNull();
+    expect(window.location.pathname).toBe("/event/1");
+  });
+
+  it("破棄したあとに「進む」で足した履歴まで戻っても、もう一度確認して離れられる", async () => {
+    const { unmount } = renderForm();
+    type("本文");
+    await pressBack();
+    click("破棄して移動");
+    await settle();
+    unmount();
+
+    // 1回目の「進む」で空の投稿画面、2回目で前に足した履歴へ移る
+    window.history.forward();
+    await settle();
+    renderForm();
+    window.history.forward();
+    await settle();
+    type("書き直し");
+    click("キャンセル");
+    expect(dialog()).toBeInTheDocument();
+    click("破棄して移動");
+    await settle();
+
+    expect(window.location.pathname).toBe("/event/1");
   });
 
   it("離れたあとにブラウザが画面を復元したら、もう一度確認を出せる状態に戻す", async () => {
