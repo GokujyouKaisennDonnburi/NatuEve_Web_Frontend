@@ -316,6 +316,9 @@ describe("useEventList", () => {
 
     it("取り直しに失敗し続けても、エラーにせず表示中の内容を残す", async () => {
       vi.useFakeTimers();
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
       try {
         mockFetchEventList.mockRejectedValue(new Error("Status: 503"));
         const { result } = renderHook(() =>
@@ -327,7 +330,10 @@ describe("useEventList", () => {
         expect(result.current.events[0].id).toBe("server");
         expect(result.current.error).toBeNull();
         expect(result.current.loading).toBe(false);
+        // 再試行のたびではなく、最後に 1 回だけ記録する
+        expect(consoleError).toHaveBeenCalledTimes(1);
       } finally {
+        consoleError.mockRestore();
         vi.useRealTimers();
       }
     });
