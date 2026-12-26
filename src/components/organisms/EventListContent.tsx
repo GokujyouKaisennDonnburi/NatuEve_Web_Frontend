@@ -1,7 +1,6 @@
 "use client";
 
 import { BackToSearchButton } from "@/components/atoms/BackToSearchButton";
-import { Loading } from "@/components/atoms/Loading";
 import { Pagination } from "@/components/molecules/Pagination";
 import { EventListHero } from "@/components/organisms/event-list/EventListHero";
 import { EventListControls } from "@/components/organisms/EventListControls";
@@ -195,10 +194,11 @@ export function EventListContent({
             <h1 className="w-full text-[26px] font-bold leading-[38px] text-[#315E26] sm:w-auto sm:text-[30px] sm:leading-[42px] desktop:text-[32px] desktop:leading-[46px]">
               {EVENT_LIST_HEADING}
             </h1>
-            {/* 読み込み中や取得の失敗で表示できる内容がないときは、「0件」と誤って伝えないよう件数を出さない */}
-            {!((loading || error) && events.length === 0) && (
+            {/* 読み込み中は件数の代わりに「読み込み中...」を出す。
+              取得の失敗で表示できる内容がないときは、「0件」と誤って伝えないよう何も出さない */}
+            {(loading || !error || events.length > 0) && (
               <p className="text-base font-bold leading-[22px] text-[#3A4237] desktop:text-lg desktop:leading-[22px]">
-                {totalCount}件
+                {loading ? "読み込み中..." : `${totalCount}件`}
               </p>
             )}
             <p className="text-sm leading-[22px] text-[#4F584B] desktop:hidden">
@@ -206,13 +206,6 @@ export function EventListContent({
               {selectedSortLabel}
             </p>
           </div>
-
-          {/* Loading indicator */}
-          {loading && (
-            <div className="mb-4">
-              <Loading label="イベントを読み込み中..." />
-            </div>
-          )}
 
           {/* Error message */}
           {error && (
