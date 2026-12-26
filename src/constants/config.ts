@@ -1,3 +1,5 @@
+import type { EventListSort } from "@/types/event";
+
 export const APP_NAME = "なちゅいべ";
 // manifest.ts と layout.tsx の themeColor に使用。globals.css の --surface-strong と同じ値にし、変更時は同期する。
 export const THEME_COLOR = "#ffffff";
@@ -90,6 +92,10 @@ export const MAX_CONTACT_MESSAGE_LENGTH = 2000;
 // 同じ判定にそろえる。
 export const CURRENT_SECTION_BAND_TOP_PX = 96;
 export const CURRENT_SECTION_BAND_BOTTOM_PERCENT = 30;
+
+// イベント一覧（/event-list）の 1 ページの件数と、最初の並び順。サーバーでの描画とブラウザでの取得で共有する。
+export const EVENT_LIST_PAGE_SIZE = 15;
+export const EVENT_LIST_DEFAULT_SORT: EventListSort = "event_date";
 
 // マイページ・プロフィールのイベント一覧取得の1ページあたりの件数。
 // バックエンドのページネーション上限（NatuEve_API internal/service/event_query.go の

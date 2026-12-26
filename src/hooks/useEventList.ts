@@ -1,15 +1,18 @@
 "use client";
 
-import type { EventItem } from "@/types/event";
 import { fetchEventList } from "@/services/event";
-import type { EventListStatus } from "@/types/event";
-import { resolveEventStatus } from "@/utils/eventStatus";
+import type { EventItem, EventListSort, EventListStatus } from "@/types/event";
+import {
+  type EventListView,
+  getEventListOrder,
+  toEventListView,
+} from "@/utils/eventListView";
 import { buildLocationFilters } from "@/utils/regionFilterState";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type UseEventListParams = {
   currentPage: number;
-  sortBy: "created_at" | "event_date";
+  sortBy: EventListSort;
   searchQuery: string;
   selectedTagIds: string[];
   selectedStatuses: string[];
@@ -19,6 +22,8 @@ type UseEventListParams = {
   // true のときはレポートが投稿されたイベントだけに絞り込む
   hasReport: boolean;
   itemsPerPage: number;
+  // サーバーで取得済みの、最初の条件の内容。なければ null か未指定。
+  initialData?: EventListView | null;
 };
 
 type UseEventListReturn = {
@@ -38,23 +43,47 @@ export function useEventList({
   cities,
   hasReport,
   itemsPerPage,
+  initialData = null,
 }: UseEventListParams): UseEventListReturn {
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [events, setEvents] = useState<EventItem[]>(initialData?.events ?? []);
+  const [totalCount, setTotalCount] = useState(initialData?.totalCount ?? 0);
+  const [loading, setLoading] = useState(initialData === null);
   const [error, setError] = useState<string | null>(null);
+
+  const requestKey = JSON.stringify([
+    currentPage,
+    sortBy,
+    searchQuery,
+    selectedTagIds,
+    selectedStatuses,
+    prefectures,
+    cities,
+    hasReport,
+    itemsPerPage,
+  ]);
+  // initialData を表示している間の、最初の条件。条件が一度でも変わったら null にする。
+  // effect の実行回数ではなく条件で見分けるのは、StrictMode で effect が 2 回動くため。
+  const initialRequestKeyRef = useRef(initialData ? requestKey : null);
 
   useEffect(() => {
     let cancelled = false;
 
+    if (initialRequestKeyRef.current !== requestKey) {
+      initialRequestKeyRef.current = null;
+    }
+    // サーバーの内容は少し古いことがあるため、表示したまま裏で取り直す（ADR-0009）。
+    // 読み込み中にはせず、失敗しても表示中の内容を残す。
+    const isBackground = initialRequestKeyRef.current !== null;
+
     const fetchEvents = async (attempt = 0): Promise<void> => {
       if (cancelled) return;
-      setLoading(true);
-      setError(null);
+      if (!isBackground) {
+        setLoading(true);
+        setError(null);
+      }
 
       try {
         const offset = (currentPage - 1) * itemsPerPage;
-        const order = sortBy === "event_date" ? "asc" : "desc";
 
         // 検索クエリが空・空白のみの場合は keywords を未指定にして、
         // キーワードなしの通常の一覧取得とする
@@ -85,7 +114,7 @@ export function useEventList({
 
         const data = await fetchEventList({
           sort: sortBy,
-          order,
+          order: getEventListOrder(sortBy),
           limit: itemsPerPage,
           offset,
           keywords,
@@ -96,67 +125,16 @@ export function useEventList({
         });
 
         if (!cancelled) {
-          const visibleApiEvents = data.events.filter(
-            (apiEvent) => apiEvent.cancelledAt == null,
-          );
-
-          const mappedEvents: EventItem[] = visibleApiEvents.map((apiEvent) => {
-            const status = resolveEventStatus({
-              eventDate: apiEvent.eventDate,
-              endDate: apiEvent.endDate,
-              applicationDeadline: apiEvent.applicationDeadline,
-            });
-
-            return {
-              id: apiEvent.id,
-              title: apiEvent.title,
-              location: apiEvent.location,
-              eventDate: apiEvent.eventDate,
-              endDate: apiEvent.endDate,
-              profileId: apiEvent.profileId,
-              hostName: apiEvent.profile?.displayName ?? "名無しのゲンゴロウ",
-              hostAvatarUrl: apiEvent.profile?.avatarUrl ?? "",
-              tags: apiEvent.tags,
-              status,
-              thumbnailUrl: apiEvent.thumbnailUrl ?? null,
-              hasReport: apiEvent.hasReport,
-            };
-          });
-
-          // 「開催日が近い順」では、API が返した現在ページのイベントを、
-          // 終了日が過ぎていないイベント → 終了済みイベントの順に、
-          // それぞれ開催日時の昇順で並べ替えて表示する。
-          // 実 API は終了済みを開催日昇順に混在して返すため、フロント側で並べ替える。
-          // ページングされた現在ページ内での並べ替えのため、ページをまたいだ
-          // 順序までは保証されない点に注意。
-          const sortedEvents =
-            sortBy === "event_date"
-              ? [...mappedEvents].sort((left, right) => {
-                  const now = Date.now();
-                  const leftEnded =
-                    Date.parse(left.endDate || left.eventDate) < now;
-                  const rightEnded =
-                    Date.parse(right.endDate || right.eventDate) < now;
-                  if (leftEnded !== rightEnded) {
-                    return leftEnded ? 1 : -1;
-                  }
-                  return (
-                    Date.parse(left.eventDate) - Date.parse(right.eventDate)
-                  );
-                })
-              : mappedEvents;
-
-          setEvents(sortedEvents);
-          setTotalCount(
-            data.totalCount - (data.events.length - visibleApiEvents.length),
-          );
+          const view = toEventListView(data, sortBy, Date.now());
+          setEvents(view.events);
+          setTotalCount(view.totalCount);
         }
       } catch (err) {
         if (!cancelled && attempt < 5) {
           setTimeout(() => void fetchEvents(attempt + 1), 200 * (attempt + 1));
           return;
         }
-        if (!cancelled) {
+        if (!cancelled && !isBackground) {
           setError(
             err instanceof Error
               ? err.message
@@ -175,6 +153,7 @@ export function useEventList({
       cancelled = true;
     };
   }, [
+    requestKey,
     currentPage,
     sortBy,
     searchQuery,

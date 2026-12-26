@@ -1,8 +1,10 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEventList } from "@/hooks/useEventList";
 import { fetchEventList } from "@/services/event";
 import type { EventListItem, EventListResponse } from "@/types/event";
+import { toEventListView } from "@/utils/eventListView";
 
 vi.mock("@/services/event", () => ({
   fetchEventList: vi.fn(),
@@ -264,5 +266,66 @@ describe("useEventList", () => {
       "ended-1",
       "upcoming-1",
     ]);
+  });
+
+  describe("サーバーで取得済みの内容がある場合", () => {
+    const FUTURE = "2099-01-01T00:00:00Z";
+    const initialData = toEventListView(
+      buildResponse([buildEvent("server", FUTURE, FUTURE)]),
+      "event_date",
+      Date.now(),
+    );
+
+    it("読み込み中にせず表示し、StrictMode でも裏で取り直した内容に差し替える", async () => {
+      mockFetchEventList.mockResolvedValue(
+        buildResponse([buildEvent("browser", FUTURE, FUTURE)]),
+      );
+      const loadings: boolean[] = [];
+
+      const { result } = renderHook(
+        () => {
+          const state = useEventList({ ...defaultParams, initialData });
+          loadings.push(state.loading);
+          return state;
+        },
+        { wrapper: StrictMode },
+      );
+
+      expect(result.current.events[0].id).toBe("server");
+      await waitFor(() => expect(result.current.events[0].id).toBe("browser"));
+      expect(loadings).not.toContain(true);
+    });
+
+    it("取り直しに失敗し続けても、エラーにせず表示中の内容を残す", async () => {
+      vi.useFakeTimers();
+      try {
+        mockFetchEventList.mockRejectedValue(new Error("Status: 503"));
+        const { result } = renderHook(() =>
+          useEventList({ ...defaultParams, initialData }),
+        );
+        await act(() => vi.advanceTimersByTimeAsync(5_000));
+
+        expect(mockFetchEventList).toHaveBeenCalledTimes(6);
+        expect(result.current.events[0].id).toBe("server");
+        expect(result.current.error).toBeNull();
+        expect(result.current.loading).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("条件を変えたあとは、最初の条件に戻しても読み込み中を出す", async () => {
+      const { result, rerender } = renderHook(
+        ({ currentPage }: { currentPage: number }) =>
+          useEventList({ ...defaultParams, currentPage, initialData }),
+        { initialProps: { currentPage: 1 } },
+      );
+
+      for (const currentPage of [2, 1]) {
+        rerender({ currentPage });
+        expect(result.current.loading).toBe(true);
+        await waitFor(() => expect(result.current.loading).toBe(false));
+      }
+    });
   });
 });
