@@ -261,7 +261,7 @@ describe("sitemap のキャッシュ", () => {
     expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
   });
 
-  it("遅れて失敗しても、同時に取得できた新しい内容を古い内容で上書きしない", async () => {
+  it("遅れて失敗しても、別の isolate が取得した新しい内容を古い内容で上書きしない", async () => {
     stubSitemapApi(EVENTS);
     await sitemap();
     vi.setSystemTime(Date.now() + HOUR_MS);
@@ -277,12 +277,61 @@ describe("sitemap のキャッシュ", () => {
     const slow = eventUrls();
     await vi.waitFor(() => expect(slowFetch).toHaveBeenCalled());
 
+    // モジュールを読み込み直して、実行中の取得を共有しない別の isolate を再現する。
+    vi.resetModules();
+    const { default: otherSitemap } = await import("@/app/sitemap");
     stubSitemapApi(NEW_EVENTS);
-    await sitemap();
+    await otherSitemap();
     fail(new Error("timeout"));
 
     expect(await slow).toEqual([`${SITE_URL}/event/b`]);
     expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
+  });
+
+  it("同時に呼んでも API は 1 回だけ呼び、全員に同じ内容を返す", async () => {
+    const fetchMock = stubSitemapApi(EVENTS);
+
+    const results = await Promise.all(Array.from({ length: 10 }, eventUrls));
+
+    expect(results).toEqual(Array(10).fill([`${SITE_URL}/event/a`]));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(cache.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("失敗を書き戻している間に来たリクエストも、API を呼ばず前回の内容を返す", async () => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+    vi.setSystemTime(Date.now() + HOUR_MS);
+
+    let finishPut: () => void = () => {};
+    cache.put.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishPut = resolve;
+        }),
+    );
+    stubFailure(503);
+    const failing = eventUrls();
+    await vi.waitFor(() => expect(cache.put).toHaveBeenCalledTimes(2));
+
+    const fetchMock = stubSitemapApi(NEW_EVENTS);
+    const joined = eventUrls();
+    finishPut();
+
+    expect(await failing).toEqual([`${SITE_URL}/event/a`]);
+    expect(await joined).toEqual([`${SITE_URL}/event/a`]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("終わらない取得が残っていても、30 秒を過ぎたら新しく取得する", async () => {
+    const hangingFetch = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", hangingFetch);
+    void sitemap();
+    await vi.waitFor(() => expect(hangingFetch).toHaveBeenCalled());
+
+    stubSitemapApi(EVENTS);
+    vi.setSystemTime(Date.now() + 30_000);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
   });
 
   it("前回の内容の保存期間（7 日）を過ぎていれば例外が伝わる", async () => {

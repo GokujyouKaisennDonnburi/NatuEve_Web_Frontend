@@ -659,6 +659,7 @@ OpenNext の `populateProcessEnv` が Worker の文字列のバインディン�
   - Cache API は期限切れの内容を返さず、`stale-if-error` にも対応しない（[公式](https://developers.cloudflare.com/workers/runtime-apis/cache/)）。そのため `max-age` は 7 日にし、1 時間の判定は一緒に保存した取得時刻で行う。
   - キーは固定で、`/sitemap.xml?x=1` のようにクエリを付けても同じキャッシュを使う。本番と検証環境は同じゾーンにあるため、キーに接続先の API の URL を含めて分ける。保存した内容はデプロイをまたいで残るため、保存するデータの形を変えるときはキーの `v1` を上げる（`src/app/sitemap.ts`）。
   - キャッシュは拠点（データセンター）ごとに分かれ、拠点ごとに最初の 1 回は API を呼ぶ。保存期間内でも、使われないと消えることがある。
+  - 同じ isolate に同時に来たリクエストは、実行中の取得を共有して API を 1 回だけ呼ぶ。別の isolate や拠点とは共有されないため、キャッシュが空のときに同時に開かれると、API を複数回呼ぶことはある。
   - `next dev` など Cache API がない環境や、キャッシュの読み書きに失敗したときは、API から取得して返す。
 - `revalidate` は使わない。使うとビルド時にプリレンダリングされ、`NEXT_PUBLIC_API_BASE_URL` が空の PR の CI では `resolveUrl` が例外を投げてビルドが失敗する。OpenNext は現状 dummy incremental cache のためキャッシュも効かない。incremental cache を有効にすると、イベント詳細の `unstable_cache` も効き始めるため、sitemap のためには有効にしない。
 - API が失敗し、前回の内容も残っていない場合は、例外を投げて `/sitemap.xml` を 500 にする。静的ページだけの部分的な sitemap は返さない。失敗した応答は保存しないが、失敗したことは 1 分覚えておき、その間は API を呼ばずに 500 を返す。
