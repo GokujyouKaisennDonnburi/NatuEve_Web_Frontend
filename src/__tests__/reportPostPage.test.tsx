@@ -219,5 +219,30 @@ describe("ReportPostPage", () => {
       });
       expect(uploadFile).not.toHaveBeenCalled();
     });
+
+    it("オフに戻して投稿すると、残っていた内容を送信し、外部URLは送信しない", async () => {
+      vi.mocked(uploadFile).mockImplementation(async (file) => ({
+        objectKey: `key/${file.name}`,
+        filename: file.name,
+      }));
+      await renderWithInput();
+
+      fireEvent.click(externalUrlSwitch());
+      fireEvent.change(screen.getByLabelText(/外部URL/), {
+        target: { value: "https://example.com/report" },
+      });
+      fireEvent.click(externalUrlSwitch());
+      fireEvent.click(screen.getByRole("button", { name: "レポートを投稿" }));
+
+      await waitFor(() => expect(createReport).toHaveBeenCalledTimes(1));
+      expect(createReport).toHaveBeenCalledWith({
+        eventId: EVENT_ID,
+        content: "川で魚を観察しました",
+        imageObjectKeys: ["key/test.png"],
+        imageFilenames: ["test.png"],
+        pdfObjectKeys: ["key/資料.pdf"],
+        pdfFilenames: ["資料.pdf"],
+      });
+    });
   });
 });
