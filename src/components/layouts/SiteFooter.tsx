@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { GuardedLink as Link } from "@/components/atoms/GuardedLink";
 import { APP_NAME, SOCIAL_LINKS } from "@/constants/config";
 import { NAVIGATION_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";

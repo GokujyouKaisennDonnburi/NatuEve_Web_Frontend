@@ -20,6 +20,7 @@ import { BACK_LINK_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
 import { useEditPreviewMode } from "@/hooks/useEditPreviewMode";
 import { useEventPostForm } from "@/hooks/useEventPostForm";
+import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { useObjectUrls } from "@/hooks/useObjectUrls";
 import { cn } from "@/lib/utils";
 import { preventImplicitSubmit } from "@/utils/form";
@@ -28,6 +29,7 @@ import { preventImplicitSubmit } from "@/utils/form";
 // 入力/プレビューの切り替えとフォーム状態の共有を行う。
 export default function EventPostPage() {
   const router = useRouter();
+  const navigationGuard = useNavigationGuard();
   // リダイレクト判定に必要なのは認証状態だけなので、
   // プロフィール取得を待たない isSessionLoading を使う。
   const { isSessionLoading: isAuthLoading, isAuthenticated } = useAuthContext();
@@ -118,7 +120,7 @@ export default function EventPostPage() {
                 <PillButton
                   tone="outline"
                   type="button"
-                  onClick={() => router.back()}
+                  onClick={() => navigationGuard.back()}
                   disabled={isSubmitting}
                 >
                   キャンセル

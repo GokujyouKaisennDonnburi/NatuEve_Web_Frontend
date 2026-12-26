@@ -20,6 +20,10 @@ import { REPORT_POST_PREVIEW_SCROLL_MAPPING } from "@/components/organisms/repor
 import { BACK_LINK_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
 import { useEditPreviewMode } from "@/hooks/useEditPreviewMode";
+import {
+  useNavigationGuard,
+  useUnsavedChanges,
+} from "@/hooks/useNavigationGuard";
 import { useObjectUrls } from "@/hooks/useObjectUrls";
 import { isEventGoneError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
@@ -42,6 +46,7 @@ export default function ReportPostPage() {
 
 function ReportPostPageContent() {
   const router = useRouter();
+  const navigationGuard = useNavigationGuard();
   const searchParams = useSearchParams();
   // リダイレクト判定に必要なのは認証状態だけなので、
   // プロフィール取得を待たない isSessionLoading を使う。
@@ -55,6 +60,14 @@ function ReportPostPageContent() {
     externalUrl: "",
     reportPdfs: [],
   });
+
+  // 外部URLの切り替えで隠れている内容も、オフに戻せば使えるため入力とみなす
+  useUnsavedChanges(
+    formState.content.trim() !== "" ||
+      formState.externalUrl.trim() !== "" ||
+      formState.reportImages.length > 0 ||
+      formState.reportPdfs.length > 0,
+  );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<
@@ -250,7 +263,9 @@ function ReportPostPageContent() {
       const _response = await createReport(payload);
 
       toast.success("レポートを投稿しました");
-      router.push(`/event/${encodeURIComponent(eventId)}`);
+      navigationGuard.pushWithoutConfirm(
+        `/event/${encodeURIComponent(eventId)}`,
+      );
     } catch (error) {
       console.error("レポート投稿エラー:", error);
       toast.error(
@@ -333,7 +348,7 @@ function ReportPostPageContent() {
           validationErrors={validationErrors}
           setFormState={setFormState}
           onSubmit={handleSubmit}
-          onCancel={() => router.back()}
+          onCancel={() => navigationGuard.back()}
           isSubmitting={isSubmitting}
           hidden={mode !== "edit"}
         />
@@ -344,7 +359,7 @@ function ReportPostPageContent() {
             imageUrls={imageUrls}
             pdfUrls={pdfUrls}
             onSubmit={handleSubmit}
-            onCancel={() => router.back()}
+            onCancel={() => navigationGuard.back()}
             isSubmitting={isSubmitting}
           />
         ) : null}

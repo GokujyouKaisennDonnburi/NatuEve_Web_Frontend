@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -8,6 +7,10 @@ import { toast } from "sonner";
 import { showCompletionToast } from "@/components/molecules/CompletionToast";
 import type { PriceCategory } from "@/components/molecules/event-post/PriceCategoryField";
 import type { RequiredItem } from "@/components/molecules/event-post/RequiredItemField";
+import {
+  useNavigationGuard,
+  useUnsavedChanges,
+} from "@/hooks/useNavigationGuard";
 import {
   MAX_TAG_COUNT,
   MAX_TAG_LENGTH,
@@ -87,11 +90,35 @@ const INITIAL_STATE: EventPostFormState = {
   tags: [],
 };
 
+// 入力があるかどうか。最初から1行ある空の参加費用など、中身のない行は入力とみなさない。
+const hasInput = (formState: EventPostFormState) =>
+  [
+    formState.eventName,
+    formState.eventContent,
+    formState.prefecture,
+    formState.city,
+    formState.address,
+    formState.eventDateTime,
+    formState.endDateTime,
+    formState.capacity,
+    formState.applicationDeadline,
+    formState.applicationUrl,
+    ...formState.feeCategoryGroups.flatMap((group) => [
+      group.category,
+      group.amount,
+    ]),
+    ...formState.requiredItems.map((item) => item.itemName),
+  ].some((value) => value.trim() !== "") ||
+  formState.eventImage !== null ||
+  formState.eventDocuments.length > 0 ||
+  formState.tags.length > 0;
+
 // イベント投稿フォームの状態・検証・送信をまとめて扱うフック。
 // 画面側は表示に専念できるよう、API 呼び出しまでをここに閉じる。
 export function useEventPostForm() {
-  const router = useRouter();
+  const navigationGuard = useNavigationGuard();
   const [formState, setFormState] = useState<EventPostFormState>(INITIAL_STATE);
+  useUnsavedChanges(hasInput(formState));
   const [errors, setErrors] = useState<EventPostFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -401,7 +428,7 @@ export function useEventPostForm() {
           { duration: 8000 },
         );
       }
-      router.push(ROUTES.EVENT_LIST);
+      navigationGuard.pushWithoutConfirm(ROUTES.EVENT_LIST);
     } catch (error) {
       console.error("イベント情報の登録に失敗しました。", error);
       // ファイルは FileDropZone が選択時点で弾くため、uploadFile の検証に
