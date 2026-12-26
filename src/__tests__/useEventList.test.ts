@@ -268,6 +268,24 @@ describe("useEventList", () => {
     ]);
   });
 
+  it("再試行を待つ間は読み込み中のままにし、最後に失敗したらエラーを出す", async () => {
+    vi.useFakeTimers();
+    try {
+      mockFetchEventList.mockRejectedValue(new Error("Status: 503"));
+      const { result } = renderHook(() => useEventList(defaultParams));
+
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(mockFetchEventList).toHaveBeenCalledTimes(1);
+      expect(result.current.loading).toBe(true);
+
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(result.current.loading).toBe(false);
+      expect(result.current.error).toBe("Status: 503");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe("サーバーで取得済みの内容がある場合", () => {
     const FUTURE = "2099-01-01T00:00:00Z";
     const initialData = toEventListView(
