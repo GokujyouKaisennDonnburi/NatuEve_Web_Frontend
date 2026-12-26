@@ -88,10 +88,10 @@ export function useCurrentUser(
     };
   }, [userId]);
 
-  // 保存中にサインアウトすると、遅れて届いた保存の結果で、破棄したユーザー情報が
-  // 戻ってしまう。表示中のユーザーがいるときだけ反映する。
+  // 保存中にサインアウトやユーザーの切り替えがあると、遅れて届いた保存の結果で、
+  // 破棄したユーザー情報が戻ってしまう。表示中のユーザー本人の結果だけを反映する。
   const updateUser = useCallback((nextUser: CurrentUser) => {
-    setUser((current) => (current ? nextUser : current));
+    setUser((current) => (current?.id === nextUser.id ? nextUser : current));
   }, []);
 
   return {

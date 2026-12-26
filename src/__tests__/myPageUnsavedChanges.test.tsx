@@ -54,9 +54,12 @@ const profile = {
   createdAt: "2024-04-01T00:00:00Z",
   updatedAt: "2024-04-01T00:00:00Z",
 };
+// サインアウトすると、画面が切り替わる前にユーザー情報が無くなる
+let clearUser = () => {};
 vi.mock("@/components/layouts/AuthProvider", () => ({
   useCurrentUserContext: () => {
-    const [user, setUser] = useState(profile);
+    const [user, setUser] = useState<typeof profile | null>(profile);
+    clearUser = () => setUser(null);
     return { user, isUserLoading: false, error: null, setUser };
   },
 }));
@@ -201,6 +204,7 @@ describe("マイページの編集中に離れるとき", () => {
     router.replace.mockImplementation((href: string) =>
       window.history.replaceState(null, "", href),
     );
+    vi.mocked(signOut).mockImplementationOnce(async () => clearUser());
     renderMyPage();
     editName("田中 太郎");
 
