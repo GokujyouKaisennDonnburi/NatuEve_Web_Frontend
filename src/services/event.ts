@@ -104,7 +104,13 @@ export async function getSitemapEvents(): Promise<SitemapEventsResponse> {
     );
   }
 
-  return (await response.json()) as SitemapEventsResponse;
+  // 200 でも配列でない応答は失敗として扱い、キャッシュに保存させない。
+  const events: unknown = await response.json();
+  if (!Array.isArray(events)) {
+    throw new Error("sitemap 用イベント一覧の応答が配列ではありません");
+  }
+
+  return events as SitemapEventsResponse;
 }
 
 // URLSearchParams に変換するヘルパー。

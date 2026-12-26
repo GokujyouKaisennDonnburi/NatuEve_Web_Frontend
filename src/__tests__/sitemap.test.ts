@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sitemap, { dynamic } from "@/app/sitemap";
 import { SITE_URL } from "@/constants/config";
 import { getSitemapEvents } from "@/services/event";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const stubSitemapApi = (events: { id: string; updatedAt: string }[]) => {
@@ -100,5 +102,182 @@ describe("sitemap", () => {
     );
 
     await expect(sitemap()).rejects.toThrow("Status: 500");
+  });
+});
+
+describe("sitemap のキャッシュ", () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const EVENTS = [{ id: "a", updatedAt: "2026-01-01T00:00:00Z" }];
+  const NEW_EVENTS = [{ id: "b", updatedAt: "2026-01-02T00:00:00Z" }];
+
+  // Cache API の代わり。Workers と同じく、max-age を過ぎた内容は返さない。
+  const createCache = () => {
+    const store = new Map<string, { response: Response; expiresAt: number }>();
+    return {
+      match: vi.fn(async (key: string) => {
+        const entry = store.get(key);
+        return entry && Date.now() < entry.expiresAt
+          ? entry.response.clone()
+          : undefined;
+      }),
+      put: vi.fn(async (key: string, response: Response) => {
+        const maxAge = Number(
+          response.headers.get("Cache-Control")?.match(/max-age=(\d+)/)?.[1],
+        );
+        store.set(key, { response, expiresAt: Date.now() + maxAge * 1000 });
+      }),
+    };
+  };
+
+  const stubFailure = (status: number) => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status,
+      json: async () => ({}),
+    } as Response);
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+
+  const eventUrls = async () =>
+    (await sitemap())
+      .map((entry) => entry.url)
+      .filter((url) => url.includes("/event/"));
+
+  let cache: ReturnType<typeof createCache>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-01-10") });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    cache = createCache();
+    vi.stubGlobal("caches", { open: vi.fn(async () => cache) });
+  });
+
+  it("続けて呼んでも API は 1 回だけ呼び、同じ内容を返す", async () => {
+    const fetchMock = stubSitemapApi(EVENTS);
+
+    for (let i = 0; i < 10; i++) {
+      expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("本番と検証環境で混ざらないよう、接続先の API ごとにキーを分ける", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api-a.example.com");
+    stubSitemapApi(EVENTS);
+    await sitemap();
+
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api-b.example.com");
+    stubSitemapApi(NEW_EVENTS);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
+  });
+
+  it("1 時間を過ぎたら API から取得し直す", async () => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+
+    const fetchMock = stubSitemapApi(NEW_EVENTS);
+    vi.setSystemTime(Date.now() + HOUR_MS - 1);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    vi.setSystemTime(Date.now() + 1);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    429, 503,
+  ])("期限切れ後に API が %d を返したら前回の内容を返し、失敗は保存しない", async (status) => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+
+    vi.setSystemTime(Date.now() + HOUR_MS);
+    stubFailure(status);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+
+    // 失敗から 1 分は API を呼ばず、前回の内容を返す。
+    const fetchMock = stubSitemapApi(NEW_EVENTS);
+    vi.setSystemTime(Date.now() + 60_000 - 1);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // 1 分を過ぎて API が復旧していれば、新しい内容になる。
+    vi.setSystemTime(Date.now() + 1);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/b`]);
+  });
+
+  it("期限切れ後に 200 で配列以外が返ったら前回の内容を返す", async () => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+
+    vi.setSystemTime(Date.now() + HOUR_MS);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      } as Response),
+    );
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+  });
+
+  it("失敗が続いても、前回の内容の保存期限は延びない", async () => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+
+    vi.setSystemTime(Date.now() + 6 * 24 * HOUR_MS);
+    stubFailure(503);
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+
+    vi.setSystemTime(Date.now() + 24 * HOUR_MS);
+    await expect(sitemap()).rejects.toThrow("Status: 503");
+  });
+
+  it("期限切れ後に API がタイムアウトしたら前回の内容を返す", async () => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+
+    vi.setSystemTime(Date.now() + HOUR_MS);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new DOMException("timeout", "TimeoutError")),
+    );
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+  });
+
+  it("前回の内容がなければ例外が伝わり、何も保存しない", async () => {
+    stubFailure(429);
+
+    await expect(sitemap()).rejects.toThrow("Status: 429");
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it("前回の内容の保存期間（7 日）を過ぎていれば例外が伝わる", async () => {
+    stubSitemapApi(EVENTS);
+    await sitemap();
+
+    vi.setSystemTime(Date.now() + 7 * 24 * HOUR_MS);
+    stubFailure(503);
+    await expect(sitemap()).rejects.toThrow("Status: 503");
+  });
+
+  it("キャッシュの読み書きに失敗しても、API から取得して返す", async () => {
+    stubSitemapApi(EVENTS);
+    cache.match.mockRejectedValue(new Error("match failed"));
+    cache.put.mockRejectedValue(new Error("put failed"));
+
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
+  });
+
+  it("キャッシュを開けなくても、API から取得して返す", async () => {
+    stubSitemapApi(EVENTS);
+    vi.stubGlobal("caches", {
+      open: vi.fn().mockRejectedValue(new Error("open failed")),
+    });
+
+    expect(await eventUrls()).toEqual([`${SITE_URL}/event/a`]);
   });
 });
