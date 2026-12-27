@@ -3,6 +3,7 @@
 import { EventReportLabel } from "@/components/atoms/EventReportLabel";
 import { EventStatusLabel } from "@/components/atoms/EventStatusLabel";
 import { FilterTag } from "@/components/atoms/FilterTag";
+import { GuardedLink } from "@/components/atoms/GuardedLink";
 import { EventCardPendingIndicator } from "@/components/molecules/EventCardPendingIndicator";
 import { ROUTES } from "@/constants/routes";
 import { SM_MEDIA_QUERY } from "@/constants/config";
@@ -14,7 +15,6 @@ import { formatEventCardDate } from "@/utils/date";
 import { shouldShowReportLabel } from "@/utils/eventStatus";
 import { MapPin } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type EventCardProps = {
@@ -141,7 +141,7 @@ export function EventCard({ event }: Readonly<EventCardProps>) {
               {displayLocation}
             </span>
           </div>
-          <Link
+          <GuardedLink
             href={`${ROUTES.USERS}/${event.profileId}`}
             prefetch={false}
             className="relative z-20 flex min-w-0 cursor-pointer items-center border-none bg-transparent p-0 transition-opacity hover:opacity-70 sm:absolute sm:left-[180px]"
@@ -165,17 +165,17 @@ export function EventCard({ event }: Readonly<EventCardProps>) {
             <span className="ml-1 max-w-[160px] truncate text-[13px] leading-[19px] text-[#667061]">
               {event.hostName}
             </span>
-          </Link>
+          </GuardedLink>
         </div>
       </div>
-      <Link
+      <GuardedLink
         href={`/event/${event.id}`}
         prefetch={false}
         aria-label={`${event.title} の詳細へ移動`}
         className="absolute inset-0 z-10 rounded-2xl focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-inset focus-visible:outline-none"
       >
         <EventCardPendingIndicator />
-      </Link>
+      </GuardedLink>
     </div>
   );
 }

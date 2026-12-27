@@ -4,8 +4,9 @@ import { EditPillButton } from "@/components/atoms/EditPillButton";
 import { SignOutButton } from "@/components/atoms/SignOutButton";
 import { InlineTextField } from "@/components/molecules/InlineTextField";
 import { InlineTextareaField } from "@/components/molecules/InlineTextareaField";
+import type { UnsavedChangesStatus } from "@/hooks/useNavigationGuard";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type ProfileHeaderProps = {
   name: string;
@@ -17,6 +18,13 @@ type ProfileHeaderProps = {
   onUpdateDescription?: (newDescription: string) => Promise<void>;
   onSignOut?: () => void;
   isSigningOut?: boolean;
+  // 名前・自己紹介のどちらかに未保存の変更があるか、保存中かが変わったときに呼ぶ
+  onEditStatusChange?: (status: UnsavedChangesStatus) => void;
+};
+
+const CLEAN_STATUS: UnsavedChangesStatus = {
+  isDirty: false,
+  isSubmitting: false,
 };
 
 function formatMemberSince(createdAt?: string): string {
@@ -36,10 +44,23 @@ export function ProfileHeader({
   onUpdateDescription,
   onSignOut,
   isSigningOut,
+  onEditStatusChange,
 }: ProfileHeaderProps) {
   const [imgError, setImgError] = useState(false);
   const [forceEditName, setForceEditName] = useState(false);
   const [forceEditDesc, setForceEditDesc] = useState(false);
+
+  const [nameStatus, setNameStatus] = useState(CLEAN_STATUS);
+  const [descriptionStatus, setDescriptionStatus] = useState(CLEAN_STATUS);
+  const isDirty = nameStatus.isDirty || descriptionStatus.isDirty;
+  const isSubmitting =
+    nameStatus.isSubmitting || descriptionStatus.isSubmitting;
+
+  useEffect(() => {
+    onEditStatusChange?.({ isDirty, isSubmitting });
+    // 編集欄ごと表示されなくなったら、未保存の変更も無くなる
+    return () => onEditStatusChange?.(CLEAN_STATUS);
+  }, [isDirty, isSubmitting, onEditStatusChange]);
 
   const defaultOnSave = async () => {};
 
@@ -79,6 +100,7 @@ export function ProfileHeader({
               placeholder="ユーザー名を入力"
               forceEdit={forceEditName}
               onConsumeForceEdit={() => setForceEditName(false)}
+              onStatusChange={setNameStatus}
               textClassName="truncate font-['Zen_Maru_Gothic'] text-xl leading-7 font-bold tracking-[0.48px] text-[#272E24] sm:truncate sm:text-[24px] sm:leading-[35px]"
               editTrigger={(onClick) => (
                 <EditPillButton
@@ -127,6 +149,7 @@ export function ProfileHeader({
             placeholder="自己紹介を入力してみましょう！"
             forceEdit={forceEditDesc}
             onConsumeForceEdit={() => setForceEditDesc(false)}
+            onStatusChange={setDescriptionStatus}
             textClassName="text-[15px] leading-[28px] text-[#3A4237]"
             className="pr-0"
           />
