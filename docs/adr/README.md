@@ -23,3 +23,4 @@
 | [0006](./0006-production-deploy-queue-single.md) | 本番のデプロイのジョブは、承認待ちの古いジョブを新しいジョブで自動で取り消す | Accepted |
 | [0007](./0007-noindex-cancelled-event-detail.md) | 取りやめ済みのイベント詳細ページは noindex にし、構造化データの `EventCancelled` は使わない | Superseded by [ADR-0008](./0008-not-found-cancelled-event-detail.md) |
 | [0008](./0008-not-found-cancelled-event-detail.md) | 取りやめ済みのイベント詳細ページを 404 にし、API の `410` と `200` + `cancelledAt` を同じに扱う | Accepted |
+| [0009](./0009-event-list-ssr-cache-api.md) | イベント一覧の 1 ページ目をサーバーで描画し、API のデータを Cache API に 60 秒保存する | Accepted |

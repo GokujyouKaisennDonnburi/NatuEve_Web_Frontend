@@ -169,12 +169,17 @@ const buildEventListParams = (request: EventListRequest): URLSearchParams => {
 // イベント一覧取得 API（GET /api/v1/events）を呼ぶ（認証任意）。
 //
 // サインアウト状態でも取得可能だが、サインイン済みの場合はAuthorizationヘッダーを付与する。
+// サーバーから呼ぶときは options で auth: false とタイムアウト用の signal を渡す。
 // 失敗した場合は例外を送出し、呼び出し側の処理を中断させる。
 export async function fetchEventList(
   request: EventListRequest,
+  options?: { auth?: boolean; signal?: AbortSignal },
 ): Promise<EventListResponse> {
   const params = buildEventListParams(request);
-  const response = await apiFetch(`/api/v1/events?${params.toString()}`);
+  const response = await apiFetch(
+    `/api/v1/events?${params.toString()}`,
+    options,
+  );
 
   if (!response.ok) {
     throw new Error(

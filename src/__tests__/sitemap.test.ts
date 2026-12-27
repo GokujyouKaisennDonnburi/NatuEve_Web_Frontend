@@ -383,6 +383,14 @@ describe("sitemap のキャッシュ", () => {
     await expect(sitemap()).rejects.toThrow("Status: 503");
   });
 
+  it("保存した内容に取得時刻がなければ使わず、API から取得する", async () => {
+    cache.match.mockResolvedValue(
+      Response.json({ success: { data: NEW_EVENTS } }),
+    );
+    stubFailure(503);
+    await expect(sitemap()).rejects.toThrow("Status: 503");
+  });
+
   it("キャッシュの読み書きに失敗しても、API から取得して返す", async () => {
     stubSitemapApi(EVENTS);
     cache.match.mockRejectedValue(new Error("match failed"));
