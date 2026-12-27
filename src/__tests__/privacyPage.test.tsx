@@ -45,14 +45,20 @@ describe("/privacy", () => {
     ).toBeTruthy();
   });
 
-  it.each([
-    "https://policies.google.com/privacy",
-    "https://supabase.com/privacy",
-  ])("%s をリンクで表示する", (url) => {
+  // 段落以外や文の途中に URL を書くとリンクにならないため、文面全体から URL を集めて比べる
+  it("文面に含まれる URL をすべてリンクで表示する", () => {
+    const urls = JSON.stringify(PRIVACY_POLICY).match(
+      /https?:\/\/[\w./?=&%#~-]+/g,
+    );
     render(<PrivacyPage />);
 
-    const link = screen.getByRole("link", { name: new RegExp(`^${url}`) });
-    expect(link.getAttribute("href")).toBe(url);
+    const linkedUrls = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"))
+      .filter((href) => href?.startsWith("http"));
+
+    expect(urls).not.toBeNull();
+    expect(linkedUrls).toEqual(urls);
   });
 
   it("サインイン画面のモーダルと同じ本文を表示する", () => {
