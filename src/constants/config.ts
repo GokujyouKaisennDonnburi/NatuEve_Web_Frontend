@@ -19,6 +19,9 @@ export const ABOUT_DESCRIPTION = `${APP_NAME}の使い方と目的を紹介し�
 // /for-organizers 専用の description（#528）。
 export const ORGANIZER_DESCRIPTION = `${APP_NAME}では、自然・生き物のイベントを無料で掲載できます。載せられるイベント、投稿の流れ、準備するもの、投稿前の確認をまとめました。`;
 
+// /privacy 専用の description（#550）。
+export const PRIVACY_DESCRIPTION = `${APP_NAME}のWebサイトとAndroidアプリのプライバシーポリシーです。取得する情報、利用目的、外部サービスの利用、開示・削除などの請求方法を記載しています。`;
+
 // サイトの公開 URL。metadataBase に使う。
 // 検証環境でも本番の URL を出す（canonical を本番に寄せるため）。
 export const SITE_URL = "https://natueve-web.natuportal.org";
