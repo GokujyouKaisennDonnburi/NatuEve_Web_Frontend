@@ -1,11 +1,11 @@
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { GuardedLink } from "@/components/atoms/GuardedLink";
 import { cn } from "@/lib/utils";
 
 type BackLinkProps = {
-  href: ComponentPropsWithoutRef<typeof Link>["href"];
+  href: ComponentPropsWithoutRef<typeof GuardedLink>["href"];
   children: ReactNode;
   className?: string;
 };
@@ -19,7 +19,7 @@ export function BackLink({
   className,
 }: Readonly<BackLinkProps>) {
   return (
-    <Link
+    <GuardedLink
       href={href}
       className={cn(
         "inline-flex w-fit items-center gap-1 text-sm text-slate-500 transition hover:text-(--brand-green-text)",
@@ -28,6 +28,6 @@ export function BackLink({
     >
       <ChevronLeft className="h-4 w-4" />
       {children}
-    </Link>
+    </GuardedLink>
   );
 }

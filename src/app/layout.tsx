@@ -5,6 +5,7 @@ import {
   SITE_URL,
   THEME_COLOR,
 } from "@/constants/config";
+import { NavigationGuardProvider } from "@/components/layouts/NavigationGuardProvider";
 import { ServiceWorkerRegistrar } from "@/components/layouts/ServiceWorkerRegistrar";
 import { MSWProvider } from "@/mocks/MSWProvider";
 import { SITE_OPEN_GRAPH } from "@/utils/metadata";
@@ -63,8 +64,10 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <MSWProvider>
-          <ServiceWorkerRegistrar />
-          <AppLayout>{children}</AppLayout>
+          <NavigationGuardProvider>
+            <ServiceWorkerRegistrar />
+            <AppLayout>{children}</AppLayout>
+          </NavigationGuardProvider>
         </MSWProvider>
       </body>
     </html>

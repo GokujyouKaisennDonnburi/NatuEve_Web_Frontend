@@ -1,6 +1,8 @@
 "use client";
 
 import natuEveLogo from "@/assets/images/NatuEve_logo.png";
+// このヘッダーの Link は、すべて入力中の確認が付いた GuardedLink（#543）
+import { GuardedLink as Link } from "@/components/atoms/GuardedLink";
 import {
   useAuthContext,
   useCurrentUserContext,
@@ -11,11 +13,10 @@ import { APP_NAME } from "@/constants/config";
 import { NAVIGATION_LABELS } from "@/constants/labels";
 import { MESSAGES } from "@/constants/messages";
 import { ROUTES } from "@/constants/routes";
+import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { cn } from "@/lib/utils";
 import { Menu, Plus, X } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   type ComponentPropsWithoutRef,
   useEffect,
@@ -46,7 +47,7 @@ const HEADER_NAV_ITEMS = [
 ] as const;
 
 export function SiteHeader() {
-  const router = useRouter();
+  const navigationGuard = useNavigationGuard();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuTriggerRef = useRef<HTMLDivElement>(null);
   const mobileMenuPanelRef = useRef<HTMLElement>(null);
@@ -115,7 +116,7 @@ export function SiteHeader() {
       toast.error(MESSAGES.EVENT_POST_SIGNIN_REQUIRED);
       return;
     }
-    router.push(ROUTES.EVENT_POST);
+    navigationGuard.push(ROUTES.EVENT_POST);
   };
 
   return (

@@ -20,6 +20,10 @@ import { REPORT_POST_PREVIEW_SCROLL_MAPPING } from "@/components/organisms/repor
 import { BACK_LINK_LABELS } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
 import { useEditPreviewMode } from "@/hooks/useEditPreviewMode";
+import {
+  useNavigationGuard,
+  useUnsavedChanges,
+} from "@/hooks/useNavigationGuard";
 import { useObjectUrls } from "@/hooks/useObjectUrls";
 import { isEventGoneError } from "@/lib/errors";
 import { getEventDetail } from "@/services/event";
@@ -42,6 +46,7 @@ export default function ReportPostPage() {
 
 function ReportPostPageContent() {
   const router = useRouter();
+  const navigationGuard = useNavigationGuard();
   const searchParams = useSearchParams();
   // リダイレクト判定に必要なのは認証状態だけなので、
   // プロフィール取得を待たない isSessionLoading を使う。
@@ -78,15 +83,27 @@ function ReportPostPageContent() {
   // 対象イベントが取りやめ済み（410）と分かったら true。フォームの代わりに削除の表示を出す（ADR-0008）。
   const [isEventGone, setIsEventGone] = useState(false);
 
+  const leaveAfterSave = useUnsavedChanges({
+    // 外部URLの切り替えで隠れている内容も、オフに戻せば使えるため入力とみなす。
+    // 取りやめ済みならフォームが無くなり、投稿もできないため確認しない
+    isDirty:
+      !isEventGone &&
+      (formState.content.trim() !== "" ||
+        formState.externalUrl.trim() !== "" ||
+        formState.reportImages.length > 0 ||
+        formState.reportPdfs.length > 0),
+    isSubmitting,
+  });
+
   // イベントIDを URL パラメータから取得
   const eventId = searchParams.get("eventId");
 
   // 未認証の場合はサインイン画面へリダイレクト
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push(ROUTES.SIGNIN);
+      navigationGuard.pushWithoutConfirm(ROUTES.SIGNIN);
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, navigationGuard]);
 
   // イベントIDがない場合はイベントリストへリダイレクト
   useEffect(() => {
@@ -250,7 +267,7 @@ function ReportPostPageContent() {
       const _response = await createReport(payload);
 
       toast.success("レポートを投稿しました");
-      router.push(`/event/${encodeURIComponent(eventId)}`);
+      leaveAfterSave(`/event/${encodeURIComponent(eventId)}`);
     } catch (error) {
       console.error("レポート投稿エラー:", error);
       toast.error(
@@ -333,7 +350,7 @@ function ReportPostPageContent() {
           validationErrors={validationErrors}
           setFormState={setFormState}
           onSubmit={handleSubmit}
-          onCancel={() => router.back()}
+          onCancel={() => navigationGuard.back()}
           isSubmitting={isSubmitting}
           hidden={mode !== "edit"}
         />
@@ -344,7 +361,7 @@ function ReportPostPageContent() {
             imageUrls={imageUrls}
             pdfUrls={pdfUrls}
             onSubmit={handleSubmit}
-            onCancel={() => router.back()}
+            onCancel={() => navigationGuard.back()}
             isSubmitting={isSubmitting}
           />
         ) : null}
