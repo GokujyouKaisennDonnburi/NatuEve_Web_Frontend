@@ -85,15 +85,12 @@ export function ReportPostForm({
               id="external-url"
               toggleId="external-url-toggle"
               enabled={formState.externalUrlEnabled}
+              // 本文・画像・PDF は消さずに残し、オフに戻したときに続きから入力できるようにする。
+              // オンの間はプレビューと送信のそれぞれで対象から外す。
               onEnabledChange={(enabled) =>
                 setFormState((prev) => ({
                   ...prev,
                   externalUrlEnabled: enabled,
-                  ...(enabled && {
-                    content: "",
-                    reportImages: [],
-                    reportPdfs: [],
-                  }),
                 }))
               }
               url={formState.externalUrl}

@@ -63,21 +63,30 @@ export function ReportPostPreview({
 }: Readonly<ReportPostPreviewProps>) {
   // 入力値から EventReportList へ渡すレポートを合成する。
   const previewReport = useMemo<ReportDetail>(() => {
-    const trimmedExternalUrl = formState.externalUrl.trim();
-    return {
+    const now = new Date().toISOString();
+    const base = {
       id: "",
       eventId: event?.id ?? "",
-      content: formState.externalUrlEnabled ? undefined : formState.content,
-      externalUrls:
-        formState.externalUrlEnabled && trimmedExternalUrl
-          ? [trimmedExternalUrl]
-          : undefined,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    // 外部URLがオンの間も本文・画像・PDF は入力に残っているが、送信されないためプレビューにも出さない。
+    if (formState.externalUrlEnabled) {
+      const trimmedExternalUrl = formState.externalUrl.trim();
+      return {
+        ...base,
+        externalUrls: trimmedExternalUrl ? [trimmedExternalUrl] : undefined,
+      };
+    }
+
+    return {
+      ...base,
+      content: formState.content,
       imageUrls,
       imageFilenames: formState.reportImages.map((file) => file.name),
       pdfUrls,
       pdfFilenames: formState.reportPdfs.map((file) => file.name),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
   }, [formState, event, imageUrls, pdfUrls]);
 
