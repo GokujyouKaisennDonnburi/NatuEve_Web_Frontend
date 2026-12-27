@@ -644,10 +644,18 @@ OpenNext の `populateProcessEnv` が Worker の文字列のバインディン�
 
 ## sitemap.xml
 
-- `src/app/sitemap.ts` は `dynamic = "force-dynamic"` で、リクエストごとに `GET /api/v1/sitemap/events` を呼ぶ。
-- `revalidate` は使わない。使うとビルド時にプリレンダリングされ、`NEXT_PUBLIC_API_BASE_URL` が空の PR の CI では `resolveUrl` が例外を投げてビルドが失敗する。OpenNext は現状 dummy incremental cache のためキャッシュも効かない。
-- API が失敗（429 / 5xx 等）した場合は例外を投げて `/sitemap.xml` を 500 にする。静的ページだけの部分的な sitemap は返さない。
-- API にはレート制限があり（同一 IP 平均 1 回/分・バースト 5 回、NatuEve_API ADR-0043）、短時間に連続して取得すると 500 になりうる。
+- `src/app/sitemap.ts` は `dynamic = "force-dynamic"` で、リクエストごとに描画する。イベントの一覧は `GET /api/v1/sitemap/events` から取得し、結果を Cloudflare の Cache API に保存して使い回す（`src/lib/dataCache.ts`。#537）。
+  - API にはレート制限があり（同一 IP 平均 1 回/分・バースト 5 回、NatuEve_API ADR-0043）、毎回呼ぶと、短時間に続けて開かれたときに 500 になるため。
+  - 取得から 1 時間は API を呼ばない（API の応答の `max-age=3600` に合わせた）。API が正常なら、イベントの追加・更新・取りやめは最大で約 1 時間遅れて反映される。
+  - 1 時間を過ぎると、次のリクエストで API を呼ぶ。失敗（429・5xx・タイムアウト等）したら前回の内容を返し、1 分は API を呼ばない。前回の内容は取得から最長 7 日保存するため、API の失敗が続く間は、取りやめたイベントも最長 7 日残りうる。
+  - Cache API は期限切れの内容を返さず、`stale-if-error` にも対応しない（[公式](https://developers.cloudflare.com/workers/runtime-apis/cache/)）。そのため `max-age` は 7 日にし、1 時間の判定は一緒に保存した時刻（取得を始めた時刻）で行う。
+  - キーは固定で、`/sitemap.xml?x=1` のようにクエリを付けても同じキャッシュを使う。本番と検証環境は同じゾーンにあるため、キーに接続先の API の URL を含めて分ける。保存した内容はデプロイをまたいで残るため、保存するデータの形を変えるときはキーの `v1` を上げる（`src/app/sitemap.ts`）。
+  - キャッシュは拠点（データセンター）ごとに分かれ、拠点ごとに最初の 1 回は API を呼ぶ。保存期間内でも、使われないと消えることがある。
+  - 同じ isolate に同時に来たリクエストは、実行中の取得を共有して API を 1 回だけ呼ぶ。別の isolate や拠点とは共有されないため、キャッシュが空のときに同時に開かれると、API を複数回呼ぶことはある。
+  - あとから始まった取得が新しい内容を保存していれば、遅れて終わった取得は、成功しても失敗しても古い内容で上書きしない（保存の前にキャッシュを読み直して比べる）。
+  - `next dev` など Cache API がない環境や、キャッシュの読み書きに失敗したときは、API から取得して返す。
+- `revalidate` は使わない。使うとビルド時にプリレンダリングされ、`NEXT_PUBLIC_API_BASE_URL` が空の PR の CI では `resolveUrl` が例外を投げてビルドが失敗する。OpenNext は現状 dummy incremental cache のためキャッシュも効かない。incremental cache を有効にすると、イベント詳細の `unstable_cache` も効き始めるため、sitemap のためには有効にしない。
+- API が失敗し、前回の内容も残っていない場合は、例外を投げて `/sitemap.xml` を 500 にする。静的ページだけの部分的な sitemap は返さない。失敗した応答は保存しないが、失敗したことは 1 分覚えておき、その間は API を呼ばずに 500 を返す。
 - 1 ファイルの上限は 50,000 URL。静的ページとの合計がこれを超えないよう、API が返す更新日時の降順の先頭から残し、古いイベントを切り詰める。超えるようになったら `generateSitemaps` で分割する。API も応答の上限が 50,000 件でページングがないため、分割には API 側の変更も要る。
 
 ## robots.txt / noindex
