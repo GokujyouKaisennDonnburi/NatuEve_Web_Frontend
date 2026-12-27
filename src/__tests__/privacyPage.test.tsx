@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PrivacyPage, { metadata } from "@/app/(main)/privacy/page";
 import { PrivacyPolicyModal } from "@/components/molecules/PrivacyPolicyModal";
-import { APP_DESCRIPTION } from "@/constants/config";
+import { PRIVACY_DESCRIPTION } from "@/constants/config";
 import { PRIVACY_POLICY } from "@/constants/privacyPolicy";
 
 afterEach(cleanup);
@@ -16,8 +16,7 @@ const getTexts = (root: HTMLElement) =>
 describe("/privacy", () => {
   it("専用の title・description と canonical を設定する", () => {
     expect(metadata.title).toBe("プライバシーポリシー");
-    expect(metadata.description).toBeTruthy();
-    expect(metadata.description).not.toBe(APP_DESCRIPTION);
+    expect(metadata.description).toBe(PRIVACY_DESCRIPTION);
     expect(metadata.alternates?.canonical).toBe("/privacy");
     expect(metadata).not.toHaveProperty("robots");
   });
@@ -44,6 +43,16 @@ describe("/privacy", () => {
     expect(
       screen.getByText("利用するデータ保存先のリージョン：東京（日本）"),
     ).toBeTruthy();
+  });
+
+  it.each([
+    "https://policies.google.com/privacy",
+    "https://supabase.com/privacy",
+  ])("%s をリンクで表示する", (url) => {
+    render(<PrivacyPage />);
+
+    const link = screen.getByRole("link", { name: new RegExp(`^${url}`) });
+    expect(link.getAttribute("href")).toBe(url);
   });
 
   it("サインイン画面のモーダルと同じ本文を表示する", () => {

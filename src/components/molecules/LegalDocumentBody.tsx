@@ -11,6 +11,9 @@ type LegalDocumentBodyProps = {
   headingLevel: 2 | 3;
 };
 
+const BODY_TEXT_CLASS =
+  "text-base leading-8 text-slate-800 [overflow-wrap:anywhere]";
+
 type KeyedText = { id: string; text: string };
 
 type KeyedLegalDocumentItem = Omit<LegalDocumentItem, "children"> & {
@@ -33,14 +36,27 @@ type KeyedLegalDocumentSection = Omit<LegalDocumentSection, "articles"> & {
   articles: KeyedLegalDocumentArticle[];
 };
 
+// 段落を描画する。文面は文字列で持つため、URL だけの段落をリンクにする
+const renderParagraphText = (text: string) =>
+  /^https:\/\/\S+$/.test(text) ? (
+    <a
+      href={text}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline underline-offset-4"
+    >
+      {text}
+      <span className="sr-only">（外部サイト・新しいタブで開きます）</span>
+    </a>
+  ) : (
+    text
+  );
+
 // 番号なしの箇条書きを描画する
 const renderUnorderedList = (items: KeyedLegalDocumentItem[]) => (
   <ul className="list-disc space-y-2 pl-6">
     {items.map((item) => (
-      <li
-        key={item.id}
-        className="text-base leading-8 text-slate-800 [overflow-wrap:anywhere]"
-      >
+      <li key={item.id} className={BODY_TEXT_CLASS}>
         {item.text}
       </li>
     ))}
@@ -51,19 +67,13 @@ const renderUnorderedList = (items: KeyedLegalDocumentItem[]) => (
 const renderOrderedList = (items: KeyedLegalDocumentItem[]) => (
   <ol className="list-decimal space-y-2 pl-6">
     {items.map((item) => (
-      <li
-        key={item.id}
-        className="text-base leading-8 text-slate-800 [overflow-wrap:anywhere]"
-      >
+      <li key={item.id} className={BODY_TEXT_CLASS}>
         {item.text}
 
         {item.children ? (
           <ul className="list-disc space-y-2 pl-6 pt-2">
             {item.children.map((child) => (
-              <li
-                key={child.id}
-                className="text-base leading-8 text-slate-800 [overflow-wrap:anywhere]"
-              >
+              <li key={child.id} className={BODY_TEXT_CLASS}>
                 {child.text}
               </li>
             ))}
@@ -118,10 +128,7 @@ export function LegalDocumentBody({
   return (
     <>
       {preamble.map((paragraph) => (
-        <p
-          key={paragraph.id}
-          className="text-base leading-8 text-slate-800 [overflow-wrap:anywhere]"
-        >
+        <p key={paragraph.id} className={BODY_TEXT_CLASS}>
           {paragraph.text}
         </p>
       ))}
@@ -143,17 +150,12 @@ export function LegalDocumentBody({
               ) : null}
 
               {article.lead ? (
-                <p className="text-base leading-8 text-slate-800 [overflow-wrap:anywhere]">
-                  {article.lead}
-                </p>
+                <p className={BODY_TEXT_CLASS}>{article.lead}</p>
               ) : null}
 
               {article.paragraphs.map((paragraph) => (
-                <p
-                  key={paragraph.id}
-                  className="text-base leading-8 text-slate-800 [overflow-wrap:anywhere]"
-                >
-                  {paragraph.text}
+                <p key={paragraph.id} className={BODY_TEXT_CLASS}>
+                  {renderParagraphText(paragraph.text)}
                 </p>
               ))}
 
