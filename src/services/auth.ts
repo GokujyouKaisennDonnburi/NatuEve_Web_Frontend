@@ -8,6 +8,7 @@ import {
   setMockAuthSession,
   syncMockWorker,
 } from "@/services/mockAuth";
+import { unsubscribePushSubscriptionQuietly } from "@/utils/pushSubscription";
 
 // Googleサインインへリダイレクト（モック時はセッションを保存して true を返す）
 export async function signInWithGoogle(): Promise<boolean> {
@@ -83,6 +84,13 @@ export function subscribeAuthSession(onEstablished: () => void): () => void {
 
 // サインアウト（戻り値なし・画面遷移しない）
 export async function signOut(): Promise<void> {
+  // サインアウト前にプッシュ通知の購読を解除する（#506）。
+  // 解除 API は認証必須のため、セッションを消す前に呼ぶ必要がある
+  // （NatuEve_API ADR-0059。呼ばないと、ログアウトした端末にリマインドが届き続ける）。
+  // 解除に失敗してもサインアウト自体は続行する（API 側に残った購読は
+  // 送信時の 404 / 410 で削除されるのに任せる）。
+  await unsubscribePushSubscriptionQuietly();
+
   // モック認証が有効な場合は、モックセッションをクリアする
   if (isMockAuthEnabled()) {
     clearMockAuthSession();

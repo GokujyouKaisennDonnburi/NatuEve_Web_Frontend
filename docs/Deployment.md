@@ -261,6 +261,7 @@ Environment に置く変数（接続先）:
 | `NEXT_PUBLIC_API_BASE_URL` | `https://natueve-api.natuportal.org` | `https://natueve-api-stg.natuportal.org` | API の中継用 Worker の Custom Domain（NatuEve_API ADR-0034。検証環境は `natueve-api-relay-stg`） |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://tpszowxdhvthxyqorvwr.supabase.co`（本番の Auth `natueveOAuth`。上の「独自ドメイン」） | `https://mxtjfurilkrewjdwslxl.supabase.co`（ローカル開発の Auth 用プロジェクト。NatuEve_API ADR-0041） | 検証環境は、API の検証環境と同じく開発と Auth を共有する。Redirect URLs への登録は下の「検証環境」 |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 本番の Auth の公開キー（anon キー） | 開発の Auth 用プロジェクトの公開キー | ブラウザに渡る前提の値 |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | 本番の API と同じ環境の VAPID 公開鍵 | 検証環境の API と同じ環境の VAPID 公開鍵 | Web Push（VAPID）の公開鍵（NatuEve_API ADR-0059）。ブラウザに渡る前提の値。鍵は環境ごとに別で発行され、ビルド時に埋め込まれるため環境ごとにビルドする。未設定の環境では購読の導線を出さない（#506） |
 
 Environment に置かず、ワークフローの `env:` に固定するフラグ:
 
