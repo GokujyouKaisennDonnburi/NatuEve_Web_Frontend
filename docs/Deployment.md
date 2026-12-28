@@ -1018,6 +1018,7 @@ curl -sS -o /dev/null -D - "https://natueve-web.natuportal.org/event-list" | gre
    ```
 
 2. ブラウザで主要なページを開き、画面内の移動もして、Console に `enforce` の CSP 違反が出ず、`https://cloudflareinsights.com/cdn-cgi/rum` への送信が成功すること（広告ブロッカーは切る）。
+   画面内の移動でも、移動先のページの `location` と `eventType: 1` を持つ送信が出ること（計測スクリプトの既定の動作に頼っており、既定が変わると閲覧数が少なく出るため）。
 3. 管理画面の「Web 分析」に、訪問数とページ閲覧数が出ること。
 
 #553 の確認（2026-12-29。ダミーのトークンでビルドし、ローカルの `wrangler dev` をヘッドレスのブラウザで開いた。本番では未確認）:
