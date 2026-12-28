@@ -1,7 +1,7 @@
 // @vitest-environment node
 // CSP ヘッダー文字列だけを検証するため、DOM は使わない。
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import ts from "typescript";
@@ -325,6 +325,19 @@ describe("Cloudflare Web Analytics（#553）", () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  // ルートを移すと除外のパターンが一致しなくなり、確認トークンのあるページで計測が始まってしまう。
+  // ここで落ちたら、src/lib/webAnalytics.ts の EXCLUDED_PATH_PATTERN と下のパスも新しいルートに合わせる。
+  it("計測から除く参加確定ページのルートが、除外のパターンと同じ場所にある", () => {
+    expect(
+      existsSync(
+        new URL(
+          "../app/(main)/events/[id]/join/confirm/page.tsx",
+          import.meta.url,
+        ),
+      ),
+    ).toBe(true);
   });
 
   it("トークンがあれば、送信先を connect-src に足し、CSP と同じ nonce を layout に渡す", () => {
