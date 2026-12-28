@@ -308,6 +308,67 @@ describe("buildCspHeader", () => {
   });
 });
 
+describe("Cloudflare Web Analytics（#553）", () => {
+  const ORIGIN = "https://natueve-web.natuportal.org";
+  const ANALYTICS_ORIGIN = "https://cloudflareinsights.com";
+  const REQUEST_HEADER = "x-middleware-request-x-web-analytics-nonce";
+
+  const run = (path: string, headers?: Record<string, string>) => {
+    const response = proxy(new NextRequest(`${ORIGIN}${path}`, { headers }));
+    const csp = response.headers.get("Content-Security-Policy") ?? "";
+    return {
+      nonce: csp.match(/'nonce-([^']+)'/)?.[1],
+      connectSrc: directiveSources(csp, "connect-src"),
+      tagNonce: response.headers.get(REQUEST_HEADER),
+    };
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("トークンがあれば、送信先を connect-src に足し、CSP と同じ nonce を layout に渡す", () => {
+    vi.stubEnv("NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN", "test-token");
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    const { nonce, connectSrc, tagNonce } = run("/event-list");
+
+    expect(connectSrc).toContain(ANALYTICS_ORIGIN);
+    expect(nonce).toBeTruthy();
+    expect(tagNonce).toBe(nonce);
+  });
+
+  it.each([
+    ["トークンが未設定", undefined, "false", "production", "/event-list"],
+    ["トークンが空文字", "", "false", "production", "/event-list"],
+    ["MSW モード", "test-token", "true", "production", "/event-list"],
+    ["開発時", "test-token", "false", "development", "/event-list"],
+    [
+      "参加確定ページ",
+      "test-token",
+      "false",
+      "production",
+      "/events/abc/join/confirm?token=secret",
+    ],
+    [
+      "末尾に / の付いた参加確定ページ",
+      "test-token",
+      "false",
+      "production",
+      "/events/abc/join/confirm/?token=secret",
+    ],
+  ])("%sでは計測しない（送られてきたヘッダーも使わない）", (_, token, useMsw, nodeEnv, path) => {
+    vi.stubEnv("NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN", token);
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", useMsw);
+    vi.stubEnv("NODE_ENV", nodeEnv);
+    const { connectSrc, tagNonce } = run(path, {
+      "x-web-analytics-nonce": "spoofed",
+    });
+
+    expect(connectSrc).not.toContain(ANALYTICS_ORIGIN);
+    expect(tagNonce).toBe("");
+  });
+});
+
 describe("proxy", () => {
   it("応答とリクエストの両方に同じ CSP ヘッダーを設定する", () => {
     const request = new NextRequest(

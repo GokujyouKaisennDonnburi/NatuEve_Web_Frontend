@@ -7,6 +7,7 @@ import {
 } from "@/constants/config";
 import { NavigationGuardProvider } from "@/components/layouts/NavigationGuardProvider";
 import { ServiceWorkerRegistrar } from "@/components/layouts/ServiceWorkerRegistrar";
+import { WebAnalytics } from "@/components/layouts/WebAnalytics";
 import { MSWProvider } from "@/mocks/MSWProvider";
 import { SITE_OPEN_GRAPH } from "@/utils/metadata";
 import type { Metadata, Viewport } from "next";
@@ -69,6 +70,7 @@ export default async function RootLayout({
             <AppLayout>{children}</AppLayout>
           </NavigationGuardProvider>
         </MSWProvider>
+        <WebAnalytics />
       </body>
     </html>
   );

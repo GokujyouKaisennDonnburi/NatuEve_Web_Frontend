@@ -325,6 +325,30 @@ export const PRIVACY_POLICY: LegalDocumentContent = {
             "利用者は、マイページの通知設定をオフにすることで通知を停止できます。また、ブラウザまたはOSの設定から通知を停止することもできます。",
           ],
         },
+        {
+          title: "7.4 Cloudflare Web Analytics（アクセス解析）",
+          paragraphs: [
+            "本サービスのWebサイトでは、利用状況の把握、表示速度の確認およびサービスの改善のため、Cloudflare, Inc.（米国）が提供するアクセス解析サービス「Cloudflare Web Analytics」を利用しています。",
+            "これに伴い、利用者の端末から同社に以下の情報が送信されます。",
+          ],
+          layout: "unordered",
+          items: [
+            { text: "閲覧したページのURLおよび閲覧日時" },
+            { text: "参照元のページのURL" },
+            { text: "ページの表示速度等の性能に関する情報" },
+            { text: "ブラウザ、OSおよび端末の種類に関する情報" },
+            { text: "IPアドレス（通信に伴って送信されます）" },
+          ],
+        },
+        {
+          paragraphs: [
+            "同社は、これらの情報を、Webサイトの利用状況および性能を集計し、運営に提供するために利用します。また、サービスの提供に伴って生じる通信データを、不正な通信の検知・防止ならびに同社のサービスの提供、維持および改善のために利用する場合があります。",
+            "同社の公表資料によれば、Cloudflare Web Analyticsは計測のためにCookieやローカルストレージを使用せず、受信したIPアドレスを同社のデータベースやログに保存しません。",
+            "運営は、計測結果を、利用者のアカウント情報や参加申込情報と紐づけて利用しません。",
+            "Cloudflare プライバシーポリシー：",
+            "https://www.cloudflare.com/ja-jp/privacypolicy/",
+          ],
+        },
       ],
     },
     {
@@ -445,7 +469,7 @@ export const PRIVACY_POLICY: LegalDocumentContent = {
           layout: "unordered",
           items: [
             { text: "制定日：2026年9月7日" },
-            { text: "最終改定日：2026年12月28日" },
+            { text: "最終改定日：2026年12月29日" },
           ],
         },
       ],
