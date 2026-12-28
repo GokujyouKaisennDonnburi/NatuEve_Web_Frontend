@@ -16,6 +16,9 @@ export const EVENT_LIST_HEADING = "イベント一覧";
 // /about 専用の description（#525）。
 export const ABOUT_DESCRIPTION = `${APP_NAME}の使い方と目的を紹介します。散らばった自然・生き物のイベントをひとつに集め、参加したい人と主催者をつなぎます。`;
 
+// /about-team 専用の description（#549）。
+export const ABOUT_TEAM_DESCRIPTION = `${APP_NAME}を運営する団体「NatuPortal」の紹介です。団体の概要、これからの運営方針、お問い合わせ先をまとめました。`;
+
 // /for-organizers 専用の description（#528）。
 export const ORGANIZER_DESCRIPTION = `${APP_NAME}では、自然・生き物のイベントを無料で掲載できます。載せられるイベント、投稿の流れ、準備するもの、投稿前の確認をまとめました。`;
 
