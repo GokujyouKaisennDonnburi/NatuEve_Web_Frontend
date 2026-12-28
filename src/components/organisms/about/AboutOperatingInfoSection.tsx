@@ -17,7 +17,7 @@ export function AboutOperatingInfoSection() {
       <p className="mt-2">
         <Link
           href={ROUTES.ABOUT_TEAM}
-          className="font-bold text-[#618218] underline"
+          className="font-bold text-(--brand-green-label) underline"
         >
           運営団体について詳しく見る
         </Link>
@@ -29,7 +29,7 @@ export function AboutOperatingInfoSection() {
         </span>
         <a
           href="mailto:natueve-info@natuportal.org"
-          className="font-bold text-[#618218] hover:underline"
+          className="font-bold text-(--brand-green-label) hover:underline"
         >
           natueve-info@natuportal.org
         </a>

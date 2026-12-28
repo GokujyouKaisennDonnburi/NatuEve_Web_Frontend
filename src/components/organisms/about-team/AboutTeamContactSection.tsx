@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { ORGANIZER_FOCUS_CLASS } from "@/components/atoms/organizer/organizerStyles";
+import { FOCUS_RING_GREEN_CLASS } from "@/components/atoms/focusStyles";
 import { AboutTeamSection } from "@/components/molecules/about-team/AboutTeamSection";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export function AboutTeamContactSection() {
           href={ROUTES.CONTACT}
           className={cn(
             "mt-5 inline-flex min-h-14 items-center gap-3 rounded-full bg-(--brand-green-deep) px-7 text-[17px] font-bold text-white hover:bg-(--brand-green-deep-hover)",
-            ORGANIZER_FOCUS_CLASS,
+            FOCUS_RING_GREEN_CLASS,
           )}
         >
           お問い合わせページへ

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { ORGANIZER_FOCUS_CLASS } from "@/components/atoms/organizer/organizerStyles";
+import { FOCUS_RING_GREEN_CLASS } from "@/components/atoms/focusStyles";
 import { AboutTeamProfileItem } from "@/components/molecules/about-team/AboutTeamProfileItem";
 import { AboutTeamSection } from "@/components/molecules/about-team/AboutTeamSection";
 import { APP_NAME } from "@/constants/config";
@@ -27,7 +27,7 @@ export function AboutTeamProfileSection() {
             href={ROUTES.ABOUT}
             className={cn(
               "underline decoration-2 underline-offset-6 hover:text-(--brand-green-deep) focus-visible:text-(--brand-green-deep)",
-              ORGANIZER_FOCUS_CLASS,
+              FOCUS_RING_GREEN_CLASS,
             )}
           >
             {APP_NAME}
