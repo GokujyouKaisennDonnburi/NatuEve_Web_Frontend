@@ -22,6 +22,7 @@ export const PAGE_TITLES = {
   GUIDE_SMARTPHONE: "ホーム画面に追加",
   DOCS: "ドキュメント",
   CONTACT: "お問い合わせ",
+  PRIVACY: "プライバシーポリシー",
 
   // ユーザー・認証関連
   MYPAGE: "マイページ",

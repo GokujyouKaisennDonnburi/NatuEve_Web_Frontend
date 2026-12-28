@@ -1,7 +1,7 @@
 import type { LegalDocumentContent } from "@/types/legalDocument";
 
-// プライバシーポリシーモーダルで表示する文面データ
-// 文言はモーダルコンポーネントに直書きせず、ここで一元管理する
+// プライバシーポリシーの文面データ。サインイン画面のモーダルと /privacy で共通利用する
+// 文言はコンポーネントに直書きせず、ここで一元管理する
 export const PRIVACY_POLICY: LegalDocumentContent = {
   title: "プライバシーポリシー",
   preamble: [],
@@ -13,6 +13,7 @@ export const PRIVACY_POLICY: LegalDocumentContent = {
           paragraphs: [
             "なちゅいべ（以下「本サービス」といいます）は、イベントの作成・参加申込・活動報告等を通じて、コミュニティ活動を支援するサービスです。",
             "本サービスを運営する事業者（以下「運営」といいます）は、本サービスを利用する皆さま（以下「利用者」といいます）の個人情報を適切に取り扱うため、本プライバシーポリシー（以下「本ポリシー」といいます）を定めます。",
+            "本ポリシーは、本サービスのWebサイトおよびAndroidアプリに適用されます。",
           ],
         },
       ],
@@ -24,7 +25,7 @@ export const PRIVACY_POLICY: LegalDocumentContent = {
           layout: "unordered",
           items: [
             { text: "所在地：兵庫県" },
-            { text: "個人情報取扱責任者：極上海鮮どんぶり" },
+            { text: "個人情報取扱責任者：NatuPortal" },
             { text: "お問い合わせ窓口：natueve-info@natuportal.org" },
           ],
         },
@@ -311,7 +312,7 @@ export const PRIVACY_POLICY: LegalDocumentContent = {
             "Supabaseでは、本サービスの提供に必要な範囲で、利用者のアカウント情報、プロフィール情報、イベント情報、参加申込情報、活動報告情報、画像・PDF等のデータを取り扱う場合があります。",
             "また、本サービスの認証セッションを維持するため、ブラウザのローカルストレージ等を利用する場合があります。",
             "Supabaseにおける個人情報の取り扱いについては、Supabaseが定めるプライバシーポリシー等をご確認ください。",
-            "利用するデータ保存先のリージョン：",
+            "利用するデータ保存先のリージョン：東京（日本）",
             "Supabase Privacy Policy：",
             "https://supabase.com/privacy",
           ],
@@ -432,7 +433,7 @@ export const PRIVACY_POLICY: LegalDocumentContent = {
           layout: "unordered",
           items: [
             { text: "メールアドレス：natueve-info@natuportal.org" },
-            { text: "個人情報取扱責任者：極上海鮮どんぶり" },
+            { text: "個人情報取扱責任者：NatuPortal" },
           ],
         },
       ],
@@ -444,7 +445,7 @@ export const PRIVACY_POLICY: LegalDocumentContent = {
           layout: "unordered",
           items: [
             { text: "制定日：2026年9月7日" },
-            { text: "最終改定日：2026年12月11日" },
+            { text: "最終改定日：2026年12月28日" },
           ],
         },
       ],

@@ -15,6 +15,8 @@ export const ROUTES = {
   CONTACT: "/contact",
   ORGANIZER: "/for-organizers",
   GUIDE_SMARTPHONE: "/guide/smartphone",
+  // Google Play とアプリに登録する URL のため、公開後は変えない（#550）。
+  PRIVACY: "/privacy",
 
   COMING_SOON: "/coming-soon", // ダミーページ（開発中）
 } as const;
@@ -35,6 +37,7 @@ export const PUBLIC_ROUTES = [
   ROUTES.CONTACT,
   ROUTES.ORGANIZER,
   ROUTES.GUIDE_SMARTPHONE,
+  ROUTES.PRIVACY,
   ROUTES.COMING_SOON,
 ] as const;
 
