@@ -138,7 +138,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <GuardedLink
-                  href={ROUTES.COMING_SOON}
+                  href={ROUTES.ABOUT_TEAM}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   運営団体について

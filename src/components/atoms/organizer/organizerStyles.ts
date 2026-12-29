@@ -1,7 +1,8 @@
+import { FOCUS_RING_GREEN_CLASS } from "@/components/atoms/focusStyles";
+
 // 「主催者の方へ」ページ（#528）の atoms・molecules・organisms で共有するスタイル。
 
-export const ORGANIZER_FOCUS_CLASS =
-  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--brand-green-text)";
+export const ORGANIZER_FOCUS_CLASS = FOCUS_RING_GREEN_CLASS;
 
 export const ORGANIZER_H2_CLASS =
   "text-[25px] leading-[38px] font-bold min-[1000px]:text-[34px] min-[1000px]:leading-[50px]";
