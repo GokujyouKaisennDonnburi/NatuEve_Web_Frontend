@@ -4,6 +4,10 @@
 // （docs: 01-app/02-guides/content-security-policy.md の「Adding a nonce with Proxy」）。
 
 import { buildCspHeader, buildTrustedTypesCspHeader } from "@/lib/csp";
+import {
+  WEB_ANALYTICS_NONCE_HEADER,
+  isWebAnalyticsEnabled,
+} from "@/lib/webAnalytics";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
@@ -28,10 +32,15 @@ export function proxy(request: NextRequest) {
   // uuid（16 進数とハイフン）を base64 に変換し、CSP の nonce 構文に合う文字列にする。
   const nonce = btoa(crypto.randomUUID());
   const reportOnly = isReportOnly();
+  const isAnalyticsEnabled = isWebAnalyticsEnabled({
+    pathname: request.nextUrl.pathname,
+    isDev,
+  });
   const cspHeader = buildCspHeader({
     nonce,
     isDev,
     isReportOnly: reportOnly,
+    isWebAnalyticsEnabled: isAnalyticsEnabled,
   });
   const headerKey = getCspHeaderKey(reportOnly);
   // Trusted Types（#415）は nonce の CSP と別のヘッダーで、常に Report-Only にして観察する。
@@ -42,6 +51,11 @@ export function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(headerKey, cspHeader);
+  // 計測タグ（#553）を出すかどうかと、その nonce を root layout に伝える。
+  requestHeaders.set(
+    WEB_ANALYTICS_NONCE_HEADER,
+    isAnalyticsEnabled ? nonce : "",
+  );
 
   const response = NextResponse.next({
     request: {

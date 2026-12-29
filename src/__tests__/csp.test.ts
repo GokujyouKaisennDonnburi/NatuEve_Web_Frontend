@@ -1,7 +1,7 @@
 // @vitest-environment node
 // CSP ヘッダー文字列だけを検証するため、DOM は使わない。
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import ts from "typescript";
@@ -305,6 +305,80 @@ describe("buildCspHeader", () => {
     expect(connectSrc).toContain("ws:");
     expect(connectSrc).toContain("wss:");
     expect(directiveSources(csp, "worker-src")).toEqual(["'self'"]);
+  });
+});
+
+describe("Cloudflare Web Analytics（#553）", () => {
+  const ORIGIN = "https://natueve-web.natuportal.org";
+  const ANALYTICS_ORIGIN = "https://cloudflareinsights.com";
+  const REQUEST_HEADER = "x-middleware-request-x-web-analytics-nonce";
+
+  const run = (path: string, headers?: Record<string, string>) => {
+    const response = proxy(new NextRequest(`${ORIGIN}${path}`, { headers }));
+    const csp = response.headers.get("Content-Security-Policy") ?? "";
+    return {
+      nonce: csp.match(/'nonce-([^']+)'/)?.[1],
+      connectSrc: directiveSources(csp, "connect-src"),
+      tagNonce: response.headers.get(REQUEST_HEADER),
+    };
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // ルートを移すと除外のパターンが一致しなくなり、確認トークンのあるページで計測が始まってしまう。
+  // ここで落ちたら、src/lib/webAnalytics.ts の EXCLUDED_PATH_PATTERN と下のパスも新しいルートに合わせる。
+  it("計測から除く参加確定ページのルートが、除外のパターンと同じ場所にある", () => {
+    expect(
+      existsSync(
+        new URL(
+          "../app/(main)/events/[id]/join/confirm/page.tsx",
+          import.meta.url,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("トークンがあれば、送信先を connect-src に足し、CSP と同じ nonce を layout に渡す", () => {
+    vi.stubEnv("NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN", "test-token");
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", "false");
+    const { nonce, connectSrc, tagNonce } = run("/event-list");
+
+    expect(connectSrc).toContain(ANALYTICS_ORIGIN);
+    expect(nonce).toBeTruthy();
+    expect(tagNonce).toBe(nonce);
+  });
+
+  it.each([
+    ["トークンが未設定", undefined, "false", "production", "/event-list"],
+    ["トークンが空文字", "", "false", "production", "/event-list"],
+    ["MSW モード", "test-token", "true", "production", "/event-list"],
+    ["開発時", "test-token", "false", "development", "/event-list"],
+    [
+      "参加確定ページ",
+      "test-token",
+      "false",
+      "production",
+      "/events/abc/join/confirm?token=secret",
+    ],
+    [
+      "末尾に / の付いた参加確定ページ",
+      "test-token",
+      "false",
+      "production",
+      "/events/abc/join/confirm/?token=secret",
+    ],
+  ])("%sでは計測しない（送られてきたヘッダーも使わない）", (_, token, useMsw, nodeEnv, path) => {
+    vi.stubEnv("NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN", token);
+    vi.stubEnv("NEXT_PUBLIC_USE_MSW", useMsw);
+    vi.stubEnv("NODE_ENV", nodeEnv);
+    const { connectSrc, tagNonce } = run(path, {
+      "x-web-analytics-nonce": "spoofed",
+    });
+
+    expect(connectSrc).not.toContain(ANALYTICS_ORIGIN);
+    expect(tagNonce).toBe("");
   });
 });
 

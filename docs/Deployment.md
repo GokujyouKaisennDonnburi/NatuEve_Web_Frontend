@@ -224,7 +224,7 @@ curl -sS -o /dev/null -D - "http://natueve-web.natuportal.org/event-list?page=1"
 接続先の変数（`NEXT_PUBLIC_API_BASE_URL`・`NEXT_PUBLIC_SUPABASE_URL`・`NEXT_PUBLIC_SUPABASE_ANON_KEY`）とデプロイ用のトークンは、
 GitHub Actions の Environment に置く（ADR-0003）。検証用は `staging`、本番用は `production` の Variables/Secrets に、同じ変数名で置く。
 デプロイに使う値はリポジトリの Variables/Secrets には置かない（`ci.yml` は、品質チェックのビルドも含めてリポジトリの Variables を参照しない。#330）。
-ビルド時のフラグ（`NEXT_PUBLIC_USE_MSW`・`USE_DEV_ASSETS`・`SITE_NOINDEX`）は Environment に置かず、ワークフローの `env:` に固定する。
+ビルド時のフラグ（`NEXT_PUBLIC_USE_MSW`・`USE_DEV_ASSETS`・`SITE_NOINDEX`）とアクセス解析のトークン（`NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN`）は Environment に置かず、ワークフローの `env:` に固定する。
 `NEXT_PUBLIC_*`・`USE_DEV_ASSETS`・`SITE_NOINDEX` はビルド時に反映されるため、本番と検証で値が違う場合はそれぞれの値でビルドし直す（使い回さない。ADR-0003）。
 `CSP_REPORT_ONLY` は Worker の実行時に読む変数のため、ビルド時の `env:` とは別に、`wrangler.jsonc` の `vars` で渡す（下の「Worker の実行時変数」）。
 
@@ -262,13 +262,14 @@ Environment に置く変数（接続先）:
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://tpszowxdhvthxyqorvwr.supabase.co`（本番の Auth `natueveOAuth`。上の「独自ドメイン」） | `https://mxtjfurilkrewjdwslxl.supabase.co`（ローカル開発の Auth 用プロジェクト。NatuEve_API ADR-0041） | 検証環境は、API の検証環境と同じく開発と Auth を共有する。Redirect URLs への登録は下の「検証環境」 |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 本番の Auth の公開キー（anon キー） | 開発の Auth 用プロジェクトの公開キー | ブラウザに渡る前提の値 |
 
-Environment に置かず、ワークフローの `env:` に固定するフラグ:
+Environment に置かず、ワークフローの `env:` に固定する変数:
 
 | 変数 | 本番の値 | 検証環境の値 | 備考 |
 |---|---|---|---|
 | `NEXT_PUBLIC_USE_MSW` | `false` | `false` | 本番・検証ともモックを使わない。`true` のときだけ画像最適化のモック用取得元（picsum.photos・i.pravatar.cc）を許可する（#327）。ワークフローの `env:` に `"false"` を固定する（#330） |
 | `USE_DEV_ASSETS` | 未設定（または `false`） | `true` | `true` のとき、ビルド時には `next.config.ts` の `remotePatterns` にローカル開発・検証環境用の R2 の公開ドメイン `assets-dev.natuportal.org`（NatuEve_API ADR-0039）を、本番と同じ `pathname`・`search`・`port` の制限付きで加え（#353・#351）、実行時には `src/lib/csp.ts` が CSP の `img-src`・`connect-src` に同じオリジンを足す（下の「Worker の実行時変数」）。未設定・`false` では許可しない。ジョブごとにワークフローの `env:` に固定する（検証ジョブは `true`、本番ジョブは `"false"` と明示。#330）。本番のビルドで立てると、本番の画像最適化が開発用バケットの画像も変換するようになる |
 | `SITE_NOINDEX` | `false` | `true` | `true` のときだけ、`next.config.ts` の `headers()` で全ページに `X-Robots-Tag: noindex` を付ける（#372。付かないパスは「robots.txt / noindex」）。未設定・`false` では付けない。本番を検索から消さないよう、本番ジョブでも `"false"` と明示する |
+| `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` | `ci.yml` に書いた値 | 空文字 | Cloudflare Web Analytics のトークン（#553）。HTML に出る公開の値で、秘密ではない。空・未設定なら計測しない（下の「アクセス解析」） |
 
 - `NEXT_PUBLIC_USE_MSW`・`USE_DEV_ASSETS`・`SITE_NOINDEX` のビルド時の反映（`next.config.ts` への許可リスト・ヘッダー）は、値を変えると再ビルドが必要。
 - ローカル開発は従来どおり `.env.local` を使う。Workers のランタイムで確認する場合は `.dev.vars`（`NEXTJS_ENV=development`）を使う。
@@ -708,7 +709,7 @@ nonce と `'strict-dynamic'` の CSP を、`src/proxy.ts` がリクエストご�
 | `style-src` | `'self' 'unsafe-inline'` | `next/image` の `style` 属性・sonner が差し込む `<style>` など、インラインのスタイルがある |
 | `img-src` | `'self' data: blob:` と画像の取得元 | `blob:` はアップロード前のプレビュー。取得元は R2 の公開ドメイン（`USE_DEV_ASSETS=true` で `assets-dev` が増える）・アバターの `lh3.googleusercontent.com`・MSW のモック（`NEXT_PUBLIC_USE_MSW=true` のとき）。`remotePatterns` と同じ `src/lib/imageOrigins.ts` から作り、テストで一致を確かめる |
 | `font-src` | `'self'` | `next/font/google` はビルド時にフォントを取り込み、自サイトから配る |
-| `connect-src` | `'self'`・R2 の公開ドメイン・`https://*.r2.cloudflarestorage.com`・API・Supabase Auth | API と Supabase は `NEXT_PUBLIC_API_BASE_URL`・`NEXT_PUBLIC_SUPABASE_URL` のオリジン。R2 は presign の署名付き URL への PUT（NatuEve_API の `internal/storage/r2.go`） |
+| `connect-src` | `'self'`・R2 の公開ドメイン・`https://*.r2.cloudflarestorage.com`・API・Supabase Auth | API と Supabase は `NEXT_PUBLIC_API_BASE_URL`・`NEXT_PUBLIC_SUPABASE_URL` のオリジン。R2 は presign の署名付き URL への PUT（NatuEve_API の `internal/storage/r2.go`）。アクセス解析をする文書でだけ `https://cloudflareinsights.com` を足す（下の「アクセス解析」） |
 | `object-src` | `'none'` | `<object>`・`<embed>` を使わない |
 | `base-uri` | `'self'` | `<base>` の差し込みで相対 URL の行き先を変えられないようにする |
 | `form-action` | `'self'` | フォームを他サイトへ送らせない（OAuth は画面遷移で、フォーム送信ではない） |
@@ -987,6 +988,46 @@ curl -sS -o /dev/null -D - "https://natueve-web.natuportal.org/event-list" | gre
 - 画面は、イベント一覧（API の `/api/v1/events`・`/api/v1/tags` が 200）と、イベント詳細のイベント画像（`assets.natuportal.org`・`assets-dev.natuportal.org` を `/_next/image` で表示）を確かめた。
 - ログインは「Google でサインイン」から Google のログイン画面（`redirect_to` が各環境の `/auth/callback`、Auth が各環境の Supabase プロジェクト）へ進み、
   サインインの後にマイページが表示され、ログインが要る API（`/api/v1/me` が 200）が呼べることを確かめた。
+
+## アクセス解析（Cloudflare Web Analytics）
+
+#553 で入れた。本番のページの訪問数・閲覧数を、Cloudflare の管理画面の「Web 分析」で見る。
+
+- **計測するかの判定**は `src/lib/webAnalytics.ts` の `isWebAnalyticsEnabled` に置き、proxy が文書のリクエストごとに 1 回だけ行う。
+  結果を CSP の `connect-src` と、root layout の計測タグ（`src/components/layouts/WebAnalytics.tsx`）の両方に使う（タグへは、リクエストヘッダー `x-web-analytics-nonce` で nonce を渡す）。
+- **計測しない条件**: `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` が空・未設定（検証環境・ローカル開発）、`NEXT_PUBLIC_USE_MSW=true`、開発時（`next dev`）、参加確定ページ `/events/[id]/join/confirm`。
+- **参加確定ページを除く理由**: URL に確認トークンが入るため、外部のスクリプト自体を動かさない。
+  root layout は画面内の移動では描画し直されないため、このページから開いた文書では、ほかのページへ移った後も計測しない。
+  逆に、計測中の文書から画面内の移動でこのページへ入ると計測が続くため、**アプリの中に `next/link`・`router` でこのページへ移る経路を作らない**（2026-12-29 時点ではない。入口は確認メールのリンクだけ）。
+- **送られる URL**: 計測スクリプト（2026.10.1 版）は、ページと参照元の URL からクエリとハッシュを除いて送る（2026-12-29 にコードを読んで確かめた。スクリプトはバージョンを固定できず、変わりうる）。
+- **画面内の移動も数える**: `spa` は指定しない。計測スクリプト（2026.10.1 版）は、`spa` が未指定なら有効として扱い、`false` のときだけ止める（コードで確認）。
+  `/privacy` から `/contact` への画面内の移動で、`/contact` のページ閲覧（`eventType=1`）が送られることも確かめた（2026-12-29）。
+- **CSP**: スクリプトは nonce で許可されるため、`script-src` にホストを足さない（`'strict-dynamic'` を解さないブラウザでも、nonce は CSP2 から使える）。
+- **SRI（`integrity`）は付けない**。手動のタグはバージョンが固定されず、更新されると止まるため（[FAQ](https://developers.cloudflare.com/web-analytics/faq/)）。
+- **Cloudflare の自動挿入は使わない**。nonce が付かず、CSP で止まる見込みのため。管理画面で有効にしない。
+- **送る情報・送信先・利用目的を変えるときは、プライバシーポリシー（`src/constants/privacyPolicy.ts` の 7.4）も直す**。
+- **止め方**: `ci.yml` の `deploy-production` のトークンを空文字にしてデプロイする（タグと CSP の許可が両方なくなる）。
+
+本番へのデプロイの後に確かめること:
+
+1. 計測タグと CSP（どちらも 1 以上が返ればよい）。参加確定ページと検証環境では、どちらも 0 になる。
+
+   ```bash
+   curl -sS "https://natueve-web.natuportal.org/event-list" | grep -c "static.cloudflareinsights.com/beacon.min.js"
+   curl -sS -o /dev/null -D - "https://natueve-web.natuportal.org/event-list" | grep -i "^content-security-policy:" | grep -c "https://cloudflareinsights.com"
+   ```
+
+2. ブラウザで主要なページを開き、画面内の移動もして、Console に `enforce` の CSP 違反が出ず、`https://cloudflareinsights.com/cdn-cgi/rum` への送信が成功すること（広告ブロッカーは切る）。
+   画面内の移動でも、移動先のページの `location` と `eventType: 1` を持つ送信が出ること（計測スクリプトの既定の動作に頼っており、既定が変わると閲覧数が少なく出るため）。
+3. 管理画面の「Web 分析」に、訪問数とページ閲覧数が出ること。
+
+#553 の確認（2026-12-29。ダミーのトークンでビルドし、ローカルの `wrangler dev` をヘッドレスのブラウザで開いた。本番では未確認）:
+
+- `/privacy`・`/about`・`/signin` と、`/contact` への画面内の移動で送信が始まり、`enforce` の CSP 違反は出なかった。Trusted Types の報告は自サイトのチャンクからだけで、計測スクリプトからの報告はなかった。
+- 送信そのものは失敗した（ダミーのトークンと localhost のためと見ている）。成功することは本番で確かめる。
+- 参加確定ページでは、`/contact` への画面内の移動の後も、計測スクリプトの読み込みと送信がどちらも 0 件だった。
+
+数字の読み方: 「訪問」は人数ではなく、別のサイトか直接のリンクから来た回数。関係者のアクセスも含まれ、広告ブロッカーを使う人は数えられないことがある。
 
 ## 月額の試算
 

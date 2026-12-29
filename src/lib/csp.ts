@@ -9,6 +9,7 @@ import {
   MOCK_STORAGE_ORIGIN,
   PRODUCTION_ASSETS_ORIGIN,
 } from "./imageOrigins";
+import { WEB_ANALYTICS_CONNECT_ORIGIN } from "./webAnalytics";
 
 // presign が返す署名付き PUT の宛先（R2 の S3 API エンドポイント）。
 // アカウント ID はフロントからは不明のため、ドメイン全体を許可する。
@@ -58,6 +59,8 @@ export type CspBuildOptions = {
   nonce: string;
   isDev: boolean;
   isReportOnly?: boolean;
+  // この文書で Cloudflare Web Analytics の計測タグを出すか（src/lib/webAnalytics.ts）。
+  isWebAnalyticsEnabled?: boolean;
 };
 
 // CSP を「ディレクティブ ソース」の並びとして組み立てる。
@@ -74,6 +77,7 @@ export function buildCspHeader({
   nonce,
   isDev,
   isReportOnly,
+  isWebAnalyticsEnabled,
 }: CspBuildOptions): string {
   // USE_DEV_ASSETS・CSP_REPORT_ONLY は Worker の実行時変数で、wrangler.jsonc の
   // vars で渡す（本番は最上位、検証は env.staging。vars は env に引き継がれないため
@@ -121,6 +125,8 @@ export function buildCspHeader({
     ...(isFlagEnabled(process.env.NEXT_PUBLIC_USE_MSW)
       ? [MOCK_STORAGE_ORIGIN]
       : []),
+    // 計測結果の送信先（#553）。スクリプト本体は nonce で許可されるため、script-src には何も足さない。
+    ...(isWebAnalyticsEnabled ? [WEB_ANALYTICS_CONNECT_ORIGIN] : []),
     ...(isDev ? ["ws:", "wss:"] : []),
   ];
 
