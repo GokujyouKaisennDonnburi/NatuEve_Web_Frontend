@@ -1,10 +1,5 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-
-import { FOCUS_RING_GREEN_CLASS } from "@/components/atoms/focusStyles";
+import { ContactCtaLink } from "@/components/atoms/ContactCtaLink";
 import { AboutTeamSection } from "@/components/molecules/about-team/AboutTeamSection";
-import { ROUTES } from "@/constants/routes";
-import { cn } from "@/lib/utils";
 
 export function AboutTeamContactSection() {
   return (
@@ -15,16 +10,7 @@ export function AboutTeamContactSection() {
           <span className="whitespace-nowrap">お問い合わせページから</span>
           お寄せください。
         </p>
-        <Link
-          href={ROUTES.CONTACT}
-          className={cn(
-            "mt-5 inline-flex min-h-14 items-center gap-3 rounded-full bg-(--brand-green-deep) px-7 text-[17px] font-bold text-white hover:bg-(--brand-green-deep-hover)",
-            FOCUS_RING_GREEN_CLASS,
-          )}
-        >
-          お問い合わせページへ
-          <ArrowRight aria-hidden="true" className="size-5" strokeWidth={2.4} />
-        </Link>
+        <ContactCtaLink className="mt-5" />
       </div>
     </AboutTeamSection>
   );

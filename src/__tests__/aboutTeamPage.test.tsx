@@ -47,7 +47,7 @@ describe("運営団体について（#549）", () => {
 
     expect(getHref("運営団体について")).toBe("/about-team");
     expect(getHref("なちゅぽーたるへ")).toBe("/coming-soon");
-    expect(getHref("よくある質問")).toBe("/coming-soon");
+    expect(getHref("よくある質問")).toBe("/faq");
   });
 
   it("/about の運営情報から移動でき、メールアドレスが正しい", () => {

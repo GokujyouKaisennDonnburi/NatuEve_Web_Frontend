@@ -22,6 +22,9 @@ export const ABOUT_TEAM_DESCRIPTION = `${APP_NAME}を運営する団体「NatuPo
 // /for-organizers 専用の description（#528）。
 export const ORGANIZER_DESCRIPTION = `${APP_NAME}では、自然・生き物のイベントを無料で掲載できます。載せられるイベント、投稿の流れ、準備するもの、投稿前の確認をまとめました。`;
 
+// /faq 専用の description（#556）。
+export const FAQ_DESCRIPTION = `${APP_NAME}のよくある質問です。料金や登録、申し込みと取り消し、イベントの掲載、活動レポート、個人情報、セキュリティについてお答えします。`;
+
 // /privacy 専用の description（#550）。
 export const PRIVACY_DESCRIPTION = `${APP_NAME}のWebサイトとAndroidアプリのプライバシーポリシーです。取得する情報、利用目的、外部サービスの利用、開示・削除などの請求方法を記載しています。`;
 
@@ -38,6 +41,9 @@ export const DEFAULT_OG_IMAGE = {
 };
 
 export const API_BASE_URL = "/api";
+
+// お問い合わせ用のメールアドレス。
+export const CONTACT_EMAIL = "natueve-info@natuportal.org";
 
 // 公式 SNS アカウントの URL。フッターのアイコンリンクから遷移する。
 export const SOCIAL_LINKS = {

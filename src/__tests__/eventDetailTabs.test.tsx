@@ -132,7 +132,7 @@ describe("EventDetailTabs", () => {
 });
 
 describe("ActivityReportHelp", () => {
-  it("？ボタンで活動レポートの説明を開き、よくある質問（準備中ページ）へのリンクを出す", () => {
+  it("？ボタンで活動レポートの説明を開き、よくある質問へのリンクを出す", () => {
     render(<ActivityReportHelp />);
 
     const trigger = screen.getByRole("button", { name: "活動レポートとは" });
@@ -147,7 +147,7 @@ describe("ActivityReportHelp", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("link", { name: "よくある質問で詳しく見る" }),
-    ).toHaveAttribute("href", "/coming-soon");
+    ).toHaveAttribute("href", "/faq#report");
   });
 });
 
