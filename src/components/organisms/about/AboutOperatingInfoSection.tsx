@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SectionBadge } from "@/components/atoms/about/SectionBadge";
 import { SectionTitle } from "@/components/atoms/about/SectionTitle";
 import { AboutCard } from "@/components/molecules/about/AboutCard";
+import { CONTACT_EMAIL } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 
 export function AboutOperatingInfoSection() {
@@ -28,10 +29,10 @@ export function AboutOperatingInfoSection() {
           お問い合わせ
         </span>
         <a
-          href="mailto:natueve-info@natuportal.org"
+          href={`mailto:${CONTACT_EMAIL}`}
           className="font-bold text-(--brand-green-label) hover:underline"
         >
-          natueve-info@natuportal.org
+          {CONTACT_EMAIL}
         </a>
       </div>
     </AboutCard>
