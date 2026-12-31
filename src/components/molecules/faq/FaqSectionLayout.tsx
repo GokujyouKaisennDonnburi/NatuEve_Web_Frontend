@@ -8,6 +8,8 @@ type FaqSectionLayoutProps = {
 
 // 見出しと内容の組。1000px 以上では見出しを左、内容を右に置き、
 // その内容を読んでいる間は見出しをヘッダーの下に固定する。
+// スマホのヘッダーは1段（約57px）で、--site-header-height（108px）とは合わないため、
+// 1000px 未満の scroll-mt は変数を使わずに書く。
 export function FaqSectionLayout({
   id,
   title,

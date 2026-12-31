@@ -7,6 +7,7 @@ import { REPORT_CATEGORY } from "@/components/organisms/faq/faqCategories/report
 import { SECURITY_CATEGORY } from "@/components/organisms/faq/faqCategories/securityCategory";
 import type { FaqCategory } from "@/components/organisms/faq/faqCategories/types";
 
+// /faq の本文データ。答えにリンクなどの部品を含むため、constants ではなくここに置く。
 // 目次と本文は、この順に並べる。
 export const FAQ_CATEGORIES: readonly FaqCategory[] = [
   ABOUT_CATEGORY,

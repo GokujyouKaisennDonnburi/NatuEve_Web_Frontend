@@ -34,7 +34,7 @@ export const SECURITY_CATEGORY: FaqCategory = {
           <p>
             当サイトとの通信は暗号化しています。
             <br />
-            参加者の名前とメールアドレスは、そのイベントの主催者以外の利用者には見えないように制限しています。
+            参加者の一覧とメールアドレスは、そのイベントの主催者以外の利用者には見えないように制限しています。
           </p>
           <p>
             <FaqTextLink href={ROUTES.PRIVACY}>
