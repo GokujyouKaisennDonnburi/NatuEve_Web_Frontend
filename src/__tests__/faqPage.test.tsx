@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -43,15 +43,21 @@ describe("よくある質問（#556）", () => {
     ]);
   });
 
-  it("目次のリンクが、それぞれの分類を指す", () => {
+  it("目次のリンクが、PC 用・スマホ用ともにそれぞれの分類を指す", () => {
     const { container } = render(<FaqPage />);
     const toc = screen.getByRole("navigation", { name: "質問の種類" });
+    const lists = [...toc.querySelectorAll("ul")];
 
-    expect(
-      within(toc)
-        .getAllByRole("link")
-        .map((link) => [link.getAttribute("href"), link.textContent]),
-    ).toEqual(CATEGORIES.map(([id, title]) => [`#${id}`, title]));
+    // 表示する方は CSS で切り替えるため、DOM には2つある。
+    expect(lists).toHaveLength(2);
+    for (const list of lists) {
+      expect(
+        [...list.querySelectorAll("a")].map((link) => [
+          link.getAttribute("href"),
+          link.textContent,
+        ]),
+      ).toEqual(CATEGORIES.map(([id, title]) => [`#${id}`, title]));
+    }
     for (const [id, title] of CATEGORIES) {
       expect(container.querySelector(`#${id} h2`)).toHaveTextContent(title);
     }
@@ -63,7 +69,7 @@ describe("よくある質問（#556）", () => {
     for (const [id, , count] of CATEGORIES) {
       expect(container.querySelectorAll(`#${id} details`)).toHaveLength(count);
     }
-    expect(container.querySelectorAll("details")).toHaveLength(32);
+    expect(container.querySelectorAll("section details")).toHaveLength(32);
 
     const opened = container.querySelectorAll("details[open]");
     expect(opened).toHaveLength(1);
