@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
 
 import {
   ORGANIZER_FOCUS_CLASS,
   ORGANIZER_H2_CLASS,
   ORGANIZER_SIDE_LAYOUT_CLASS,
 } from "@/components/atoms/organizer/organizerStyles";
+import { OrganizerTextLink } from "@/components/atoms/organizer/OrganizerTextLink";
 import { OrganizerSection } from "@/components/molecules/organizer/OrganizerSection";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
@@ -70,15 +70,7 @@ export function OrganizerFaqSection() {
         </div>
         <p className="mt-6">
           投稿したあとのことは、
-          <Link
-            href={ROUTES.FAQ}
-            className={cn(
-              "font-bold text-(--brand-green-icon) underline",
-              ORGANIZER_FOCUS_CLASS,
-            )}
-          >
-            よくある質問
-          </Link>
+          <OrganizerTextLink href={ROUTES.FAQ}>よくある質問</OrganizerTextLink>
           をご覧ください。
         </p>
       </div>
