@@ -1,6 +1,6 @@
 "use client";
 
-import { ROUTES } from "@/constants/routes";
+import { FAQ_REPORT_SECTION_ID, ROUTES } from "@/constants/routes";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { CircleHelp } from "lucide-react";
 import Link from "next/link";
@@ -44,9 +44,8 @@ export function ActivityReportHelp({
           <p className="mb-3 text-[13px] leading-[1.7] text-slate-700">
             イベントの開催後に、主催者が当日の様子や活動の成果を写真や文章などで報告するものです。参加しなかった人も、どんな活動だったかを後から見られます。
           </p>
-          {/* よくある質問のページができるまでは、フッターの「よくある質問」と同じ準備中ページへつなぐ */}
           <Link
-            href={ROUTES.COMING_SOON}
+            href={`${ROUTES.FAQ}#${FAQ_REPORT_SECTION_ID}`}
             {...(openLinkInNewTab
               ? { target: "_blank", rel: "noopener noreferrer" }
               : {})}

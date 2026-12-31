@@ -107,7 +107,7 @@ export function SiteFooter() {
             <ul className="space-y-1">
               <li>
                 <GuardedLink
-                  href={ROUTES.COMING_SOON}
+                  href={ROUTES.FAQ}
                   className={FOOTER_LINK_CLASS_NAME}
                 >
                   よくある質問

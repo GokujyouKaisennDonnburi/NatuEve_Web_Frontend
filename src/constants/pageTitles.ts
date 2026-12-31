@@ -21,6 +21,7 @@ export const PAGE_TITLES = {
   COMING_SOON: "準備中",
   GUIDELINE: "投稿ガイドライン",
   GUIDE_SMARTPHONE: "ホーム画面に追加",
+  FAQ: "よくある質問",
   DOCS: "ドキュメント",
   CONTACT: "お問い合わせ",
   PRIVACY: "プライバシーポリシー",

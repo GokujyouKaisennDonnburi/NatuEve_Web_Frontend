@@ -40,8 +40,10 @@
   --brand-green-text: #5f8530;
   /* 白いカードの上に置くアイコンの下地と線の色。
      --brand-green-soft は白とほぼ同じで下地が見えないため一段濃くし、
-     線は下地に対してコントラスト比 6:1 程度を確保する。 */
+     線は下地に対してコントラスト比 6:1 程度を確保する。
+     押せるものの下地に使うときは、ホバーで --brand-green-tile-hover にする。 */
   --brand-green-tile: #e8f3d6;
+  --brand-green-tile-hover: #ddeac6;
   --brand-green-icon: #3f6212;
   --brand-orange-hover: #f0b447;
 
