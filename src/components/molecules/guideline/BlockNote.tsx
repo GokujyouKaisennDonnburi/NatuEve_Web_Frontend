@@ -5,7 +5,7 @@ type BlockNoteProps = {
   children: ReactNode;
 };
 
-// フォーム見本の直下に置く、対象ブロック（開催情報・参加費用など）の説明文
+// 対象ブロック（開催情報・参加費用など）の説明や、特別な場合の注意を囲んで示す
 export function BlockNote({ title, children }: Readonly<BlockNoteProps>) {
   return (
     <div className="my-5 rounded-[14px] border border-[#DCE8C8] bg-[#FAFBF7] p-5">

@@ -51,6 +51,7 @@ describe("主催者の方へ（#528）", () => {
     expect(getHrefs("お問い合わせ")).toEqual(["/contact", "/contact"]);
     expect(getHrefs("投稿ガイドラインを読む")).toEqual(["/guideline"]);
     expect(getHrefs("投稿前チェックリスト")).toEqual(["/guideline#checklist"]);
+    expect(getHrefs("よくある質問")).toEqual(["/faq"]);
   });
 
   it("チェックリストのリンク先の id がガイドラインにある", () => {
@@ -85,6 +86,21 @@ describe("主催者の方へ（#528）", () => {
       "確認メールのリンクから申し込みを確定してもらいます。",
     );
     expect(html).not.toContain("<details open");
+  });
+
+  it("よくある質問に、投稿する前の質問だけを載せる（#557）", () => {
+    const { container } = render(<OrganizerPage />);
+
+    expect(
+      [...container.querySelectorAll("summary")].map(
+        (summary) => summary.textContent,
+      ),
+    ).toEqual([
+      "団体の紹介だけを載せられますか？",
+      "他の申し込みサイトと一緒に使えますか？",
+      "参加する人に登録は必要ですか？",
+      "参加費用の集金もできますか？",
+    ]);
   });
 
   it("ひな形の見出しが、入力欄のラベルを兼ねる", () => {

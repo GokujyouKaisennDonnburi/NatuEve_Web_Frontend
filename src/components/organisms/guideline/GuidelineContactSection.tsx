@@ -20,7 +20,7 @@ export function GuidelineContactSection() {
         {/* <p>その他のお問い合わせ方法：【必要に応じて記入】</p> */}
         <div className="mt-4 border-t border-[#E2EBD3] pt-4">
           <p>制定日：2026年9月7日</p>
-          <p>最終改定日：2026年9月7日</p>
+          <p>最終改定日：2026年12月31日</p>
         </div>
       </div>
     </AboutCard>
