@@ -29,6 +29,7 @@ export function FaqTextLink({ href, children }: Readonly<FaqTextLinkProps>) {
     );
   }
 
+  // サイト内のリンクは短いため、途中で改行させない。
   return (
     <Link href={href} className={cn(FAQ_TEXT_LINK_CLASS, "whitespace-nowrap")}>
       {children}

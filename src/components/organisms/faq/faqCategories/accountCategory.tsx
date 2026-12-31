@@ -53,7 +53,6 @@ export const ACCOUNT_CATEGORY: FaqCategory = {
             <li>自己紹介（変更できます）</li>
             <li>主催したイベント</li>
             <li>参加したイベント（開催が終わったもの）</li>
-            <li>利用を始めた年</li>
           </ul>
           <p>
             サインインしていない人にも見えます。
